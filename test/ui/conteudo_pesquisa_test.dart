@@ -96,7 +96,15 @@ void main() {
       await t.pump();
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
-    await esperar(t, () => find.byType(EsqueletoBrilho).evaluate().isEmpty && find.byType(CarregadorCanais).evaluate().isEmpty);
+    // sem carregador duas vezes seguidas, com meio segundo entre elas: com a máquina carregada há
+    // um instante, antes de o carregador aparecer, em que nenhum dos dois está no ecrã
+    bool semCarregador() => find.byType(EsqueletoBrilho).evaluate().isEmpty && find.byType(CarregadorCanais).evaluate().isEmpty;
+    for (var vez = 0; vez < 2; vez++) {
+      await esperar(t, semCarregador);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+      await t.pump();
+    }
+    await esperar(t, semCarregador);
     await t.pumpAndSettle();
     return l;
   }
