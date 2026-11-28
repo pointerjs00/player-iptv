@@ -817,6 +817,88 @@ void main() {
       await t.pump(const Duration(seconds: 1));
     });
 
+    // O 1.º canal num ecrã a 60 Hz: o fps (25/50) só se sabe depois de umas imagens e a TV fica
+    // preta 2–3 s a mudar de modo. A imagem fica tapada até lá, em vez de imagem → preto → imagem.
+    final tapa = find.byKey(const Key('tapar-modo-ecra'));
+    const semFps = {'perdidas': 0, 'renderizadas': 40, 'fps': null, 'largura': 1920, 'altura': 1080};
+
+    Future<void> outroCanal(WidgetTester t) async {
+      t.state<PlayerCanaisState>(find.byType(PlayerCanais)).trocar(const [canal, canal2], 1);
+      await t.pump();
+      await t.pump();
+    }
+
+    testWidgets('o 1.º canal fica tapado desde a 1.ª imagem até a TV mudar de modo', (t) async {
+      final exo = _ExoFalso(estatisticas: semFps);
+      final ecra = _EcraFalso();
+      await montarPlayer(t, exo, android: true);
+      exo.evento('primeiraImagem');
+      await t.pump();
+      await t.pump();
+      expect(tapa, findsOneWidget, reason: 'a imagem ainda vai cortar: não se mostra');
+      await t.pump(const Duration(milliseconds: 1200));
+      exo.evento('fps', {'valor': 50.0});
+      await t.pump();
+      await t.pump();
+      expect(ecra.pedidos, [50.0]);
+      expect(tapa, findsOneWidget, reason: 'a TV está a mudar de modo');
+      await t.pump(const Duration(seconds: 3));
+      await t.pump();
+      expect(tapa, findsNothing, reason: 'o modo já mudou: a imagem aparece');
+      // o canal seguinte (a TV já no modo pedido) não fica tapado
+      await outroCanal(t);
+      exo.evento('primeiraImagem');
+      await t.pump();
+      await t.pump();
+      expect(tapa, findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('o ecrã já no modo certo: destapa logo que o fps se sabe, sem pedir nada', (t) async {
+      final exo = _ExoFalso(estatisticas: semFps);
+      final ecra = _EcraFalso()..hz = 50;
+      await montarPlayer(t, exo, android: true);
+      exo.evento('primeiraImagem');
+      await t.pump();
+      await t.pump();
+      exo.evento('fps', {'valor': 25.0});
+      await t.pump();
+      await t.pump();
+      expect(ecra.pedidos, isEmpty);
+      expect(tapa, findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('sem fps medido, destapa 6 s depois da 1.ª imagem', (t) async {
+      final exo = _ExoFalso(estatisticas: semFps);
+      _EcraFalso();
+      await montarPlayer(t, exo, android: true);
+      exo.evento('primeiraImagem');
+      await t.pump();
+      await t.pump(const Duration(seconds: 5));
+      expect(tapa, findsOneWidget);
+      await t.pump(const Duration(seconds: 1, milliseconds: 100));
+      expect(tapa, findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('com o ajuste da taxa desligado, nada fica tapado', (t) async {
+      final exo = _ExoFalso(estatisticas: semFps);
+      _EcraFalso();
+      await montarPlayer(t, exo, android: true);
+      Preferencias.atual.ajustarTaxaEcra = false;
+      await outroCanal(t);
+      exo.evento('primeiraImagem');
+      await t.pump();
+      await t.pump();
+      expect(tapa, findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('16:9 e 4:3 vão como proporção do ajuste', (t) async {
       final exo = _ExoFalso();
       await montarPlayer(t, exo, formato: FormatoImagem.r4x3);
