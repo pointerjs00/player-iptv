@@ -92,6 +92,10 @@ class TaxaEcra {
   /// Muda a cada repor/fechar: um pedido de uma geração anterior que responda tarde é desfeito.
   int _geracao = 0;
 
+  /// Há um modo pedido por nós (ou herdado do player anterior): o canal seguinte com o mesmo fps
+  /// já não faz a TV piscar. Sem ele, o 1.º canal pode mudar o modo (e a TV fica preta uns segundos).
+  bool get temModoPedido => _pediu;
+
   /// Os Hz atuais do ecrã segundo o sistema (null se não se sabe).
   Future<double?> hzAtual() async {
     try {

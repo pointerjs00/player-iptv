@@ -214,6 +214,33 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
   int _ajusteTaxa = 0;
   double? _hzPedidos;
   double? _hzEcra;
+
+  /// A imagem tapada (preto com o indicador) até a TV mudar de modo: no ExoPlayer o fps dos TS/HLS
+  /// só se sabe depois de umas imagens, e a mudança de modo deixa a TV preta 2–3 s. Sem isto via-se
+  /// ~1 s de imagem, depois preto e depois a imagem outra vez.
+  bool _tapadoAteModo = false;
+  Timer? _limiteTapado;
+
+  /// O máximo que a imagem fica tapada depois da 1.ª imagem (o fps pode nunca chegar).
+  static const limiteTapado = Duration(seconds: 6);
+
+  /// Tapar a imagem até saber o modo: só quando a TV ainda não está num modo pedido por nós (o
+  /// 1.º canal, ou depois de voltar à app); nos seguintes, com o mesmo fps, nada muda.
+  bool get _deveTapar => _android && _prefs.ajustarTaxaEcra && !_taxa.temModoPedido;
+
+  void _destapar(int pedido) {
+    if (!mounted || pedido != _pedido || !_tapadoAteModo) return;
+    _limiteTapado?.cancel();
+    setState(() => _tapadoAteModo = false);
+  }
+
+  /// A imagem já aparece (1.ª imagem ou ao voltar à app): tapada, destapa no máximo daqui a [limiteTapado].
+  void _limitarTapado() {
+    _limiteTapado?.cancel();
+    if (!_tapadoAteModo) return;
+    final pedido = _pedido;
+    _limiteTapado = Timer(limiteTapado, () => _destapar(pedido));
+  }
   String? _aviso;
   Timer? _esconderAviso;
   bool _estatisticas = false;
@@ -389,6 +416,7 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
       _contarTocado = _gravado;
       _ligacao.abriu((_mk?.player.state.position ?? _posicao).inMicroseconds / 1e6);
       _porMudo(_mudo.primeiraImagem(silencio: _sessao.silencio));
+      _limitarTapado();
       setState(() {
         _aAbrir = false;
         _erro = null;
@@ -689,7 +717,13 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
         _pararVigiaSemDados(); // em segundo plano a espera por dados não conta
         if (state != AppLifecycleState.hidden) _fecharNoFundo();
       case AppLifecycleState.resumed:
-        if (!_aAbrir && _erro == null) _ajustarTaxa(_pedido);
+        if (!_aAbrir && _erro == null) {
+          if (_deveTapar) {
+            setState(() => _tapadoAteModo = true);
+            _limitarTapado();
+          }
+          _ajustarTaxa(_pedido);
+        }
         // o corte que chegou com a app escondida reabre agora; uma paragem volta a contar
         final pendente = _cortePendente;
         _cortePendente = null;
@@ -967,6 +1001,8 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
     setState(() {
       if (!continuar) _ultima.largar();
       _aAbrir = true;
+      _limiteTapado?.cancel();
+      _tapadoAteModo = !continuar && _deveTapar;
       _aRetomar = continuar;
       _erro = null;
       _aTocar = true;
@@ -1576,11 +1612,11 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
   Future<void> _ajustarTaxa(int pedido) async {
     if (!_android) return;
     await _lerHzEcra();
-    if (!_prefs.ajustarTaxaEcra) return;
+    if (!_prefs.ajustarTaxaEcra) return _destapar(pedido);
     // o fps do canal lê-se do mpv, ou das estatísticas do ExoPlayer: sem ele não se pede modo
     final mpv = _mpv;
     final motor = _motor;
-    if (mpv == null && !_exo) return;
+    if (mpv == null && !_exo) return _destapar(pedido);
     final minha = ++_ajusteTaxa;
     // o container-fps costuma vir logo; senão o medido, que demora uns segundos (no ExoPlayer o
     // medido também chega pelo motor: [MotorReproducao.fps])
@@ -1611,12 +1647,15 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
             await _lerHzEcra();
             debugPrint('taxa do ecrã: depois do pedido o ecrã está a ${_hzEcra?.toStringAsFixed(2) ?? '?'} Hz');
           }
+          // o modo já está certo (ou acabou de mudar): a imagem aparece
+          _destapar(pedido);
           return;
         }
         await Future<void>.delayed(const Duration(seconds: 1));
       }
     } catch (_) {
       // o player fechou entretanto
+      _destapar(pedido);
     }
   }
 
@@ -2110,6 +2149,7 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
   void dispose() {
     _relogioTempo?.cancel();
     _relogioProgramas?.cancel();
+    _limiteTapado?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _continuar.reiniciar(); // nenhuma reabertura marcada depois de sair
     _vigiaLink?.cancel();
@@ -2242,6 +2282,13 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
           // ao reabrir depois de um corte: a última imagem por baixo do "A carregar…"
           if (_aRetomar) ?_ultima.sobreposicao(),
           if (_aAbrir && !_aRetomar) const Center(child: CircularProgressIndicator()),
+          // a TV vai mudar de modo (ou está a mudar): a imagem só aparece quando já não corta
+          if (_tapadoAteModo && !_aAbrir && !_aRetomar && _erro == null)
+            const ColoredBox(
+              key: Key('tapar-modo-ecra'),
+              color: Colors.black,
+              child: Center(child: CircularProgressIndicator()),
+            ),
           if (_aviso != null)
             Align(
               alignment: Alignment.topCenter,
