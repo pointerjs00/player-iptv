@@ -1935,6 +1935,9 @@ const textosIngles = <String, String>{
     'o Windows não deixou correr a atualização (antivírus?). A app continua como estava.':
         "Windows didn't let the update run (antivirus?). The app stays as it was.",
     'A preparar a atualização…': 'Preparing the update…',
+    'Escolhe as datas': 'Choose the dates',
+    'Toca no dia do início e depois no do fim. Os dias depois de hoje não se escolhem.':
+        "Tap the start day and then the end day. Days after today can't be chosen.",
     'Junte um site primeiro.': "Add a site first.",
     '{0} sites favoritos': "{0} favourite sites",
     '{0} ({1} de {2}) · {3} encontradas': "{0} ({1} of {2}) · {3} found",

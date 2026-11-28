@@ -67,6 +67,9 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
   late DateTime _foco;
   DateTime? _de, _ate;
   bool _gradeComFoco = false;
+
+  /// O anel no dia com o foco (o comando e o teclado); no telemóvel, ao toque, não se mostra.
+  bool _anel = true;
   final _noGrade = FocusNode(debugLabel: 'Calendário');
   final _noProcurar = FocusNode(debugLabel: 'Procurar e juntar');
   final _noRecomecar = FocusNode(debugLabel: 'Recomeçar');
@@ -256,7 +259,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
     final valido = _vale(d);
     final extremo = d == _de || d == _ate;
     final dentro = _de != null && _ate != null && d.isAfter(_de!) && d.isBefore(_ate!);
-    final comFoco = _gradeComFoco && d == _foco;
+    final comFoco = _anel && _gradeComFoco && d == _foco;
     return Semantics(
       button: true,
       enabled: valido,
@@ -290,13 +293,13 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
     );
   }
 
-  Widget _calendario(double altura) {
+  Widget _calendario(double altura, {double margem = Tokens.e16 + 4}) {
     final primeiroDia = DateTime(_foco.year, _foco.month, 1);
     final nDias = DateTime(_foco.year, _foco.month + 1, 0).day;
     final vazios = primeiroDia.weekday - 1; // a semana começa à segunda
     final linhas = ((vazios + nDias) / 7).ceil();
     return Container(
-      padding: const EdgeInsets.all(Tokens.e16 + 4),
+      padding: EdgeInsets.all(margem),
       decoration: BoxDecoration(color: Tokens.superficie2, borderRadius: BorderRadius.circular(Tokens.raioCartao)),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Focus(
@@ -305,8 +308,13 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
           onKeyEvent: _teclaMes,
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           _seta('‹', tr('Mês anterior'), _noAnterior, _haMesAntes ? () => _mudarMes(-1) : null),
-          Text('${_mesLongo(_foco.month)} ${_foco.year}',
-              style: const TextStyle(color: Tokens.texto, fontSize: 20, fontWeight: FontWeight.w700)),
+          Flexible(
+            child: Text('${_mesLongo(_foco.month)} ${_foco.year}',
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Tokens.texto, fontSize: 20, fontWeight: FontWeight.w700)),
+          ),
           _seta('›', tr('Mês seguinte'), _noSeguinte, _haMesDepois ? () => _mudarMes(1) : null),
         ])),
         const SizedBox(height: Tokens.e8),
@@ -382,8 +390,105 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
     ]);
   }
 
+  /// «De» e «Até» lado a lado (telemóvel): o rótulo por cima da data.
+  Widget _valorCompacto(String rotulo, DateTime? d, {bool destaque = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Tokens.superficie2,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: destaque ? Tokens.acento : Colors.transparent, width: 2),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(rotulo, style: const TextStyle(color: Tokens.texto2, fontSize: 13, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          // com a letra grande do sistema encolhe um pouco em vez de cortar o ano
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(d == null ? '—' : dataCurta(d),
+                maxLines: 1,
+                style: const TextStyle(color: Tokens.texto, fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      );
+
+  /// No telemóvel: a barra com Voltar, «De» e «Até» lado a lado, o mês a toda a largura e os
+  /// botões fixos em baixo (tudo à vista sem deslizar, ao toque).
+  Widget _telemovel() {
+    final pronto = _de != null && _ate != null;
+    final altura = MediaQuery.sizeOf(context).height >= 780 ? 44.0 : 40.0;
+    const alto = Size(0, 48);
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+      },
+      child: Scaffold(
+        backgroundColor: Tokens.fundo,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            tooltip: tr('Voltar'),
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          title: Text(tr('Escolhe as datas'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        body: SafeArea(
+          top: false,
+          child: Column(children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e4, Tokens.e16, Tokens.e12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Expanded(child: _valorCompacto(tr('De'), _de, destaque: _de == null || _ate != null)),
+                    const SizedBox(width: Tokens.e8),
+                    Expanded(child: _valorCompacto(tr('Até'), _ate, destaque: _de != null && _ate == null)),
+                  ]),
+                  const SizedBox(height: Tokens.e12),
+                  Focus(
+                    focusNode: _noGrade,
+                    onKeyEvent: _tecla,
+                    onFocusChange: (f) => setState(() => _gradeComFoco = f),
+                    child: _calendario(altura, margem: Tokens.e12),
+                  ),
+                  const SizedBox(height: Tokens.e12),
+                  Text(tr('Toca no dia do início e depois no do fim. Os dias depois de hoje não se escolhem.'),
+                      style: const TextStyle(color: Tokens.texto2, fontSize: 14, fontWeight: FontWeight.w500)),
+                ]),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, Tokens.e12),
+              child: Row(children: [
+                OutlinedButton(
+                  focusNode: _noRecomecar,
+                  style: OutlinedButton.styleFrom(minimumSize: alto),
+                  onPressed: _recomecar,
+                  child: Text(tr('Recomeçar')),
+                ),
+                const SizedBox(width: Tokens.e12),
+                Expanded(
+                  child: FilledButton(
+                    focusNode: _noProcurar,
+                    style: FilledButton.styleFrom(minimumSize: alto),
+                    onPressed: pronto ? _procurar : null,
+                    child: Text(tr('Procurar e juntar')),
+                  ),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    _anel = !ecraTelemovel(context);
+    if (!_anel) return _telemovel();
     final altura = MediaQuery.sizeOf(context).height >= 640 ? 54.0 : 40.0;
     return CallbackShortcuts(
       bindings: {
