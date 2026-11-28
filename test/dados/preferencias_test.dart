@@ -44,6 +44,33 @@ void main() {
     expect(q.ajustarTaxaEcra, isFalse);
   });
 
+  test('os sites de «Listas de um site»: juntar, editar (no mesmo sítio), remover e favoritos; ficam gravados',
+      () async {
+    final p = await Preferencias.abrir(pasta);
+    expect(p.sitesListas, sitesListasOmissao);
+    const a = 'https://a.exemplo.pt/', b = 'https://b.exemplo.pt/', c = 'https://c.exemplo.pt/';
+    p.juntarSiteListas(a);
+    p.juntarSiteListas(b);
+    p.juntarSiteListas(a); // repetido: não duplica
+    expect(p.sitesListas, [...sitesListasOmissao, a, b]);
+    p.alternarFavoritoSite(a);
+    expect(p.favoritosSites, {a});
+    // editar fica no mesmo lugar e continua favorito
+    expect(p.editarSiteListas(a, c), isTrue);
+    expect(p.sitesListas, [...sitesListasOmissao, c, b]);
+    expect(p.favoritosSites, {c});
+    // para um que já existe: não muda nada
+    expect(p.editarSiteListas(c, b), isFalse);
+    expect(p.sitesListas, [...sitesListasOmissao, c, b]);
+    await p.guardar();
+    final q = await Preferencias.abrir(pasta);
+    expect(q.sitesListas, [...sitesListasOmissao, c, b]);
+    expect(q.favoritosSites, {c});
+    q.removerSiteListas(c);
+    expect(q.sitesListas, [...sitesListasOmissao, b]);
+    expect(q.favoritosSites, isEmpty, reason: 'sai também dos favoritos');
+  });
+
   test('a velocidade não é uma preferência (não vai para o ficheiro)', () async {
     final p = await Preferencias.abrir(pasta);
     await p.guardar();

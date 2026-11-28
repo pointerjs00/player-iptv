@@ -191,6 +191,7 @@ class Preferencias extends ChangeNotifier {
   List<String> _canaisTelegram = List.of(canaisTelegramOmissao);
   Set<String> _favoritosTelegram = {};
   List<String> _sitesListas = List.of(sitesListasOmissao);
+  Set<String> _favoritosSites = {};
   int _timeoutVerificacao = padraoTimeoutVerificacao;
   int _listasEmSimultaneo = padraoListasEmSimultaneo;
   int _tempoLimiteLista = padraoTempoLimiteLista;
@@ -284,18 +285,43 @@ class Preferencias extends ChangeNotifier {
         _favoritosTelegram = f;
       });
 
-  /// Os sites usados em «Listas de um site», o último primeiro (no máximo [maxSitesListas]).
+  /// Os sites guardados em «Listas de um site», pela ordem em que se juntaram (no máximo
+  /// [maxSitesListas]).
   List<String> get sitesListas => List.unmodifiable(_sitesListas);
 
-  /// Usou-se `site`: passa para o topo dos recentes.
-  void usarSiteListas(String site) {
-    final novos = [site, for (final s in _sitesListas) if (s != site) s].take(maxSitesListas).toList();
-    _mudar('sitesListas', !listEquals(novos, _sitesListas), () => _sitesListas = novos);
+  /// Os sites favoritos («Todos os favoritos» lê-os todos seguidos).
+  Set<String> get favoritosSites => Set.unmodifiable(_favoritosSites);
+
+  /// Junta um site aos guardados (no fim; um repetido não se junta).
+  void juntarSiteListas(String site) => _mudar(
+      'sitesListas',
+      !_sitesListas.contains(site) && _sitesListas.length < maxSitesListas,
+      () => _sitesListas = [..._sitesListas, site]);
+
+  /// Troca o endereço de um site guardado, no mesmo lugar (e continua favorito se era). Para um
+  /// endereço que já está guardado não muda nada: devolve false.
+  bool editarSiteListas(String antigo, String novo) {
+    if (antigo == novo) return true;
+    if (!_sitesListas.contains(antigo) || _sitesListas.contains(novo)) return false;
+    _mudar('sitesListas', true, () => _sitesListas = [for (final s in _sitesListas) s == antigo ? novo : s]);
+    _mudar('favoritosSites', _favoritosSites.contains(antigo),
+        () => _favoritosSites = {for (final s in _favoritosSites) s == antigo ? novo : s});
+    return true;
   }
 
-  /// Tira um site dos recentes.
-  void removerSiteListas(String site) => _mudar('sitesListas', _sitesListas.contains(site),
-      () => _sitesListas = [for (final s in _sitesListas) if (s != site) s]);
+  /// Tira um site dos guardados (e dos favoritos).
+  void removerSiteListas(String site) {
+    _mudar('sitesListas', _sitesListas.contains(site),
+        () => _sitesListas = [for (final s in _sitesListas) if (s != site) s]);
+    _mudar('favoritosSites', _favoritosSites.contains(site),
+        () => _favoritosSites = {..._favoritosSites}..remove(site));
+  }
+
+  void alternarFavoritoSite(String site) => _mudar('favoritosSites', true, () {
+        final f = {..._favoritosSites};
+        if (!f.remove(site)) f.add(site);
+        _favoritosSites = f;
+      });
 
   /// Contar o tempo de visualização (as estatísticas do Início; ficam só no aparelho).
   bool get contarTempo => _contarTempo;
@@ -443,6 +469,8 @@ class Preferencias extends ChangeNotifier {
     if (canaisTg != null) _canaisTelegram = [for (final c in canaisTg) if (c is String && c.isNotEmpty) c];
     final sites = campo<List>('sitesListas');
     if (sites != null) _sitesListas = [for (final x in sites) if (x is String && x.isNotEmpty) x].take(maxSitesListas).toList();
+    final favSites = campo<List>('favoritosSites');
+    if (favSites != null) _favoritosSites = {for (final x in favSites) if (x is String) x};
     final favTg = edicaoPartilha ? null : campo<List>('favoritosTelegram');
     if (favTg != null) _favoritosTelegram = {for (final c in favTg) if (c is String) c};
     final tempo = campo<num>('timeoutVerificacao');
@@ -488,6 +516,7 @@ class Preferencias extends ChangeNotifier {
           'favoritosTelegram': _favoritosTelegram.toList(),
         },
         'sitesListas': _sitesListas,
+        'favoritosSites': _favoritosSites.toList(),
         'timeoutVerificacao': _timeoutVerificacao,
         'listasEmSimultaneo': _listasEmSimultaneo,
         'tempoLimiteLista': _tempoLimiteLista,
@@ -668,4 +697,4 @@ const canaisTelegramOmissao = edicaoPartilha ? <String>[] : <String>[telegramCan
 const sitesListasOmissao = edicaoPartilha ? <String>[] : <String>[stbBase];
 
 /// Quantos sites recentes se guardam.
-const maxSitesListas = 6;
+const maxSitesListas = 50;

@@ -18,7 +18,7 @@ void main() {
   setUp(() => Preferencias.atual = Preferencias.omissao());
   tearDown(() => Preferencias.atual = Preferencias.omissao());
 
-  testWidgets('Listas de um site: um blog Blogger, entre as datas; o site fica nos recentes', (t) async {
+  testWidgets('Listas de um site: um blog Blogger, entre as datas; o site fica guardado', (t) async {
     HttpOverrides.global = null; // o binding de testes bloqueia a rede
     t.view.physicalSize = const Size(1200, 1600);
     t.view.devicePixelRatio = 1;
@@ -59,8 +59,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Listas de um site'));
     await t.pump();
-    final campo = find.widgetWithText(TextField, 'Endereço do site');
-    expect(t.widget<TextField>(campo).controller!.text, stbBase, reason: 'começa no stbstalker');
+    expect(find.byKey(const Key('site-$stbBase')), findsOneWidget, reason: 'o stbstalker vem guardado');
+    final campo = find.widgetWithText(TextField, 'Juntar um site');
     await t.tap(campo);
     await t.pump();
     await t.enterText(campo, '${srv.url}/');
@@ -72,7 +72,7 @@ void main() {
     await t.pump();
     expect(area.listas.length, 1);
     expect(area.listas.single.conta.endereco, 'http://xt.tv');
-    expect(Preferencias.atual.sitesListas, ['${srv.url}/', stbBase]);
-    expect(find.byKey(const Key('site-recente-$stbBase')), findsOneWidget, reason: 'o stbstalker fica à mão');
+    expect(Preferencias.atual.sitesListas, [stbBase, '${srv.url}/'], reason: 'o site fica guardado');
+    expect(find.byKey(Key('site-${srv.url}/')), findsOneWidget);
   });
 }

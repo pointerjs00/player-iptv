@@ -158,7 +158,7 @@ void main() {
       expect(find.text('Resultado'), findsNothing, reason: 'sem importações ainda');
       await escolherStb(t);
       expect(find.textContaining('Junta as listas publicadas num site entre duas datas'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'Endereço do site'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Juntar um site'), findsOneWidget);
     });
 
     testWidgets('a origem escolhida não usa a cor do anel do foco quando não tem o foco', (t) async {

@@ -117,8 +117,12 @@ class _TelaImportarState extends State<TelaImportar> {
   /// O campo para juntar um canal do Telegram à lista dos canais guardados.
   final _canalTg = TextEditingController();
 
-  /// «Listas de um site»: o endereço (começa com o último usado).
-  late final _site = TextEditingController(text: Preferencias.atual.sitesListas.firstOrNull ?? '');
+  /// «Listas de um site»: o campo para juntar um site aos guardados.
+  final _site = TextEditingController();
+
+  /// O site escolhido ([_todosFavoritosSite] = todos os favoritos; null = o primeiro).
+  String? _escolhaSite;
+  static const _todosFavoritosSite = '\u2605';
 
   /// O canal do Telegram escolhido ([_todosFavoritosTg] = todos os favoritos; null = o primeiro).
   String? _escolhaTg;
@@ -134,6 +138,24 @@ class _TelaImportarState extends State<TelaImportar> {
   }
 
   List<String> get _favoritosTg => [for (final c in _prefs.canaisTelegram) if (_prefs.favoritosTelegram.contains(c)) c];
+
+  /// Os sites guardados: os favoritos primeiro, depois os outros (pela ordem em que se juntaram).
+  List<String> get _sitesGuardados {
+    final fav = _prefs.favoritosSites;
+    final todos = _prefs.sitesListas;
+    return [for (final s in todos) if (fav.contains(s)) s, for (final s in todos) if (!fav.contains(s)) s];
+  }
+
+  List<String> get _favoritosSite => [for (final s in _prefs.sitesListas) if (_prefs.favoritosSites.contains(s)) s];
+
+  /// O site escolhido que vale agora (o guardado pode ter saído da lista).
+  String? get _escolhaValidaSite {
+    final e = _escolhaSite;
+    if (e == _todosFavoritosSite && _favoritosSite.length > 1) return e;
+    final sites = _sitesGuardados;
+    if (e != null && sites.contains(e)) return e;
+    return sites.firstOrNull;
+  }
 
   /// A escolha que vale agora (a guardada pode ter saído da lista).
   String? get _escolhaValidaTg {
@@ -229,13 +251,14 @@ class _TelaImportarState extends State<TelaImportar> {
 
   void _procurarStb() {
     if (edicaoPartilha) return;
-    final site = siteDeTexto(_site.text);
-    if (site == null) return _aviso(tr('Escreva o endereço do site (por exemplo https://blog.exemplo.pt).'));
-    Preferencias.atual.usarSiteListas(site);
-    _gravarPrefs();
-    setState(() {});
+    // com um site escrito no campo (e ainda não junto), junta-se e procura-se nele
+    if (_site.text.trim().isNotEmpty && _juntarSite() == null) return;
+    final escolha = _escolhaValidaSite;
+    if (escolha == null) return _aviso(tr('Junte um site primeiro.'));
+    if (escolha == _todosFavoritosSite) return _procurarVariosSites(_favoritosSite);
+    final site = escolha;
     // o stbstalker tem um leitor próprio (os posts com a data no endereço)
-    if (Uri.parse(site).host.toLowerCase() != Uri.parse(stbBase).host) return _procurarSite(site);
+    if (!_eStb(site)) return _procurarSite(site);
     // as datas podem mudar durante a pesquisa: o resumo fala das que foram pesquisadas
     final inicio = _inicio, fim = _fim, base = widget.baseStb;
     final periodo = inicio == fim ? _dd(inicio) : '${_dd(inicio)} a ${_dd(fim)}';
@@ -263,6 +286,149 @@ class _TelaImportarState extends State<TelaImportar> {
       ];
       return juntarAoGestor(_g, () => _g.adicionar(contas), encontradas: contas.length);
     });
+  }
+
+  bool _eStb(String site) => Uri.parse(site).host.toLowerCase() == Uri.parse(stbBase).host;
+
+  /// Lê um site (o stbstalker pelo leitor dele) e devolve as listas e o erro (nenhum post…).
+  Future<(List<Conta>, String?)> _lerSite(String site, DateTime inicio, DateTime fim, bool Function() cancelado) async {
+    if (_eStb(site)) {
+      final r = await importarEntre(inicio, fim, base: widget.baseStb, cancelado: cancelado);
+      return ([for (final l in r.linhas) ?contaDeLinha(l)], r.erro);
+    }
+    final r = await importarSite(site, inicio, fim, cancelado: cancelado);
+    return (r.contas, r.erro);
+  }
+
+  /// «Todos os favoritos» (sites): um de cada vez, sem duplicar; um que falha não pára os outros.
+  void _procurarVariosSites(List<String> sites) {
+    final inicio = _inicio, fim = _fim;
+    final periodo = inicio == fim ? _dd(inicio) : '${_dd(inicio)} a ${_dd(fim)}';
+    final titulo = '${tr('Listas de um site')} · ${tr('{0} sites favoritos', [sites.length])} · $periodo';
+    widget.registo.iniciar(widget.tarefas, titulo, (p) async {
+      final parada = _Falha(tr('Pesquisa parada. Nenhuma lista foi junta ao Gestor.'));
+      final contas = <Importada>[];
+      final vistos = <String>{};
+      final erros = <String>[];
+      for (final (i, site) in sites.indexed) {
+        if (p.cancelado) throw parada;
+        final host = Uri.parse(site).host;
+        p(i / sites.length, tr('{0} ({1} de {2}) · {3} encontradas', [host, i + 1, sites.length, contas.length]));
+        try {
+          final (lidas, erro) = await _lerSite(site, inicio, fim, () => p.cancelado);
+          if (erro != null && lidas.isEmpty) {
+            erros.add('$host: $erro');
+            continue;
+          }
+          for (final c in lidas) {
+            if (vistos.add(chave(c))) contas.add(Importada(c));
+          }
+        } on Cancelado {
+          throw parada;
+        } catch (e) {
+          if (p.cancelado) throw parada;
+          erros.add('$host: ${tr('Não foi possível ler o site: {0}', [descreverErro(e)])}');
+        }
+      }
+      if (p.cancelado) throw parada;
+      if (contas.isEmpty) return ResumoImportacao(erros: erros);
+      return juntarAoGestor(_g, () => _g.adicionar(contas), encontradas: contas.length, erros: erros);
+    });
+  }
+
+  /// Junta o site escrito no campo aos guardados (e escolhe-o). Devolve-o (null = inválido).
+  String? _juntarSite() {
+    final site = siteDeTexto(_site.text);
+    if (site == null) {
+      _aviso(tr('Escreva o endereço do site (por exemplo https://blog.exemplo.pt).'));
+      return null;
+    }
+    if (!_prefs.sitesListas.contains(site)) {
+      _prefs.juntarSiteListas(site);
+      _gravarPrefs();
+    }
+    _site.clear();
+    setState(() => _escolhaSite = site);
+    return site;
+  }
+
+  void _alternarFavoritoSite(String site) {
+    _prefs.alternarFavoritoSite(site);
+    _gravarPrefs();
+    setState(() {});
+  }
+
+  void _removerSite(String site) {
+    final eraFavorito = _prefs.favoritosSites.contains(site);
+    _prefs.removerSiteListas(site);
+    _gravarPrefs();
+    setState(() {});
+    mostrarMensagem(context, tr('{0} saiu dos sites', [nomeDoSite(site)]), acao: tr('Desfazer'), aoAcao: () {
+      if (!mounted) return;
+      _prefs.juntarSiteListas(site);
+      if (eraFavorito && !_prefs.favoritosSites.contains(site)) _prefs.alternarFavoritoSite(site);
+      _gravarPrefs();
+      setState(() {});
+    });
+  }
+
+  /// Editar o endereço de um site guardado (fica no mesmo lugar, e favorito se era).
+  Future<void> _editarSite(String site) async {
+    final novo = await showDialog<String>(
+        context: context, builder: (_) => EditarSite(site: site, guardados: _prefs.sitesListas));
+    if (novo == null || !mounted) return;
+    if (_prefs.editarSiteListas(site, novo)) {
+      _gravarPrefs();
+      setState(() {
+        if (_escolhaSite == site) _escolhaSite = novo;
+      });
+    }
+  }
+
+  /// OK mantido (ou toque longo) num site: favorito, editar ou remover.
+  Future<void> _menuSite(String site) async {
+    final fav = _prefs.favoritosSites.contains(site);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(nomeDoSite(site)),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'favorito'),
+            child: Row(children: [
+              Icon(fav ? Icons.star_outline_rounded : Icons.star_rounded, color: Tokens.aviso),
+              const SizedBox(width: Tokens.e12),
+              Text(fav ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos')),
+            ]),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'editar'),
+            child: Row(children: [
+              const Icon(Icons.edit_outlined),
+              const SizedBox(width: Tokens.e12),
+              Text(tr('Editar o endereço')),
+            ]),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'remover'),
+            child: Row(children: [
+              const Icon(Icons.delete_outline_rounded, color: Tokens.mau),
+              const SizedBox(width: Tokens.e12),
+              Text(tr('Remover o site')),
+            ]),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (r) {
+      case 'favorito':
+        _alternarFavoritoSite(site);
+      case 'editar':
+        await _editarSite(site);
+      case 'remover':
+        _removerSite(site);
+    }
   }
 
   void _gravarPrefs() => unawaited(_prefs.guardar().catchError((Object e) {
@@ -604,8 +770,8 @@ class _TelaImportarState extends State<TelaImportar> {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _titulo(tr('Listas de um site')),
           _explicacao(tr('Junta as listas publicadas num site entre duas datas, sem duplicar. No stbstalker e nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.')),
-          _campo(_site, tr('Endereço do site'), 'https://blog.exemplo.pt'),
-          ..._sitesRecentes(),
+          ..._sitesGuardadosUi(),
+          const SizedBox(height: Tokens.e8),
           Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, crossAxisAlignment: WrapCrossAlignment.end, children: [
             OutlinedButton.icon(
               onPressed: _escolherDatas,
@@ -658,25 +824,93 @@ class _TelaImportarState extends State<TelaImportar> {
   }
 
   /// Os sites usados há pouco (tocar escolhe; o × tira-o da lista).
-  List<Widget> _sitesRecentes() {
-    final recentes = [for (final s in Preferencias.atual.sitesListas) if (s != siteDeTexto(_site.text)) s];
-    if (recentes.isEmpty) return const [];
+  /// Os sites guardados (favoritos primeiro), «Todos os favoritos» e o campo para juntar outro.
+  /// OK escolhe o site; OK mantido (ou toque longo) abre o menu dele (favorito, editar, remover);
+  /// a estrela, o lápis e o caixote respondem ao toque e ao rato.
+  List<Widget> _sitesGuardadosUi() {
+    final sites = _sitesGuardados;
+    final favoritos = _favoritosSite;
+    final escolha = _escolhaValidaSite;
+    Widget linha(String? site) {
+      final valor = site ?? _todosFavoritosSite;
+      final escolhido = escolha == valor;
+      final fav = site != null && favoritos.contains(site);
+      void escolher() => setState(() => _escolhaSite = valor);
+      final tile = RealceFoco(
+        raio: Tokens.raioBotao,
+        construir: (_, aoMudarFoco) => ListTile(
+          key: Key('site-${site ?? '*'}'),
+          onFocusChange: aoMudarFoco,
+          dense: true,
+          selected: escolhido,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Tokens.raioBotao)),
+          leading: Icon(
+              site == null
+                  ? Icons.star_rounded
+                  : escolhido
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+              color: site == null ? Tokens.aviso : null),
+          title: Text(site == null ? tr('Todos os favoritos ({0})', [favoritos.length]) : nomeDoSite(site),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: site == null || raizDoSite(site)
+              ? null
+              : Text(site, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Tokens.texto2)),
+          trailing: site == null
+              ? null
+              : ExcludeFocus(
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      key: Key('favorito-site-$site'),
+                      tooltip: fav ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos'),
+                      icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded,
+                          color: fav ? Tokens.aviso : Tokens.texto2),
+                      onPressed: () => _alternarFavoritoSite(site),
+                    ),
+                    IconButton(
+                      key: Key('editar-site-$site'),
+                      tooltip: tr('Editar o endereço'),
+                      icon: const Icon(Icons.edit_outlined, color: Tokens.texto2),
+                      onPressed: () => unawaited(_editarSite(site)),
+                    ),
+                    IconButton(
+                      key: Key('remover-site-$site'),
+                      tooltip: tr('Remover o site'),
+                      icon: const Icon(Icons.delete_outline_rounded, color: Tokens.texto2),
+                      onPressed: () => _removerSite(site),
+                    ),
+                  ]),
+                ),
+          onTap: escolher,
+          onLongPress: site == null ? null : () => unawaited(_menuSite(site)),
+        ),
+      );
+      return site == null ? tile : OkMantido(aoCarregar: escolher, aoManter: () => unawaited(_menuSite(site)), child: tile);
+    }
+
     return [
-      Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
-        for (final s in recentes)
-          InputChip(
-            key: Key('site-recente-$s'),
-            label: Text(Uri.parse(s).host + (raizDoSite(s) ? '' : Uri.parse(s).path), overflow: TextOverflow.ellipsis),
-            onPressed: () => setState(() => _site.text = s),
-            onDeleted: () {
-              Preferencias.atual.removerSiteListas(s);
-              _gravarPrefs();
-              setState(() {});
-            },
-            deleteButtonTooltipMessage: tr('Tirar dos recentes'),
+      if (sites.isEmpty)
+        _explicacao(tr('Ainda não há sites guardados: junte um em baixo.'))
+      else ...[
+        Text(tr('Os seus sites'), style: const TextStyle(color: Tokens.texto2, fontWeight: FontWeight.w600)),
+        const SizedBox(height: Tokens.e4),
+        if (favoritos.length > 1) linha(null),
+        for (final s in sites) linha(s),
+        const SizedBox(height: Tokens.e8),
+      ],
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _campo(_site, tr('Juntar um site'), 'https://blog.exemplo.pt')),
+        const SizedBox(width: Tokens.e8),
+        Padding(
+          padding: const EdgeInsets.only(top: Tokens.e8),
+          child: OutlinedButton.icon(
+            key: const Key('juntar-site'),
+            onPressed: _juntarSite,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(tr('Juntar')),
           ),
+        ),
       ]),
-      const SizedBox(height: Tokens.e12),
     ];
   }
 
@@ -1015,5 +1249,70 @@ class _CartaoOrigem extends StatelessWidget {
                   ]),
           ),
         ),
+      );
+}
+
+/// Como um site aparece na lista: o domínio, e o caminho se não for a página inicial.
+String nomeDoSite(String site) {
+  final u = Uri.parse(site);
+  return raizDoSite(site) ? u.host : '${u.host}${u.path}';
+}
+
+/// Editar o endereço de um site guardado: devolve o novo (null = cancelou). Um endereço que não
+/// serve, ou que já está entre os `guardados`, fica com o aviso por baixo do campo.
+class EditarSite extends StatefulWidget {
+  const EditarSite({super.key, required this.site, required this.guardados});
+  final String site;
+  final List<String> guardados;
+
+  @override
+  State<EditarSite> createState() => _EditarSiteState();
+}
+
+class _EditarSiteState extends State<EditarSite> {
+  late final _campo = TextEditingController(text: widget.site);
+  String? _erro;
+
+  @override
+  void dispose() {
+    _campo.dispose();
+    super.dispose();
+  }
+
+  void _guardar() {
+    final novo = siteDeTexto(_campo.text);
+    if (novo == null) {
+      setState(() => _erro = tr('Escreva o endereço do site (por exemplo https://blog.exemplo.pt).'));
+      return;
+    }
+    if (novo != widget.site && widget.guardados.contains(novo)) {
+      setState(() => _erro = tr('Esse site já está guardado.'));
+      return;
+    }
+    Navigator.of(context).pop(novo);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        icon: const Icon(Icons.edit_outlined),
+        title: Text(tr('Editar o site')),
+        content: SizedBox(
+          width: 480,
+          child: CampoTv(
+            controller: _campo,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+                labelText: tr('Endereço do site'), hintText: 'https://blog.exemplo.pt', errorText: _erro, errorMaxLines: 3),
+            onChanged: (_) {
+              if (_erro != null) setState(() => _erro = null);
+            },
+            onSubmitted: (_) => _guardar(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: _guardar, child: Text(tr('Guardar'))),
+        ],
       );
 }

@@ -1935,6 +1935,17 @@ const textosIngles = <String, String>{
     'o Windows não deixou correr a atualização (antivírus?). A app continua como estava.':
         "Windows didn't let the update run (antivirus?). The app stays as it was.",
     'A preparar a atualização…': 'Preparing the update…',
+    'Junte um site primeiro.': "Add a site first.",
+    '{0} sites favoritos': "{0} favourite sites",
+    '{0} ({1} de {2}) · {3} encontradas': "{0} ({1} of {2}) · {3} found",
+    '{0} saiu dos sites': "{0} was removed from the sites",
+    'Editar o endereço': "Edit the address",
+    'Remover o site': "Remove the site",
+    'Ainda não há sites guardados: junte um em baixo.': "No saved sites yet: add one below.",
+    'Os seus sites': "Your sites",
+    'Juntar um site': "Add a site",
+    'Esse site já está guardado.': "That site is already saved.",
+    'Editar o site': "Edit the site",
     'Na TV, em Definições › Jogos, o campo «Nome da equipa» só abre o teclado com OK; Voltar fecha-o sem tirar o foco do campo.':
         "On TV, in Settings › Games, the «Team name» field only opens the keyboard with OK; Back closes it without moving the focus away.",
     'A ver um canal: «Outras fontes» tem um design novo (a fonte que está a tocar e as que falharam marcadas) e fica com o foco — as setas já não mudam o canal por baixo dela.':
