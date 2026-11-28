@@ -19,6 +19,10 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.33', '2026-11-28', [
+    'Gestor › Importar › «Listas de um site»: os sites ficam guardados — junte, edite e remova endereços, marque favoritos e leia «Todos os favoritos» de uma vez.',
+    'Telemóvel: o calendário das datas cabe no ecrã (o mês inteiro e «Procurar e juntar» à vista) e explica-se ao toque.',
+  ]),
   Novidades('1.0.32', '2026-11-28', [
     'Na TV, em Definições › Jogos, o campo «Nome da equipa» só abre o teclado com OK; Voltar fecha-o sem tirar o foco do campo.',
     'A ver um canal: «Outras fontes» tem um design novo (a fonte que está a tocar e as que falharam marcadas) e fica com o foco — as setas já não mudam o canal por baixo dela.',

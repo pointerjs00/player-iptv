@@ -1935,6 +1935,10 @@ const textosIngles = <String, String>{
     'o Windows não deixou correr a atualização (antivírus?). A app continua como estava.':
         "Windows didn't let the update run (antivirus?). The app stays as it was.",
     'A preparar a atualização…': 'Preparing the update…',
+    'Gestor › Importar › «Listas de um site»: os sites ficam guardados — junte, edite e remova endereços, marque favoritos e leia «Todos os favoritos» de uma vez.':
+        "Manager › Import › «Lists from a site»: sites are saved — add, edit and remove addresses, mark favourites and read «All favourites» in one go.",
+    'Telemóvel: o calendário das datas cabe no ecrã (o mês inteiro e «Procurar e juntar» à vista) e explica-se ao toque.':
+        "Phone: the date calendar fits the screen (the whole month and «Search and add» in view) and is explained for touch.",
     'Escolhe as datas': 'Choose the dates',
     'Toca no dia do início e depois no do fim. Os dias depois de hoje não se escolhem.':
         "Tap the start day and then the end day. Days after today can't be chosen.",
