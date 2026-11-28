@@ -1935,6 +1935,8 @@ const textosIngles = <String, String>{
     'o Windows não deixou correr a atualização (antivírus?). A app continua como estava.':
         "Windows didn't let the update run (antivirus?). The app stays as it was.",
     'A preparar a atualização…': 'Preparing the update…',
+    'Na TV, ao entrar no 1.º canal: a imagem já não aparece 1 segundo e fica preta enquanto a TV muda de frequência (50 Hz) — fica tapada até a TV estar pronta.':
+        "On TV, when opening the first channel: the picture no longer shows for a second and then goes black while the TV switches refresh rate (50 Hz) — it stays covered until the TV is ready.",
     'Gestor › Importar › «Listas de um site»: os sites ficam guardados — junte, edite e remova endereços, marque favoritos e leia «Todos os favoritos» de uma vez.':
         "Manager › Import › «Lists from a site»: sites are saved — add, edit and remove addresses, mark favourites and read «All favourites» in one go.",
     'Telemóvel: o calendário das datas cabe no ecrã (o mês inteiro e «Procurar e juntar» à vista) e explica-se ao toque.':
