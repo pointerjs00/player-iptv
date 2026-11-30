@@ -406,8 +406,8 @@ const textosIngles = <String, String>{
       'Lighter. Turn it off if the picture fails.',
   'Ajustar a taxa do ecrã ao canal':
       'Match the screen refresh rate to the channel',
-  'Evita soluços nas imagens (Android TV)':
-      'Avoids stutter in the picture (Android TV)',
+  'Evita soluços nas imagens (Android TV). Ao mudar, a TV pode ficar preta uns segundos.':
+      'Avoids stutter in the picture (Android TV). When it switches, the TV may go black for a few seconds.',
   'Descodificação no Android':
       'Decoding on Android',
   'Direta é a mais leve. Compatível serve se o direto mostrar ecrã preto ou cores erradas.':

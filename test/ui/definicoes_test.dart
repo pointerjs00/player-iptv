@@ -172,7 +172,7 @@ void main() {
         key: const ValueKey('tv'), biblioteca: bib, area: area, preferencias: prefs, android: true)));
     await t.pump();
     expect(find.text('Ajustar a taxa do ecrã ao canal'), findsOneWidget);
-    expect(find.text('Evita soluços nas imagens (Android TV)'), findsOneWidget);
+    expect(find.text('Evita soluços nas imagens (Android TV). Ao mudar, a TV pode ficar preta uns segundos.'), findsOneWidget);
   });
 
   testWidgets('Android: "Motor do player" (ExoPlayer / mpv) e "Modo túnel"; no Windows não aparecem', (t) async {

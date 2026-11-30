@@ -141,9 +141,10 @@ enum RecuoDireto {
 /// ficheiro antes de gravar e usa um ficheiro temporário único; [recarregar] apanha o que a
 /// outra janela gravou. A velocidade não é preferência: cada canal começa a 1×.
 class Preferencias extends ChangeNotifier {
-  /// O motor por omissão: o ExoPlayer na TV, o mpv no telemóvel.
+  /// O motor por omissão: o ExoPlayer na TV, o mpv no telemóvel. O ajuste da taxa do ecrã vem
+  /// desligado (mudar o modo deixa a TV preta uns segundos): só quem o ligar.
   Preferencias._(this._pasta, {required bool tv})
-      : _ajustarTaxaEcra = tv,
+      : _ajustarTaxaEcra = false,
         _motorAndroid = tv ? MotorAndroid.exoplayer : MotorAndroid.mpv;
 
   /// Sem ficheiro (testes, ou antes de [abrir]): os valores por omissão.
@@ -250,7 +251,10 @@ class Preferencias extends ChangeNotifier {
 
   /// "Ajustar a taxa do ecrã ao canal" (ligada por omissão na TV).
   bool get ajustarTaxaEcra => _ajustarTaxaEcra;
-  set ajustarTaxaEcra(bool v) => _mudar('ajustarTaxaEcra', _ajustarTaxaEcra != v, () => _ajustarTaxaEcra = v);
+  set ajustarTaxaEcra(bool v) => _mudar(_chaveTaxaEcra, _ajustarTaxaEcra != v, () => _ajustarTaxaEcra = v);
+
+  /// A chave do ajuste da taxa do ecrã desde a 1.0.36 (a antiga, 'ajustarTaxaEcra', ignora-se).
+  static const _chaveTaxaEcra = 'taxaEcraAoCanal';
 
   /// O motor do player no Android (por omissão o ExoPlayer na TV e o mpv no telemóvel; no
   /// Windows é sempre o mpv).
@@ -458,7 +462,9 @@ class Preferencias extends ChangeNotifier {
     if (volumeSistema != null) _volumeInicialSistema = volumeSistema.round().clamp(0, 100);
     final modo = campo<String>('modoAndroid');
     if (modo != null) _modoAndroid = ModoDescodificacao.deNome(modo);
-    _ajustarTaxaEcra = campo<bool>('ajustarTaxaEcra') ?? _ajustarTaxaEcra;
+    // a chave antiga ('ajustarTaxaEcra', ligada por omissão na TV até à 1.0.35) não se lê: o ajuste
+    // fica desligado uma vez para todos e quem o voltar a ligar fica com a chave nova
+    _ajustarTaxaEcra = campo<bool>(_chaveTaxaEcra) ?? _ajustarTaxaEcra;
     final motor = campo<String>('motorAndroid');
     if (motor != null) _motorAndroid = MotorAndroid.deNome(motor);
     _modoTunel = campo<bool>('modoTunel') ?? _modoTunel;
@@ -506,7 +512,7 @@ class Preferencias extends ChangeNotifier {
         'volume': _volume,
         'volumeInicialSistema': _volumeInicialSistema,
         'modoAndroid': _modoAndroid.nome,
-        'ajustarTaxaEcra': _ajustarTaxaEcra,
+        _chaveTaxaEcra: _ajustarTaxaEcra,
         'motorAndroid': _motorAndroid.nome,
         'modoTunel': _modoTunel,
         'pouparDados': _pouparDados,
@@ -543,7 +549,7 @@ class Preferencias extends ChangeNotifier {
     if (lidas.contains('volume')) volume = outro._volume;
     if (lidas.contains('volumeInicialSistema')) volumeInicialSistema = outro._volumeInicialSistema;
     if (lidas.contains('modoAndroid')) modoAndroid = outro._modoAndroid;
-    if (lidas.contains('ajustarTaxaEcra')) ajustarTaxaEcra = outro._ajustarTaxaEcra;
+    if (lidas.contains(_chaveTaxaEcra)) ajustarTaxaEcra = outro._ajustarTaxaEcra;
     if (lidas.contains('motorAndroid')) motorAndroid = outro._motorAndroid;
     if (lidas.contains('modoTunel')) modoTunel = outro._modoTunel;
     if (lidas.contains('pouparDados')) pouparDados = outro._pouparDados;

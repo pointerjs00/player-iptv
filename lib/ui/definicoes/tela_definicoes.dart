@@ -407,7 +407,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
           if (_android) ...[
             // só na TV: no telemóvel não há taxa do ecrã a ajustar
             if (ecraTv(context))
-              _interruptor(tr('Ajustar a taxa do ecrã ao canal'), tr('Evita soluços nas imagens (Android TV)'),
+              _interruptor(tr('Ajustar a taxa do ecrã ao canal'), tr('Evita soluços nas imagens (Android TV). Ao mudar, a TV pode ficar preta uns segundos.'),
                   _p.ajustarTaxaEcra, (v) => _p.ajustarTaxaEcra = v),
             _opcao(tr('Descodificação no Android'),
                 tr('Direta é a mais leve. Compatível serve se o direto mostrar ecrã preto ou cores erradas.'),

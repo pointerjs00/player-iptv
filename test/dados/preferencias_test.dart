@@ -12,7 +12,7 @@ void main() {
 
   File ficheiro([String nome = 'preferencias.json']) => File('${pasta.path}${Platform.pathSeparator}$nome');
 
-  test('sem ficheiro: desentrelaçamento ligado, Ajustar, hardware, volume 100, direto; taxa do ecrã só na TV',
+  test('sem ficheiro: desentrelaçamento ligado, Ajustar, hardware, volume 100, direto; taxa do ecrã desligada',
       () async {
     final tv = await Preferencias.abrir(pasta, tv: true);
     expect(tv.desentrelacar, isTrue);
@@ -20,7 +20,7 @@ void main() {
     expect(tv.hardware, isTrue);
     expect(tv.volume, 100);
     expect(tv.modoAndroid, ModoDescodificacao.direto);
-    expect(tv.ajustarTaxaEcra, isTrue);
+    expect(tv.ajustarTaxaEcra, isFalse, reason: 'mudar o modo deixa a TV preta uns segundos: só quem o ligar');
     final tele = await Preferencias.abrir(pasta);
     expect(tele.ajustarTaxaEcra, isFalse);
   });
@@ -33,7 +33,7 @@ void main() {
       ..hardware = false
       ..volume = 35
       ..modoAndroid = ModoDescodificacao.compativel
-      ..ajustarTaxaEcra = false;
+      ..ajustarTaxaEcra = true;
     await p.guardar();
     final q = await Preferencias.abrir(pasta, tv: true);
     expect(q.desentrelacar, isFalse);
@@ -41,6 +41,20 @@ void main() {
     expect(q.hardware, isFalse);
     expect(q.volume, 35);
     expect(q.modoAndroid, ModoDescodificacao.compativel);
+    expect(q.ajustarTaxaEcra, isTrue);
+  });
+
+  test('o «Ajustar a taxa do ecrã» gravado antes da 1.0.36 não conta: fica desligado uma vez', () async {
+    ficheiro('preferencias.json').writeAsStringSync('{"ajustarTaxaEcra": true, "volume": 40}');
+    final p = await Preferencias.abrir(pasta, tv: true);
+    expect(p.volume, 40);
+    expect(p.ajustarTaxaEcra, isFalse);
+    // ligado outra vez, fica
+    p.ajustarTaxaEcra = true;
+    await p.guardar();
+    expect((await Preferencias.abrir(pasta, tv: true)).ajustarTaxaEcra, isTrue);
+    // e a cópia de segurança antiga também não o liga
+    final q = Preferencias.omissao(tv: true)..aplicar({'ajustarTaxaEcra': true});
     expect(q.ajustarTaxaEcra, isFalse);
   });
 
@@ -109,10 +123,9 @@ void main() {
 
   test('migra o ficheiro antigo do player (preferencias_player.json)', () async {
     ficheiro('preferencias_player.json')
-        .writeAsStringSync('{"modoAndroid": "compativel", "ajustarTaxaEcra": false}');
+        .writeAsStringSync('{"modoAndroid": "compativel"}');
     final p = await Preferencias.abrir(pasta, tv: true);
     expect(p.modoAndroid, ModoDescodificacao.compativel);
-    expect(p.ajustarTaxaEcra, isFalse);
     expect(p.desentrelacar, isTrue);
   });
 
