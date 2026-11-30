@@ -1935,6 +1935,8 @@ const textosIngles = <String, String>{
     'o Windows não deixou correr a atualização (antivírus?). A app continua como estava.':
         "Windows didn't let the update run (antivirus?). The app stays as it was.",
     'A preparar a atualização…': 'Preparing the update…',
+    'Na TV: «Ajustar a taxa do ecrã ao canal» passa a vir desligado (e desliga-se uma vez ao atualizar) — ao mudar de modo, a TV ficava preta e sem som uns segundos no 1.º canal. Quem o quiser pode voltar a ligá-lo em Definições.':
+        "On TV: «Match the screen refresh rate to the channel» is now off by default (and is turned off once when updating) — switching modes left the TV black and silent for a few seconds on the first channel. You can turn it back on in Settings.",
     'Na TV, ao entrar no 1.º canal de uma lista: o ExoPlayer já não muda a frequência da TV por conta própria (o ecrã ficava preto e sem som 2–3 s depois de 1 segundo de imagem).':
         "On TV, when opening the first channel of a list: ExoPlayer no longer changes the TV refresh rate on its own (the screen went black and silent for 2–3 s after a second of picture).",
     'Na TV, ao entrar no 1.º canal: a imagem já não aparece 1 segundo e fica preta enquanto a TV muda de frequência (50 Hz) — fica tapada até a TV estar pronta.':
