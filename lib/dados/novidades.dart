@@ -19,6 +19,9 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.35', '2026-11-30', [
+    'Na TV, ao entrar no 1.º canal de uma lista: o ExoPlayer já não muda a frequência da TV por conta própria (o ecrã ficava preto e sem som 2–3 s depois de 1 segundo de imagem).',
+  ]),
   Novidades('1.0.34', '2026-11-28', [
     'Na TV, ao entrar no 1.º canal: a imagem já não aparece 1 segundo e fica preta enquanto a TV muda de frequência (50 Hz) — fica tapada até a TV estar pronta.',
   ]),
