@@ -285,9 +285,11 @@ class ReprodutorExo(private val activity: Activity, mensageiro: BinaryMessenger)
             .setLoadControl(carga)
             .setLooper(Looper.getMainLooper())
             .build()
-        // pede ao ecrã a taxa do canal só quando a troca não corta a imagem; o modo de ecrã (50/60 Hz)
-        // continua a ser pedido pelo canal player_iptv/ecra
-        p.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
+        // nenhuma taxa pedida à Surface: o modo de ecrã (50/60 Hz) é só da app (canal player_iptv/ecra,
+        // que o deixa de um player para o seguinte). O pedido do ExoPlayer chegava depois de ~1 s de
+        // imagem (o fps medido) e só valia com o player aberto: em várias TVs mudava o modo por cima do
+        // canal (preto e sem som 2–3 s) no 1.º canal de cada lista
+        p.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
         p.addListener(ouvinte)
         p.addAnalyticsListener(analise)
         p.setVideoFrameMetadataListener(ouvinteImagens)
