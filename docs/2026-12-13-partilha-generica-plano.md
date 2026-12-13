@@ -130,3 +130,20 @@ GitHub ao utilizador; o endereço vai codificado.
 - Verificado com a ESPN real (teste temporário, já apagado): todas as ligas respondem 200. Em 13/12
   vieram 39 jogos, com os ao vivo, e em 16/12 vieram 19 (taças). 1921 testes passam.
 - Próximo passo: gerar a 1.0.38 se o utilizador quiser.
+
+## Jogos: fontes de grelha para a DAZN (13/12, estudo, sem código)
+
+- Com grelha por canal, sem chave: **CDN da Vodafone**, `https://cdn.pt.vtv.vodafone.com/epg/<id>/AAAA/MM/DD/<bloco>`.
+  - Blocos: 00-06, 06-12, 12-18 e 18-00 (hora de Lisboa). Os programas vêm em `result[]`, com
+    `name`, `startDate` e `endDate` (Unix). Dá 7 dias à frente; ao 8.º dia responde 400.
+  - Ids (do iptv-org/epg): DAZN 1–5 8829–8833, Sport TV 1–7 2729 2730 2731 2811 2719 7251 8835,
+    Sport TV+ 2930, BTV 3405, Sporting TV 3004, Porto Canal 2768, Canal 11 5585, A Bola TV 5583,
+    Eurosport 1/2 2675/5043, RTP1 3028, RTP2 2825, SIC 2670, TVI 2671, V+ TVI 8399.
+  - Não há marca de direto. As repetições da DAZN reconhecem-se pela hora; a Sport TV escreve
+    «(Live)» e a BTV e o Canal 11 escrevem «(Direto)».
+- Programação da app da DAZN (`epg.discovery.indazn.com/eu/v5/Epg?country=pt&languageCode=pt&date=`):
+  diz que jogos estão na DAZN, mas não em que canal.
+- Não servem: MEO (405), SAPO EPG (vazio até para a RTP1), NOS (pede chave), tvprofil (403),
+  epg.pw (sem a DAZN).
+- Proposta à espera do utilizador: uma fonte de grelhas da Vodafone para todos os canais do
+  catálogo, com cache. `vodafone` entra em `PROIBIDOS_PARTILHA`.
