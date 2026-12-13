@@ -470,14 +470,13 @@ class Preferencias extends ChangeNotifier {
     _modoTunel = campo<bool>('modoTunel') ?? _modoTunel;
     _pouparDados = campo<bool>('pouparDados') ?? _pouparDados;
     _contarTempo = campo<bool>('contarTempo') ?? _contarTempo;
-    // o Telegram não existe na edição de partilha (nem as chaves dele)
-    final canaisTg = edicaoPartilha ? null : campo<List>('canaisTelegram');
+    final canaisTg = campo<List>('canaisTelegram');
     if (canaisTg != null) _canaisTelegram = [for (final c in canaisTg) if (c is String && c.isNotEmpty) c];
     final sites = campo<List>('sitesListas');
     if (sites != null) _sitesListas = [for (final x in sites) if (x is String && x.isNotEmpty) x].take(maxSitesListas).toList();
     final favSites = campo<List>('favoritosSites');
     if (favSites != null) _favoritosSites = {for (final x in favSites) if (x is String) x};
-    final favTg = edicaoPartilha ? null : campo<List>('favoritosTelegram');
+    final favTg = campo<List>('favoritosTelegram');
     if (favTg != null) _favoritosTelegram = {for (final c in favTg) if (c is String) c};
     final tempo = campo<num>('timeoutVerificacao');
     if (tempo != null) {
@@ -517,10 +516,8 @@ class Preferencias extends ChangeNotifier {
         'modoTunel': _modoTunel,
         'pouparDados': _pouparDados,
         'contarTempo': _contarTempo,
-        if (!edicaoPartilha) ...{
-          'canaisTelegram': _canaisTelegram,
-          'favoritosTelegram': _favoritosTelegram.toList(),
-        },
+        'canaisTelegram': _canaisTelegram,
+        'favoritosTelegram': _favoritosTelegram.toList(),
         'sitesListas': _sitesListas,
         'favoritosSites': _favoritosSites.toList(),
         'timeoutVerificacao': _timeoutVerificacao,
@@ -554,13 +551,13 @@ class Preferencias extends ChangeNotifier {
     if (lidas.contains('modoTunel')) modoTunel = outro._modoTunel;
     if (lidas.contains('pouparDados')) pouparDados = outro._pouparDados;
     if (lidas.contains('contarTempo')) contarTempo = outro._contarTempo;
-    if (!edicaoPartilha && lidas.contains('canaisTelegram')) {
+    if (lidas.contains('canaisTelegram')) {
       _mudar('canaisTelegram', true, () => _canaisTelegram = List.of(outro._canaisTelegram));
     }
     if (lidas.contains('sitesListas')) {
       _mudar('sitesListas', true, () => _sitesListas = List.of(outro._sitesListas));
     }
-    if (!edicaoPartilha && lidas.contains('favoritosTelegram')) {
+    if (lidas.contains('favoritosTelegram')) {
       _mudar('favoritosTelegram', true, () => _favoritosTelegram = {...outro._favoritosTelegram});
     }
     if (lidas.contains('timeoutVerificacao')) timeoutVerificacao = outro._timeoutVerificacao;
@@ -696,10 +693,11 @@ class Preferencias extends ChangeNotifier {
   static File _ficheiro(Directory pasta, String nome) => File('${pasta.path}${Platform.pathSeparator}$nome');
 }
 
-/// Os canais do Telegram de uma instalação nova (nenhum na edição de partilha).
+/// Os canais do Telegram de uma instalação nova (nenhum na edição de partilha: cada um junta os seus).
 const canaisTelegramOmissao = edicaoPartilha ? <String>[] : <String>[telegramCanalOmissao];
 
-/// Os sites de «Listas de um site» de uma instalação nova (nenhum na edição de partilha).
+/// Os sites de «Listas de um site» de uma instalação nova (nenhum na edição de partilha: cada um
+/// junta os seus).
 const sitesListasOmissao = edicaoPartilha ? <String>[] : <String>[stbBase];
 
 /// Quantos sites recentes se guardam.

@@ -250,7 +250,6 @@ class _TelaImportarState extends State<TelaImportar> {
   }
 
   void _procurarStb() {
-    if (edicaoPartilha) return;
     // com um site escrito no campo (e ainda não junto), junta-se e procura-se nele
     if (_site.text.trim().isNotEmpty && _juntarSite() == null) return;
     final escolha = _escolhaValidaSite;
@@ -258,7 +257,7 @@ class _TelaImportarState extends State<TelaImportar> {
     if (escolha == _todosFavoritosSite) return _procurarVariosSites(_favoritosSite);
     final site = escolha;
     // o stbstalker tem um leitor próprio (os posts com a data no endereço)
-    if (!_eStb(site)) return _procurarSite(site);
+    if (edicaoPartilha || !_eStb(site)) return _procurarSite(site);
     // as datas podem mudar durante a pesquisa: o resumo fala das que foram pesquisadas
     final inicio = _inicio, fim = _fim, base = widget.baseStb;
     final periodo = inicio == fim ? _dd(inicio) : '${_dd(inicio)} a ${_dd(fim)}';
@@ -288,11 +287,12 @@ class _TelaImportarState extends State<TelaImportar> {
     });
   }
 
-  bool _eStb(String site) => Uri.parse(site).host.toLowerCase() == Uri.parse(stbBase).host;
+  /// O stbstalker tem um leitor próprio; a edição de partilha não o tem (lê-o como outro site qualquer).
+  bool _eStb(String site) => !edicaoPartilha && Uri.parse(site).host.toLowerCase() == Uri.parse(stbBase).host;
 
   /// Lê um site (o stbstalker pelo leitor dele) e devolve as listas e o erro (nenhum post…).
   Future<(List<Conta>, String?)> _lerSite(String site, DateTime inicio, DateTime fim, bool Function() cancelado) async {
-    if (_eStb(site)) {
+    if (!edicaoPartilha && _eStb(site)) {
       final r = await importarEntre(inicio, fim, base: widget.baseStb, cancelado: cancelado);
       return ([for (final l in r.linhas) ?contaDeLinha(l)], r.erro);
     }
@@ -531,7 +531,6 @@ class _TelaImportarState extends State<TelaImportar> {
   }
 
   void _procurarTelegram() {
-    if (edicaoPartilha) return;
     // com um canal escrito no campo (e ainda não junto), junta-se e procura-se nele
     if (_canalTg.text.trim().isNotEmpty && _juntarCanalTg() == null) return;
     final escolha = _escolhaValidaTg;
@@ -669,12 +668,9 @@ class _TelaImportarState extends State<TelaImportar> {
         final origens = <(OrigemImportacao, IconData, String, String)>[
           (OrigemImportacao.ficheiros, Icons.file_open_outlined, tr('Ficheiros'), tr('Accounts.json, .ini, .m3u, .txt')),
           (OrigemImportacao.adicionar, Icons.playlist_add_rounded, tr('Adicionar lista'), tr('Portal MAC, Xtream ou M3U')),
-          if (!edicaoPartilha) ...[
-            (OrigemImportacao.stbstalker, Icons.public_rounded, tr('Listas de um site'),
-                tr('stbstalker, Blogger, WordPress…')),
-            (OrigemImportacao.telegram, Icons.send_outlined, tr('Listas do Telegram'),
-                tr('De um canal público')),
-          ],
+          (OrigemImportacao.stbstalker, Icons.public_rounded, tr('Listas de um site'),
+              edicaoPartilha ? tr('Blogger, WordPress…') : tr('stbstalker, Blogger, WordPress…')),
+          (OrigemImportacao.telegram, Icons.send_outlined, tr('Listas do Telegram'), tr('De um canal público')),
           (OrigemImportacao.doPlayer, Icons.download_for_offline_outlined, tr('De Ver TV'),
               nPlayer == 0 ? tr('Ainda não há listas em Ver TV') : tr('As {0} listas que já tens', [nPlayer])),
         ];
@@ -766,10 +762,11 @@ class _TelaImportarState extends State<TelaImportar> {
           ),
         ]);
       case OrigemImportacao.stbstalker:
-        if (edicaoPartilha) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _titulo(tr('Listas de um site')),
-          _explicacao(tr('Junta as listas publicadas num site entre duas datas, sem duplicar. No stbstalker e nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.')),
+          _explicacao(edicaoPartilha
+              ? tr('Junta as listas publicadas num site entre duas datas, sem duplicar. Nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.')
+              : tr('Junta as listas publicadas num site entre duas datas, sem duplicar. No stbstalker e nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.')),
           ..._sitesGuardadosUi(),
           const SizedBox(height: Tokens.e8),
           Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, crossAxisAlignment: WrapCrossAlignment.end, children: [
@@ -787,7 +784,6 @@ class _TelaImportarState extends State<TelaImportar> {
           ]),
         ]);
       case OrigemImportacao.telegram:
-        if (edicaoPartilha) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _titulo(tr('Listas do Telegram')),
           _explicacao(tr('Junta as listas de um canal público do Telegram, entre duas datas. '

@@ -1,6 +1,8 @@
 /// A edição da app, escolhida na compilação.
 ///
-/// A edição de partilha (`--dart-define=PARTILHA=true`) não tem a pesquisa de listas no blog do
-/// stbstalker. Como [edicaoPartilha] é constante, o compilador deita fora o código que ela desliga:
-/// a pesquisa e o endereço do blog nem chegam ao pacote.
+/// A edição de partilha (`--dart-define=PARTILHA=true`) não traz nada pessoal: nem o leitor próprio
+/// do blog do stbstalker, nem sites ou canais do Telegram por omissão (as listas de um site e do
+/// Telegram existem, mas cada um junta os seus), nem os Jogos, nem o aviso de versões novas. Como
+/// [edicaoPartilha] é constante, o compilador deita fora o código que ela desliga: os endereços nem
+/// chegam ao pacote.
 const edicaoPartilha = bool.fromEnvironment('PARTILHA');

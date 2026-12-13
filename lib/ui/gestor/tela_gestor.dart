@@ -54,7 +54,7 @@ Future<ResultadoGuardar> guardarNoAparelho(String nome, Uint8List bytes, String 
 class TelaGestor extends StatefulWidget {
   const TelaGestor({super.key, required this.biblioteca, required this.area, required this.servico,
       required this.tarefas, this.pedido, this.baseStb = edicaoPartilha ? '' : stbBase,
-      this.baseTelegram = edicaoPartilha ? '' : telegramBase, this.guardar = guardarNoAparelho});
+      this.baseTelegram = telegramBase, this.guardar = guardarNoAparelho});
 
   /// As listas de Ver TV (recebem os envios) e os canais de teste.
   final Biblioteca biblioteca;
@@ -811,7 +811,7 @@ class _TelaGestorState extends State<TelaGestor> {
           final largo = caixa.maxWidth >= 560;
           final cartoes = [
             _cartao(0, largo, [
-              Text(edicaoPartilha ? tr('Ficheiros, texto ou de Ver TV') : tr('Ficheiros, texto, sites, Telegram ou de Ver TV'), style: _mut),
+              Text(tr('Ficheiros, texto, sites, Telegram ou de Ver TV'), style: _mut),
               if (ultima != null)
                 _linhaCartao(tr('Última importação'),
                     ultima.estado == EstadoTarefa.aDecorrer ? 'a decorrer' : _ha(ultima.fim ?? ultima.inicio)),

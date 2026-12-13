@@ -1765,57 +1765,77 @@ const textosIngles = <String, String>{
       'Watch TV: less cut-off text. On list cards the type sits next to the server and the counts show in full; «Continue watching» is wider and favourites show the channel name on up to 2 lines.',
   '‹ Importar':
       '‹ Import',
+  // listas de um site e do Telegram (nas duas edições; os sites e canais por omissão só na completa)
+  'A página não tem listas (Xtream, M3U ou portal MAC) no texto.':
+      'The page has no lists (Xtream, M3U or MAC portal) in its text.',
+  'Os posts do período não têm listas (Xtream, M3U ou portal MAC) no texto.':
+      'The posts in that period have no lists (Xtream, M3U or MAC portal) in their text.',
+  'Ficheiros, texto, sites, Telegram ou de Ver TV':
+      'Files, text, sites, Telegram or from Watch TV',
+  'Escreva o endereço do site (por exemplo https://blog.exemplo.pt).':
+      'Type the site address (for example https://blog.example.com).',
+  'Pesquisa em {0}':
+      'Search on {0}',
+  'a ler o site':
+      'reading the site',
+  'Não foi possível ler o site: {0}':
+      'Could not read the site: {0}',
+  'Listas de um site':
+      'Lists from a site',
+  'Endereço do site':
+      'Site address',
+  'Tirar dos recentes':
+      'Remove from recent',
+  'Escreva o nome do canal (por exemplo @nome_do_canal).':
+      'Type the channel name (for example @channel_name).',
+  '@{0} saiu dos canais':
+      '@{0} removed from the channels',
+  'Remover o canal':
+      'Remove the channel',
+  'Junte um canal do Telegram primeiro.':
+      'Add a Telegram channel first.',
+  '{0} canais favoritos':
+      '{0} favourite channels',
+  '@{0} ({1} de {2}) · {3} encontradas':
+      '@{0} ({1} of {2}) · {3} found',
+  'Todos os favoritos ({0})':
+      'All favourites ({0})',
+  'Ainda não há canais guardados: junte um em baixo.':
+      'No saved channels yet: add one below.',
+  'Os seus canais':
+      'Your channels',
+  'Juntar um canal':
+      'Add a channel',
+  'Pesquisa no Telegram':
+      'Telegram search',
+  'Listas do Telegram':
+      'Telegram lists',
+  'De um canal público':
+      'From a public channel',
+  'Junta as listas de um canal público do Telegram, entre duas datas. Lê o texto das mensagens (Xtream, M3U e portal MAC); não lê ficheiros anexados.':
+      'Adds the lists from a public Telegram channel, between two dates. It reads the message text (Xtream, M3U and MAC portal); it does not read attached files.',
+  'Canal do Telegram':
+      'Telegram channel',
+  'a procurar as mensagens':
+      'searching the messages',
+  'Nenhuma mensagem publicada {0}.':
+      'No message published {0}.',
+  'Blogger, WordPress…':
+      'Blogger, WordPress…',
+  'Junta as listas publicadas num site entre duas datas, sem duplicar. Nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.':
+      'Adds the lists published on a site between two dates, without duplicates. On Blogger or WordPress blogs the posts from those dates are read; on another site, or the address of a post, only that page is read.',
+  'Ficheiro, texto colado, sites ou Telegram':
+      'File, pasted text, sites or Telegram',
   if (!edicaoPartilha) ...{
-    // listas de um site
+    // o stbstalker e o canal do Telegram por omissão (só na edição completa)
     'Gestor › Importar › Listas do Telegram: os canais ficam guardados, com favoritos (primeiro na lista) e «Todos os favoritos», que procura em todos de uma vez.':
         'Manager › Import › Telegram lists: channels are saved, with favourites (first in the list) and "All favourites", which searches them all at once.',
     'Gestor › Importar › Listas de um site: além do stbstalker, qualquer site. Nos blogs Blogger e WordPress lêem-se os posts entre as datas; noutros, a página do endereço.':
         'Manager › Import › Lists from a site: besides stbstalker, any site. On Blogger and WordPress blogs the posts between the dates are read; on others, the page at the address.',
-    'A página não tem listas (Xtream, M3U ou portal MAC) no texto.':
-        'The page has no lists (Xtream, M3U or MAC portal) in its text.',
-    'Os posts do período não têm listas (Xtream, M3U ou portal MAC) no texto.':
-        'The posts in that period have no lists (Xtream, M3U or MAC portal) in their text.',
-    'Ficheiros, texto, sites, Telegram ou de Ver TV':
-        'Files, text, sites, Telegram or from Watch TV',
-    'Escreva o endereço do site (por exemplo https://blog.exemplo.pt).':
-        'Type the site address (for example https://blog.example.com).',
-    'Pesquisa em {0}':
-        'Search on {0}',
-    'a ler o site':
-        'reading the site',
-    'Não foi possível ler o site: {0}':
-        'Could not read the site: {0}',
-    'Listas de um site':
-        'Lists from a site',
     'stbstalker, Blogger, WordPress…':
         'stbstalker, Blogger, WordPress…',
     'Junta as listas publicadas num site entre duas datas, sem duplicar. No stbstalker e nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.':
         'Adds the lists published on a site between two dates, without duplicates. On stbstalker and on Blogger or WordPress blogs the posts from those dates are read; on another site, or the address of a post, only that page is read.',
-    'Endereço do site':
-        'Site address',
-    'Tirar dos recentes':
-        'Remove from recent',
-    // a gestão dos canais do Telegram
-    'Escreva o nome do canal (por exemplo @nome_do_canal).':
-        'Type the channel name (for example @channel_name).',
-    '@{0} saiu dos canais':
-        '@{0} removed from the channels',
-    'Remover o canal':
-        'Remove the channel',
-    'Junte um canal do Telegram primeiro.':
-        'Add a Telegram channel first.',
-    '{0} canais favoritos':
-        '{0} favourite channels',
-    '@{0} ({1} de {2}) · {3} encontradas':
-        '@{0} ({1} of {2}) · {3} found',
-    'Todos os favoritos ({0})':
-        'All favourites ({0})',
-    'Ainda não há canais guardados: junte um em baixo.':
-        'No saved channels yet: add one below.',
-    'Os seus canais':
-        'Your channels',
-    'Juntar um canal':
-        'Add a channel',
     'Gestor › Importar: novo «Listas do Telegram», que junta as listas publicadas num canal público (por omissão o @michelstv4) entre as datas escolhidas.':
         'Manager › Import: new "Telegram lists", which adds the lists posted on a public channel (@michelstv4 by default) between the chosen dates.',
     '‹ Importar · Listas do stbstalker':
@@ -1828,23 +1848,8 @@ const textosIngles = <String, String>{
         'stbstalker lists',
     'Ficheiro, texto colado, stbstalker ou Telegram':
         'File, pasted text, stbstalker or Telegram',
-    // Telegram
-    'Pesquisa no Telegram':
-        'Telegram search',
-    'Listas do Telegram':
-        'Telegram lists',
-    'De um canal público':
-        'From a public channel',
-    'Junta as listas de um canal público do Telegram, entre duas datas. Lê o texto das mensagens (Xtream, M3U e portal MAC); não lê ficheiros anexados.':
-        'Adds the lists from a public Telegram channel, between two dates. It reads the message text (Xtream, M3U and MAC portal); it does not read attached files.',
-    'Canal do Telegram':
-        'Telegram channel',
     'Escreva o nome do canal (por exemplo @michelstv4).':
         'Enter the channel name (for example @michelstv4).',
-    'a procurar as mensagens':
-        'searching the messages',
-    'Nenhuma mensagem publicada {0}.':
-        'No message published {0}.',
     'Nenhuma das {0} fontes funcionou':
         'None of the {0} sources worked',
     '{0} não respondeu na lista {1}; a tentar a lista {2}…':

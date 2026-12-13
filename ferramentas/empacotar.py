@@ -2,8 +2,8 @@
 
 Uso: python ferramentas/empacotar.py [--so-android | --so-windows] [--partilha | --tudo] [--sem-verificar]
 Antes de compilar corre o verificar.py (análise e testes); --sem-verificar salta-o.
-Com --partilha gera a edição de partilha (sem a importação automática: stbstalker e Telegram, sem
-os Jogos e sem o aviso de versões novas, que vem do GitHub) em dist/partilha/: corre antes os testes
+Com --partilha gera a edição de partilha (sem sites nem canais do Telegram por omissão, sem o leitor
+do stbstalker, sem os Jogos e sem o aviso de versões novas, que vem do GitHub) em dist/partilha/: corre antes os testes
 dessa edição, compila-a numa cópia do projeto em C:/TVIntel-compilar (para o caminho da pasta do
 utilizador não ir no pacote) e recusa pacotes que ainda tragam alguma dessas coisas.
 Com --tudo gera as duas edições e junta-as em dist/TVIntel-<versão>/, uma pasta pronta a partilhar.
@@ -50,7 +50,8 @@ LICENCAS_APK = [
 FICHEIRO_SHA256 = RAIZ / "third_party" / "libmpv_completo" / "SHA256.txt"
 # a edição de partilha (lib/edicao.dart): o que não pode estar no código compilado dela
 DEFINE_PARTILHA = "--dart-define=PARTILHA=true"
-PROIBIDOS_PARTILHA = [b"alaaeldinee", b"stbstalker", b"michelstv4", b"t.me/s/", b"elegram",  # "elegram": Telegram e telegram
+# (o Telegram e os sites existem nela, mas sem nada por omissão: só o blog e o canal pessoais ficam de fora)
+PROIBIDOS_PARTILHA = [b"alaaeldinee", b"stbstalker", b"michelstv4",
                       # os «Jogos» (lib/desporto): os anfitriões das fontes dos jogos e das grelhas
                       b"fotmob", b"meo.pt", b"sporttv.pt", b"fpb.pt", b"espn",
                       # o aviso de nova versão: o GitHub, o repositório e a conta
@@ -167,7 +168,7 @@ def pessoais() -> list[bytes]:
 
 
 def verificar_sem_importacao_auto(codigo: bytes, nome: str) -> None:
-    """Edição de partilha: recusa o código compilado que ainda traga a importação automática, o
+    """Edição de partilha: recusa o código compilado que ainda traga o blog ou o canal pessoais, o
     endereço do GitHub ou o caminho de quem compila."""
     for p in [*PROIBIDOS_PARTILHA, *pessoais()]:
         if p in codigo:
@@ -342,14 +343,15 @@ LEIA_ME_EDICOES = """TVINTEL {versao} - TODAS AS VERSÕES
 
 Há duas edições, cada uma para Windows e para Android:
 
-Edição de partilha (é esta que se partilha): a mesma app, sem a importação
-automática de listas (stbstalker e Telegram), sem os Jogos e sem o aviso de
-versões novas (atualiza-se à mão).
+Edição de partilha (é esta que se partilha): a mesma app, sem sites nem canais
+do Telegram pré-definidos (cada um junta os seus), sem os Jogos e sem o aviso
+de versões novas (atualiza-se à mão).
   * TVIntel-{versao}-partilha-windows.zip
   * TVIntel-{versao}-partilha-android-arm64.apk
   * TVIntel-{versao}-partilha-android-armv7.apk
 
-Edição completa (para uso próprio): com os Jogos e a importação automática.
+Edição completa (para uso próprio): com os Jogos, os sites e canais pré-definidos
+e o aviso de versões novas.
   * TVIntel-{versao}-windows.zip
   * TVIntel-{versao}-android-arm64.apk
   * TVIntel-{versao}-android-armv7.apk

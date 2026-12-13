@@ -40,3 +40,25 @@ cópias antigas. Não é um link, mas é o nome do repositório.
   caminho do utilizador; restam só `file:///C:/TVIntel-compilar/...` e `player-iptv-copia`.
 - Commit feito no `feature/redesenho` (sem push). Próximo passo: nenhum. Publicar uma release de partilha
   deixou de servir para avisar quem a tem: as cópias de partilha novas já não procuram versões.
+
+## Segunda parte: sites e Telegram na edição de partilha, vazios
+
+Pedido (13/12): na partilha deve ser possível ir buscar listas a sites e a canais do Telegram, com
+os campos vazios por omissão (cada um junta os seus).
+
+- «Listas de um site» e «Listas do Telegram» passam a existir na partilha. As preferências deles
+  (`canaisTelegram`, `favoritosTelegram`) leem-se, gravam-se e vão na cópia de segurança.
+- Por omissão não há nenhum site nem canal (`sitesListasOmissao`, `canaisTelegramOmissao`).
+- O leitor próprio do stbstalker (`importarEntre`) fica só na completa (`_eStb` é falso na
+  partilha). Um blog desses lê-se como outro site qualquer. O `extrairPares` deixa de comparar com o
+  nome do blog na partilha, para «stbstalker» não ir no pacote.
+- Traduções: só as do stbstalker, do @michelstv4 e as novidades que os referem ficam na completa.
+- `empacotar.py`: deixam de ser proibidos `t.me/s/` e «Telegram»; continuam `stbstalker`,
+  `alaaeldinee` e `michelstv4`.
+- Incidente: às 18:00 seis plugins de Windows (jni, media_kit_libs_windows_video, package_info_plus,
+  path_provider_windows, wakelock_plus, windows_file_picker) ficaram com a pasta vazia na cache do
+  pub (`%LOCALAPPDATA%/Pub/Cache/hosted/pub.dev`). Repostos (pasta vazia apagada e `flutter pub get`).
+  A causa não se sabe. Se voltar a acontecer, ver se é o `.plugin_symlinks` a ser apagado através
+  das ligações.
+
+Estado: análise limpa. `test/edicao` (PARTILHA) dá 10 testes a passar e a suite completa 1914.

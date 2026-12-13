@@ -2,6 +2,7 @@
 /// Porta de `tv-management/motor/stbstalker.py`.
 library;
 
+import '../edicao.dart';
 import '../modelo/conta.dart';
 import '../rede/http.dart';
 import '../idioma/idioma.dart';
@@ -66,7 +67,9 @@ List<String> extrairPares(String texto) {
     final url = _reUrl.firstMatch(linha);
     if (url != null) {
       final u = url[0]!.replaceAll(RegExp(r'[.,);\]]+$'), '');
-      if (!u.contains('stbstalker') && !u.contains('blogger') && !u.contains('gstatic')) portal = u;
+      // os links do próprio blog não são portais (o nome do blog não vai na edição de partilha)
+      final doBlog = !edicaoPartilha && u.contains('stbstalker');
+      if (!doBlog && !u.contains('blogger') && !u.contains('gstatic')) portal = u;
     }
     for (final m in _reMac.allMatches(linha)) {
       if (portal == null) continue;

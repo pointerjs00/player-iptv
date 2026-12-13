@@ -329,10 +329,11 @@ class LeiaMe(unittest.TestCase):
 class EdicaoPartilha(unittest.TestCase):
     def test_codigo_com_importacao_auto_recusa(self):
         empacotar.verificar_sem_importacao_auto(b"codigo sem nada", "app.so")
-        for mau in [b"x https://stbstalker.alaaeldinee.com/ y", b"Listas do stbstalker",
-                    b"michelstv4", b"https://t.me/s/canal"]:
+        for mau in [b"x https://stbstalker.alaaeldinee.com/ y", b"Listas do stbstalker", b"michelstv4"]:
             with self.assertRaises(SystemExit):
                 empacotar.verificar_sem_importacao_auto(mau, "app.so")
+        # o Telegram e os sites existem na partilha (vazios por omissão)
+        empacotar.verificar_sem_importacao_auto(b"https://t.me/s/ Listas do Telegram", "app.so")
 
     def test_codigo_com_github_ou_caminho_de_quem_compila_recusa(self):
         for mau in [b"https://api.github.com/repos/x/y/releases", b"application/vnd.github+json",
