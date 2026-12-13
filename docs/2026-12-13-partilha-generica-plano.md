@@ -76,3 +76,22 @@ Pacotes gerados com a verificação completa (1914 + 10 testes), e a procura no 
 encontra o GitHub, a conta, o caminho do utilizador, o stbstalker nem o @michelstv4. Têm «Listas do
 Telegram» e «Listas de um site». Copiados para `dist/TVIntel-1.0.36/` (`-partilha-`). A cache do
 pub fica intacta.
+
+## Terceira parte: atualizações na partilha sem mostrar o GitHub
+
+Pedido (13/12): a partilha volta a procurar atualizações nas releases atuais, sem mostrar nada do
+GitHub ao utilizador; o endereço vai codificado.
+
+- `nova_versao.dart`: `enderecoReleases` é um getter. Na partilha descodifica `_codigoPartilha` (XOR
+  que muda com a posição); a forma em texto só existe na completa (constantes escolhidas na compilação).
+- O aviso diz só «Há uma versão nova da app: X.» (`textoNovaVersao`, em `tela_principal.dart`). O
+  `Atualizador.daApp` da partilha não tem `abrirPagina`, por isso nunca há «Abrir a página» nem o
+  endereço da release. No Windows, sem escrita na pasta, diz «Instala a versão nova à mão».
+- As traduções inglesas do fluxo de atualizar (e de muitas outras coisas) estavam por engano no
+  bloco só da completa. Agora só lá ficam as que nomeiam o stbstalker, o @michelstv4 ou as fontes
+  dos Jogos.
+- Pacotes (18:52) com a verificação completa: sem api.github, pointerjs, player-iptv/releases,
+  stbstalker, michelstv4 nem o caminho do utilizador. As releases `partilha-v1.0.34..36` no GitHub
+  têm os pacotes `-partilha-` que a app procura. Copiados para `dist/TVIntel-1.0.36/`.
+- Os pacotes de partilha distribuídos antes de hoje à tarde não procuram atualizações (os da 1.0.36
+  de hoje também não). Quem os tem instala a próxima versão à mão, uma vez.
