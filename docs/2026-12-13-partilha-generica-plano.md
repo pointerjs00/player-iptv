@@ -173,5 +173,9 @@ GitHub ao utilizador; o endereço vai codificado.
 - Nos testes da partilha, a 1.0.37 passou a ser referida pelo número.
 - `d07e5f6` enviado. O `main` foi avançado (fast-forward) no GitHub e no worktree
   `C:/Users/jbsou/Desktop/player-iptv`.
-- A gerar: `empacotar.py --tudo` (registo no scratchpad, `empacotar-1.0.38.log`). Resultado na
-  secção seguinte.
+- Gerada (20:59): `empacotar.py --tudo` passou na análise e nos testes, incluindo os da partilha.
+  Os seis pacotes estão em `dist/TVIntel-1.0.38/`.
+- Procura no código compilado dos três pacotes de partilha: sem vtv.vodafone, fotmob, meo.pt,
+  sporttv.pt, fpb.pt, espn, api.github.com, pointerjs00, stbstalker, michelstv4, alaaeldinee nem o
+  nome do utilizador. A cache de pacotes do pub ficou intacta.
+- Por fazer, se o utilizador quiser: publicar as releases `v1.0.38` e `partilha-v1.0.38` no GitHub.
