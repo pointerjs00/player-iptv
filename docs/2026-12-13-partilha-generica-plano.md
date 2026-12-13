@@ -95,3 +95,15 @@ GitHub ao utilizador; o endereço vai codificado.
   têm os pacotes `-partilha-` que a app procura. Copiados para `dist/TVIntel-1.0.36/`.
 - Os pacotes de partilha distribuídos antes de hoje à tarde não procuram atualizações (os da 1.0.36
   de hoje também não). Quem os tem instala a próxima versão à mão, uma vez.
+
+## 1.0.37 (13/12, 19:12)
+
+- `pubspec.yaml` 1.0.37+38. Há novidades só na partilha (sites e Telegram, atualizações dentro da
+  app, traduções). Na completa a versão fica sem novidades: sem aviso e fora da lista de Novidades.
+- `empacotar.py --tudo` gerou `dist/TVIntel-1.0.37/` com as duas edições. A procura no código
+  compilado da partilha não encontrou nada sensível.
+- A compilação Windows falhou uma vez: a experiência com o `subst T:` tinha deixado a cache do CMake
+  de `build/windows/x64` a apontar para `T:`. A pasta foi apagada e a compilação seguinte passou.
+- Próximo passo (do utilizador): publicar no GitHub a release `v1.0.37` (pacotes das duas edições)
+  e a `partilha-v1.0.37` (só os `-partilha-`), como nas versões anteriores. Quem tem pacotes de
+  partilha antigos instala a 1.0.37 à mão, uma vez.
