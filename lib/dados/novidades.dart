@@ -20,6 +20,12 @@ class Novidades {
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
   // só a edição de partilha muda: na completa a versão fica sem novidades (sem aviso)
+  Novidades('1.0.38', '2026-12-13', [
+    if (!edicaoPartilha) ...[
+      'Jogos: os jogos de futebol voltam a aparecer. A fonte antiga deixou de responder e passaram a vir de outra. Ficam sem jogos a Liga Portugal 2, a Taça da Liga e as taças da Turquia e da Bélgica, que a fonte nova não tem.',
+      'Jogos: os canais passam a vir também da grelha de um operador, com os jogos da DAZN 1–5, do Canal 11, da RTP, da SIC, da TVI e dos canais dos clubes. Os da DAZN aparecem como «Provável», porque essa grelha não marca o direto.',
+    ],
+  ]),
   Novidades('1.0.37', '2026-12-13', [
     if (edicaoPartilha) ...[
       'Gestor › Importar: novas origens «Listas de um site» e «Listas do Telegram». Junte os seus sites e canais públicos e procure as listas publicadas entre duas datas, sem duplicar. Começam vazias.',

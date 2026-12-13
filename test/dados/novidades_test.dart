@@ -22,7 +22,7 @@ void main() {
     expect(versaoApp, versao);
     expect(historicoNovidades.map((n) => n.versao).toSet(), hasLength(historicoNovidades.length));
     // as versões que só mudaram a outra edição ficam sem novidades nesta (e não aparecem)
-    const soNaOutraEdicao = {'1.0.37'};
+    const soNaOutraEdicao = {'1.0.37', '1.0.38'};
     for (final n in historicoNovidades) {
       if (!soNaOutraEdicao.contains(n.versao)) expect(n.itens, isNotEmpty, reason: n.versao);
     }

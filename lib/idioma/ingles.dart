@@ -2177,6 +2177,10 @@ const textosIngles = <String, String>{
   'Não é possível atualizar nesta pasta (a app não pode escrever lá). Instala a versão nova à mão.':
       "The app can't update itself in this folder (it can't write there). Install the new version by hand.",
   if (!edicaoPartilha) ...{
+    'Jogos: os jogos de futebol voltam a aparecer. A fonte antiga deixou de responder e passaram a vir de outra. Ficam sem jogos a Liga Portugal 2, a Taça da Liga e as taças da Turquia e da Bélgica, que a fonte nova não tem.':
+        'Games: football games appear again. The old source stopped responding and they now come from another one. Liga Portugal 2, the Taça da Liga and the Turkish and Belgian cups have no games, because the new source does not cover them.',
+    'Jogos: os canais passam a vir também da grelha de um operador, com os jogos da DAZN 1–5, do Canal 11, da RTP, da SIC, da TVI e dos canais dos clubes. Os da DAZN aparecem como «Provável», porque essa grelha não marca o direto.':
+        "Games: channels now also come from a TV operator's guide, with the games on DAZN 1–5, Canal 11, RTP, SIC, TVI and the club channels. DAZN games show as «Likely», because that guide does not mark live broadcasts.",
     // os nomes do stbstalker, do canal do Telegram por omissão e das fontes dos Jogos (só na completa)
     'Gestor › Importar › Listas de um site: além do stbstalker, qualquer site. Nos blogs Blogger e WordPress lêem-se os posts entre as datas; noutros, a página do endereço.':
         'Manager › Import › Lists from a site: besides stbstalker, any site. On Blogger and WordPress blogs the posts between the dates are read; on others, the page at the address.',
