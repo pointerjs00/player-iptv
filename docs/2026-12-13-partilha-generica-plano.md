@@ -104,6 +104,8 @@ GitHub ao utilizador; o endereço vai codificado.
   compilado da partilha não encontrou nada sensível.
 - A compilação Windows falhou uma vez: a experiência com o `subst T:` tinha deixado a cache do CMake
   de `build/windows/x64` a apontar para `T:`. A pasta foi apagada e a compilação seguinte passou.
-- Próximo passo (do utilizador): publicar no GitHub a release `v1.0.37` (pacotes das duas edições)
-  e a `partilha-v1.0.37` (só os `-partilha-`), como nas versões anteriores. Quem tem pacotes de
-  partilha antigos instala a 1.0.37 à mão, uma vez.
+- Publicadas (19:37) as releases `v1.0.37` (Latest, seis pacotes) e `partilha-v1.0.37` (três
+  `-partilha-`), no commit c79a8d5. Os pacotes publicados têm o mesmo tamanho e SHA-256 que os locais.
+  Com o JSON real da API, o código da app encontra a 1.0.37 em cada edição e escolhe o pacote certo.
+- Por fazer: o `main` continua na 1.0.36 (todo o trabalho está no `feature/redesenho`). Quem tem
+  pacotes de partilha antigos instala a 1.0.37 à mão, uma vez.
