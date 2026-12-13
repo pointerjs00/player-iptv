@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/dados/preferencias.dart';
-import 'package:player_iptv/importar/stbstalker.dart' show stbBase;
+import 'package:player_iptv/importar/posts_por_data.dart' show stbBase;
 import 'package:player_iptv/tarefas/servico_tarefas.dart';
 import 'package:player_iptv/ui/design/componentes.dart';
 import 'package:player_iptv/ui/gestor/tela_gestor.dart';

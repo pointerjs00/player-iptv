@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../dados/area_gestor.dart';
 import '../../dados/biblioteca.dart';
 import '../../dados/guardar_ficheiro.dart';
-import '../../importar/stbstalker.dart';
+import '../../importar/posts_por_data.dart';
 import '../../importar/telegram.dart';
 import '../../rede/http.dart';
 import '../../tarefas/servico_tarefas.dart';

@@ -1,5 +1,5 @@
 /// Os pares "portal MAC" de um texto (posts de blogs, mensagens do Telegram, páginas de sites).
-/// Fica fora do `stbstalker.dart`: a edição de partilha usa-o sem levar o leitor do blog.
+/// Fica fora do `posts_por_data.dart` (o leitor do stbstalker): a edição de partilha usa-o sem levar o leitor do blog.
 library;
 
 import '../edicao.dart';
@@ -7,6 +7,10 @@ import '../modelo/conta.dart';
 
 final _reMac = RegExp(r'\b([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})\b');
 final _reUrl = RegExp(r'''https?://[^\s"'<>)\]]+''', caseSensitive: false);
+
+/// Os links que nunca são portais (as imagens e o próprio blog). Constante escolhida na compilação:
+/// o nome do blog não vai no pacote da edição de partilha.
+const _naoPortais = edicaoPartilha ? ['blogger', 'gstatic'] : ['stbstalker', 'blogger', 'gstatic'];
 
 /// A chave de um par "portal MAC" (a mesma lista escrita de outra forma dá a mesma chave).
 String chavePar(String par) {
@@ -23,9 +27,7 @@ List<String> extrairPares(String texto) {
     final url = _reUrl.firstMatch(linha);
     if (url != null) {
       final u = url[0]!.replaceAll(RegExp(r'[.,);\]]+$'), '');
-      // os links do próprio blog não são portais (o nome do blog não vai na edição de partilha)
-      final doBlog = !edicaoPartilha && u.contains('stbstalker');
-      if (!doBlog && !u.contains('blogger') && !u.contains('gstatic')) portal = u;
+      if (!_naoPortais.any(u.contains)) portal = u;
     }
     for (final m in _reMac.allMatches(linha)) {
       if (portal == null) continue;

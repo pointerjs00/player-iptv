@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:player_iptv/importar/stbstalker.dart';
+import 'package:player_iptv/importar/posts_por_data.dart';
 
 import '../apoio/servidor_falso.dart';
 

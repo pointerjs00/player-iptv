@@ -1,5 +1,5 @@
 import '../edicao.dart';
-import '../importar/stbstalker.dart' show stbBase;
+import '../importar/posts_por_data.dart' show stbBase;
 import '../importar/telegram.dart' show telegramCanalOmissao;
 import 'dart:convert';
 import 'dart:io';

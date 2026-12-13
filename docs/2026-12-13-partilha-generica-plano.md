@@ -68,3 +68,11 @@ os campos vazios por omissão (cada um junta os seus).
   pacote e o empacotamento recusava-o.
 
 Estado: análise limpa. `test/edicao` (PARTILHA) dá 10 testes a passar e a suite completa 1914.
+
+Fecho (13/12, 18:26): o pacote ainda levava «stbstalker» por três vias, já corrigidas. Eram o nome da
+biblioteca (renomeada para `importar/posts_por_data.dart`), o texto em `extrairPares` (agora a lista
+constante `_naoPortais`) e o nome do valor de enum `OrigemImportacao.stbstalker` (agora `.site`).
+Pacotes gerados com a verificação completa (1914 + 10 testes), e a procura no código compilado não
+encontra o GitHub, a conta, o caminho do utilizador, o stbstalker nem o @michelstv4. Têm «Listas do
+Telegram» e «Listas de um site». Copiados para `dist/TVIntel-1.0.36/` (`-partilha-`). A cache do
+pub fica intacta.

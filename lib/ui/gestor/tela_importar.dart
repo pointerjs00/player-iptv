@@ -9,7 +9,7 @@ import '../../dados/biblioteca.dart';
 import '../../dados/preferencias.dart';
 import '../../importar/importar.dart';
 import '../../importar/site.dart';
-import '../../importar/stbstalker.dart';
+import '../../importar/posts_por_data.dart';
 import '../../importar/telegram.dart';
 import '../../modelo/conta.dart';
 import '../../rede/http.dart';
@@ -30,7 +30,7 @@ import '../poupanca_dados.dart';
 import '../../edicao.dart';
 
 /// As origens de onde se importa.
-enum OrigemImportacao { ficheiros, adicionar, stbstalker, telegram, doPlayer }
+enum OrigemImportacao { ficheiros, adicionar, site, telegram, doPlayer }
 
 /// Uma pesquisa/importação que falhou: a mensagem é a que se mostra (sem "Exception:").
 class _Falha implements Exception {
@@ -668,7 +668,7 @@ class _TelaImportarState extends State<TelaImportar> {
         final origens = <(OrigemImportacao, IconData, String, String)>[
           (OrigemImportacao.ficheiros, Icons.file_open_outlined, tr('Ficheiros'), tr('Accounts.json, .ini, .m3u, .txt')),
           (OrigemImportacao.adicionar, Icons.playlist_add_rounded, tr('Adicionar lista'), tr('Portal MAC, Xtream ou M3U')),
-          (OrigemImportacao.stbstalker, Icons.public_rounded, tr('Listas de um site'),
+          (OrigemImportacao.site, Icons.public_rounded, tr('Listas de um site'),
               edicaoPartilha ? tr('Blogger, WordPress…') : tr('stbstalker, Blogger, WordPress…')),
           (OrigemImportacao.telegram, Icons.send_outlined, tr('Listas do Telegram'), tr('De um canal público')),
           (OrigemImportacao.doPlayer, Icons.download_for_offline_outlined, tr('De Ver TV'),
@@ -761,7 +761,7 @@ class _TelaImportarState extends State<TelaImportar> {
             ),
           ),
         ]);
-      case OrigemImportacao.stbstalker:
+      case OrigemImportacao.site:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _titulo(tr('Listas de um site')),
           _explicacao(edicaoPartilha

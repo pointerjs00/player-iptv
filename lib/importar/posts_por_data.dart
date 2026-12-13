@@ -1,4 +1,5 @@
-/// Importação de pares "portal MAC" publicados no blog stbstalker.
+/// Importação de pares "portal MAC" publicados no blog stbstalker (posts com a data no endereço).
+/// O nome do ficheiro é genérico de propósito: o caminho da biblioteca vai no código compilado.
 /// Porta de `tv-management/motor/stbstalker.py`.
 library;
 
