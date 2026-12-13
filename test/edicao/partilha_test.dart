@@ -11,10 +11,12 @@ import 'package:player_iptv/desporto/preferencias_jogos.dart';
 import 'package:player_iptv/edicao.dart';
 import 'package:player_iptv/idioma/ingles.dart';
 import 'package:player_iptv/tarefas/servico_tarefas.dart';
+import 'package:player_iptv/ui/atualizar/fluxo_atualizar.dart';
 import 'package:player_iptv/ui/definicoes/tela_definicoes.dart';
 import 'package:player_iptv/ui/design/componentes.dart';
 import 'package:player_iptv/ui/gestor/indicador_atividade.dart';
 import 'package:player_iptv/ui/gestor/tela_gestor.dart';
+import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/tema.dart';
 import 'package:player_iptv/verificar/servico.dart';
 
@@ -137,7 +139,7 @@ void main() {
       expect(find.text('Jogos'), findsNothing);
     }, skip: soNaPartilha != null);
 
-    testWidgets('não procura versões novas: sem «Procurar atualizações» nas Definições', (t) async {
+    testWidgets('procura versões novas: «Procurar atualizações» nas Definições', (t) async {
       t.view.physicalSize = const Size(1200, 1800);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -155,23 +157,35 @@ void main() {
       await t.tap(find.text('Sobre e licenças'));
       await t.pump();
       expect(find.text('Ver novidades'), findsOneWidget);
-      expect(find.text('Procurar atualizações'), findsNothing);
+      expect(find.text('Procurar atualizações'), findsOneWidget);
     }, skip: soNaPartilha != null);
 
-    test('sem o endereço das versões novas, nem procura nem avisa', () async {
-      expect(enderecoReleases, isEmpty);
-      var pedidos = 0;
-      Future<String> obter(Uri _) async {
-        pedidos++;
-        return '[]';
+    test('procura nas releases de partilha, com o endereço descodificado só ao procurar', () async {
+      expect(enderecoReleases, 'https://api.github.com/repos/pointerjs00/player-iptv/releases?per_page=30');
+      final pedidos = <Uri>[];
+      Future<String> obter(Uri u) async {
+        pedidos.add(u);
+        return '[{"tag_name":"v9.0.0","html_url":"https://x/v9","assets":[]},'
+            '{"tag_name":"partilha-v2.0.0","html_url":"https://x/p2","assets":[]}]';
       }
 
-      expect(await procurarVersao(atual: '1.0.0', obter: obter), isA<SemResposta>());
-      expect(await novaVersaoPorAvisar(pasta, atual: '1.0.0', obter: obter), isNull);
-      expect(pedidos, 0);
+      final r = await procurarVersao(atual: '1.0.0', prefixo: prefixoPartilha, obter: obter);
+      expect((r as HaNova).v.versao, '2.0.0', reason: 'só as releases da partilha');
+      expect(pedidos.single.toString(), enderecoReleases);
     }, skip: soNaPartilha);
 
-    test('as novidades não falam de atualizar dentro da app', () {
+    test('o aviso de versão nova só diz a versão: nada do GitHub nem da página', () {
+      final texto = textoNovaVersao(const NovaVersao('2.0.0', 'https://github.com/x/y/releases/tag/partilha-v2.0.0'));
+      expect(texto, 'Há uma versão nova da app: 2.0.0.');
+      expect(texto.toLowerCase(), isNot(contains('github')));
+    }, skip: soNaPartilha);
+
+    test('o fluxo de atualizar nunca abre a página da release', () {
+      expect(Atualizador.daApp().abrirPagina, isNull);
+      expect(Atualizador.daApp().partilha, isTrue);
+    }, skip: soNaPartilha);
+
+    test('as novidades antigas sobre atualizar ficam de fora (falavam da página da release)', () {
       final textos = [for (final n in historicoNovidades) ...n.itens];
       expect(textos.where((s) => s.contains('Procurar atualizações') || s.contains('versão nova')), isEmpty);
     }, skip: soNaPartilha);

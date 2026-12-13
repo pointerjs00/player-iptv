@@ -14,6 +14,7 @@ import '../novidades.dart';
 import '../gestor/tela_gestor.dart';
 import 'barra_seccoes.dart';
 import '../../idioma/idioma.dart';
+import '../../edicao.dart';
 
 /// As secções da app (Jogos só quando a casca o recebe: não existe na edição de partilha).
 enum Seccao { verTv, jogos, gestor, definicoes }
@@ -181,8 +182,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   Future<void> _avisarNovaVersao(Future<NovaVersao?> Function() procurar) async {
     final v = await procurar();
     if (v == null || !mounted) return;
-    final pagina = v.pagina.replaceFirst(RegExp(r'^https?://'), '').replaceFirst(RegExp(r'/tag/.*$'), '');
-    _mensagens.mostrar(tr('Há uma versão nova da app: {0}. Descarrega em {1}', [v.versao, pagina]),
+    _mensagens.mostrar(textoNovaVersao(v),
         acao: tr('Atualizar'),
         aoAcao: _naCasca(() => unawaited(atualizarApp(context, v, a: widget.atualizador))),
         duracao: const Duration(seconds: 15));
@@ -503,4 +503,11 @@ class _SeccaoDoEcra extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_SeccaoDoEcra old) => seccao != old.seccao;
+}
+
+/// O texto do aviso de versão nova. Na edição de partilha só a versão: nada do sítio de onde vem.
+String textoNovaVersao(NovaVersao v) {
+  if (edicaoPartilha) return tr('Há uma versão nova da app: {0}.', [v.versao]);
+  final pagina = v.pagina.replaceFirst(RegExp(r'^https?://'), '').replaceFirst(RegExp(r'/tag/.*$'), '');
+  return tr('Há uma versão nova da app: {0}. Descarrega em {1}', [v.versao, pagina]);
 }

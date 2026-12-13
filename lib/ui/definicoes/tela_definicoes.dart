@@ -574,14 +574,12 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
                 icon: const Icon(Icons.new_releases_outlined),
                 label: Text(tr('Ver novidades')),
               )),
-          // a edição de partilha não procura versões novas
-          if (!edicaoPartilha)
-            _opcao(tr('Atualizações'), tr('Ver se há uma versão nova da app e instalá-la.'),
-                controlo: OutlinedButton.icon(
-                  onPressed: () => procurarAtualizacoes(context, a: widget.atualizador),
-                  icon: const Icon(Icons.system_update_rounded),
-                  label: Text(tr('Procurar atualizações')),
-                )),
+          _opcao(tr('Atualizações'), tr('Ver se há uma versão nova da app e instalá-la.'),
+              controlo: OutlinedButton.icon(
+                onPressed: () => procurarAtualizacoes(context, a: widget.atualizador),
+                icon: const Icon(Icons.system_update_rounded),
+                label: Text(tr('Procurar atualizações')),
+              )),
           _opcao(tr('Licenças'), tr('O player usa o mpv e o ffmpeg (GPLv3).'),
               controlo: OutlinedButton.icon(
                 onPressed: () => showLicensePage(context: context, applicationName: nomeApp),

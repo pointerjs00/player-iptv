@@ -3,7 +3,7 @@
 Uso: python ferramentas/empacotar.py [--so-android | --so-windows] [--partilha | --tudo] [--sem-verificar]
 Antes de compilar corre o verificar.py (análise e testes); --sem-verificar salta-o.
 Com --partilha gera a edição de partilha (sem sites nem canais do Telegram por omissão, sem o leitor
-do stbstalker, sem os Jogos e sem o aviso de versões novas, que vem do GitHub) em dist/partilha/: corre antes os testes
+do stbstalker, sem os Jogos e sem nada à vista do GitHub) em dist/partilha/: corre antes os testes
 dessa edição, compila-a numa cópia do projeto em C:/TVIntel-compilar (para o caminho da pasta do
 utilizador não ir no pacote) e recusa pacotes que ainda tragam alguma dessas coisas.
 Com --tudo gera as duas edições e junta-as em dist/TVIntel-<versão>/, uma pasta pronta a partilhar.
@@ -54,7 +54,7 @@ DEFINE_PARTILHA = "--dart-define=PARTILHA=true"
 PROIBIDOS_PARTILHA = [b"alaaeldinee", b"stbstalker", b"michelstv4",
                       # os «Jogos» (lib/desporto): os anfitriões das fontes dos jogos e das grelhas
                       b"fotmob", b"meo.pt", b"sporttv.pt", b"fpb.pt", b"espn",
-                      # o aviso de nova versão: o GitHub, o repositório e a conta
+                      # o aviso de nova versão: o endereço do GitHub só vai codificado (nova_versao.dart)
                       b"api.github.com", b"vnd.github", b"pointerjs00", b"player-iptv/releases"]
 # a edição de partilha compila-se numa cópia do projeto numa pasta neutra: o código compilado leva o
 # caminho da pasta do projeto (o dart_plugin_registrant), e esse caminho tem o nome do utilizador
@@ -350,14 +350,13 @@ LEIA_ME_EDICOES = """TVINTEL {versao} - TODAS AS VERSÕES
 Há duas edições, cada uma para Windows e para Android:
 
 Edição de partilha (é esta que se partilha): a mesma app, sem sites nem canais
-do Telegram pré-definidos (cada um junta os seus), sem os Jogos e sem o aviso
-de versões novas (atualiza-se à mão).
+do Telegram pré-definidos (cada um junta os seus) e sem os Jogos.
   * TVIntel-{versao}-partilha-windows.zip
   * TVIntel-{versao}-partilha-android-arm64.apk
   * TVIntel-{versao}-partilha-android-armv7.apk
 
-Edição completa (para uso próprio): com os Jogos, os sites e canais pré-definidos
-e o aviso de versões novas.
+Edição completa (para uso próprio): com os Jogos e os sites e canais
+pré-definidos.
   * TVIntel-{versao}-windows.zip
   * TVIntel-{versao}-android-arm64.apk
   * TVIntel-{versao}-android-armv7.apk

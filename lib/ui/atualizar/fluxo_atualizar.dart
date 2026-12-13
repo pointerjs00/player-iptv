@@ -61,7 +61,10 @@ class Atualizador {
         : Plataforma.outra,
     partilha: edicaoPartilha,
     pasta: () async => Directory('${(await getTemporaryDirectory()).path}${Platform.pathSeparator}atualizar'),
-    abrirPagina: Platform.isWindows
+    // a edição de partilha nunca abre nem mostra a página da release
+    abrirPagina: edicaoPartilha
+        ? null
+        : Platform.isWindows
         ? _abrirNoWindows
         : Platform.isAndroid
         ? const InstaladorAndroid().abrirPagina
@@ -183,9 +186,11 @@ Future<void> _atualizar(BuildContext context, Atualizador at, NovaVersao v) asyn
       context,
       at,
       v,
-      tr(
-        'Não é possível atualizar nesta pasta (a app não pode escrever lá). Descarrega a versão nova na página da release.',
-      ),
+      edicaoPartilha
+          ? tr('Não é possível atualizar nesta pasta (a app não pode escrever lá). Instala a versão nova à mão.')
+          : tr(
+              'Não é possível atualizar nesta pasta (a app não pode escrever lá). Descarrega a versão nova na página da release.',
+            ),
     );
     return;
   }

@@ -1826,10 +1826,352 @@ const textosIngles = <String, String>{
       'Adds the lists published on a site between two dates, without duplicates. On Blogger or WordPress blogs the posts from those dates are read; on another site, or the address of a post, only that page is read.',
   'Ficheiro, texto colado, sites ou Telegram':
       'File, pasted text, sites or Telegram',
+  'Gestor › Importar › Listas do Telegram: os canais ficam guardados, com favoritos (primeiro na lista) e «Todos os favoritos», que procura em todos de uma vez.':
+      'Manager › Import › Telegram lists: channels are saved, with favourites (first in the list) and "All favourites", which searches them all at once.',
+  'Nenhuma das {0} fontes funcionou':
+      'None of the {0} sources worked',
+  '{0} não respondeu na lista {1}; a tentar a lista {2}…':
+      '{0} did not respond on list {1}; trying list {2}…',
+  'Onde ver: {0}':
+      'Where to watch: {0}',
+  '{0} fontes · OK abre, e se falhar passa à seguinte':
+      '{0} sources · OK opens, and if it fails moves to the next',
+  'Nenhuma das tuas listas tem este canal':
+      'None of your lists has this channel',
+  '{0} listas ainda sem canais guardados':
+      '{0} lists still without saved channels',
+  'Funcionou da última vez':
+      'Worked last time',
+  'Este não é o canal':
+      'This is not the channel',
+  'Confirmado':
+      'Confirmed',
+  'Provável':
+      'Likely',
+  'Possível':
+      'Possible',
+  'Jornada {0}':
+      'Matchday {0}',
+  '● AO VIVO':
+      '● LIVE',
+  'Intervalo':
+      'Half-time',
+  'Terminado':
+      'Finished',
+  'Adiado':
+      'Postponed',
+  'Cancelado':
+      'Cancelled',
+  'Ainda sem canal anunciado':
+      'No channel announced yet',
+  'Onde dá':
+      'Where it is on',
+  '1 fonte':
+      '1 source',
+  'Cópia de segurança: leva também as preferências dos Jogos (equipas favoritas, competições seguidas e a ordem delas).':
+      "Backup: it now also keeps the Matches preferences (favourite teams, followed competitions and their order).",
+  'Jogos: a Liga das Nações e a qualificação do Europeu já não mostram jogos femininos por engano.':
+      "Matches: the Nations League and the Euro qualifiers no longer show women's matches by mistake.",
+  'Ao abrir, a app avisa quando há uma versão nova publicada.':
+      "When it opens, the app tells you when a new version is out.",
+  'Definições › Sobre: «Procurar atualizações» vê se há uma versão nova e instala-a sem sair da app (no Android pelo instalador do sistema; no Windows a app fecha, troca os ficheiros e volta a abrir).':
+      "Settings › About: «Check for updates» looks for a new version and installs it without leaving the app (on Android through the system installer; on Windows the app closes, replaces its files and opens again).",
+  'O aviso de versão nova ao abrir tem «Atualizar» (no comando, a tecla Menu).':
+      "The new-version notice at startup has «Update» (on the remote, the Menu key).",
+  'O carregamento dos canais tem uma luz nova no anel.': 'The channel loading screen has a new glow on its ring.',
+  'Jogos na TV: entrar no ecrã com a seta para a direita vai para o primeiro jogo (e não para o botão «Competições»).':
+      "Matches on TV: entering the screen with the right arrow goes to the first match (not to the «Competitions» button).",
+  'Jogos na TV: a seta para a direita chega ao detalhe do jogo, à direita (os canais e «▶ Ver»); a seta para a esquerda volta ao jogo.':
+      "Matches on TV: the right arrow reaches the match details on the right (the channels and «▶ Watch»); the left arrow goes back to the match.",
+  'Há uma versão nova da app: {0}. Descarrega em {1}':
+      'A new version of the app is out: {0}. Download it from {1}',
+  'Atualizações': 'Updates',
+  'Estás na versão mais recente ({0}).': "You're on the latest version ({0}).",
+  'Não foi possível ver se há versão nova. Tenta mais tarde.':
+      "Couldn't check for a new version. Try again later.",
+  'Há uma versão nova: {0}.': 'A new version is out: {0}.',
+  'Não há pacote desta versão para este aparelho.': "This version has no package for this device.",
+  'Não é possível atualizar nesta pasta (a app não pode escrever lá). Descarrega a versão nova na página da release.':
+      "The app can't update itself in this folder (it can't write there). Download the new version from the release page.",
+  'O download falhou: {0}': 'The download failed: {0}',
+  'Não foi possível abrir o instalador: {0}': "Couldn't open the installer: {0}",
+  'A versão {0} está pronta. A app fecha, troca os ficheiros e volta a abrir.':
+      'Version {0} is ready. The app will close, replace its files and open again.',
+  'Mais tarde': 'Later',
+  'Fechar e atualizar agora': 'Close and update now',
+  'Falta uma autorização': 'Permission needed',
+  'Para se atualizar, a TVIntel precisa de autorização para instalar apps desconhecidas. Dá-a no ecrã que vai abrir e depois volta a carregar em «Atualizar».':
+      'To update itself, TVIntel needs permission to install unknown apps. Allow it on the screen that opens, then press «Update» again.',
+  'Dar autorização': 'Allow',
+  'Abre as definições do Android › Apps › TVIntel › Instalar apps desconhecidas e autoriza. Depois volta a carregar em «Atualizar».':
+      'Open Android settings › Apps › TVIntel › Install unknown apps and allow it. Then press «Update» again.',
+  'Abrir a página': 'Open the page',
+  'OK': 'OK',
+  'sem ligação à internet': 'no internet connection',
+  'o servidor demorou demasiado a responder': 'the server took too long to reply',
+  'o servidor respondeu {0}': 'the server replied {0}',
+  'A procurar uma versão nova…': 'Checking for a new version…',
+  'A descarregar a versão {0}': 'Downloading version {0}',
+  '{0} de {1} MB': '{0} of {1} MB',
+  'Ver se há uma versão nova da app e instalá-la.': 'Check for a new version of the app and install it.',
+  'Procurar atualizações': 'Check for updates',
+  'o Windows não deixou correr a atualização (antivírus?). A app continua como estava.':
+      "Windows didn't let the update run (antivirus?). The app stays as it was.",
+  'A preparar a atualização…': 'Preparing the update…',
+  'Na TV: «Ajustar a taxa do ecrã ao canal» passa a vir desligado (e desliga-se uma vez ao atualizar) — ao mudar de modo, a TV ficava preta e sem som uns segundos no 1.º canal. Quem o quiser pode voltar a ligá-lo em Definições.':
+      "On TV: «Match the screen refresh rate to the channel» is now off by default (and is turned off once when updating) — switching modes left the TV black and silent for a few seconds on the first channel. You can turn it back on in Settings.",
+  'Na TV, ao entrar no 1.º canal de uma lista: o ExoPlayer já não muda a frequência da TV por conta própria (o ecrã ficava preto e sem som 2–3 s depois de 1 segundo de imagem).':
+      "On TV, when opening the first channel of a list: ExoPlayer no longer changes the TV refresh rate on its own (the screen went black and silent for 2–3 s after a second of picture).",
+  'Na TV, ao entrar no 1.º canal: a imagem já não aparece 1 segundo e fica preta enquanto a TV muda de frequência (50 Hz) — fica tapada até a TV estar pronta.':
+      "On TV, when opening the first channel: the picture no longer shows for a second and then goes black while the TV switches refresh rate (50 Hz) — it stays covered until the TV is ready.",
+  'Gestor › Importar › «Listas de um site»: os sites ficam guardados — junte, edite e remova endereços, marque favoritos e leia «Todos os favoritos» de uma vez.':
+      "Manager › Import › «Lists from a site»: sites are saved — add, edit and remove addresses, mark favourites and read «All favourites» in one go.",
+  'Telemóvel: o calendário das datas cabe no ecrã (o mês inteiro e «Procurar e juntar» à vista) e explica-se ao toque.':
+      "Phone: the date calendar fits the screen (the whole month and «Search and add» in view) and is explained for touch.",
+  'Escolhe as datas': 'Choose the dates',
+  'Toca no dia do início e depois no do fim. Os dias depois de hoje não se escolhem.':
+      "Tap the start day and then the end day. Days after today can't be chosen.",
+  'Junte um site primeiro.': "Add a site first.",
+  '{0} sites favoritos': "{0} favourite sites",
+  '{0} ({1} de {2}) · {3} encontradas': "{0} ({1} of {2}) · {3} found",
+  '{0} saiu dos sites': "{0} was removed from the sites",
+  'Editar o endereço': "Edit the address",
+  'Remover o site': "Remove the site",
+  'Ainda não há sites guardados: junte um em baixo.': "No saved sites yet: add one below.",
+  'Os seus sites': "Your sites",
+  'Juntar um site': "Add a site",
+  'Esse site já está guardado.': "That site is already saved.",
+  'Editar o site': "Edit the site",
+  'Na TV, em Definições › Jogos, o campo «Nome da equipa» só abre o teclado com OK; Voltar fecha-o sem tirar o foco do campo.':
+      "On TV, in Settings › Games, the «Team name» field only opens the keyboard with OK; Back closes it without moving the focus away.",
+  'A ver um canal: «Outras fontes» tem um design novo (a fonte que está a tocar e as que falharam marcadas) e fica com o foco — as setas já não mudam o canal por baixo dela.':
+      "While watching: «Other sources» has a new design (the source playing and the ones that failed are marked) and keeps the focus — the arrows no longer change the channel underneath it.",
+  'A ver um canal: a barra mostra o programa a dar (com o progresso) e o seguinte, quando a lista tem programação.':
+      "While watching: the bar shows the programme on now (with its progress) and the next one, when the list has a guide.",
+  'Jogos: o filtro «Ao vivo» ligado vê-se bem (vermelho, com um visto).':
+      "Games: the «Live» filter stands out when it's on (red, with a tick).",
+  '{0} fontes deste canal · OK muda sem sair do player':
+      '{0} sources for this channel · OK switches without leaving the player',
+  'A ver': 'Watching',
+  'Sem mudanças na app: esta versão serve para confirmar que a atualização dentro da app funciona (no Windows, a partir da 1.0.30).':
+      'No changes to the app: this version is for confirming that updating inside the app works (on Windows, from 1.0.30).',
+  'Definições › Sobre e licenças: o texto de cada opção já não fica espremido numa coluna estreita ao lado do botão.':
+      "Settings › About and licences: each option's text is no longer squeezed into a narrow column next to the button.",
+  'Atualizar no Windows: a troca dos ficheiros volta a correr — na 1.0.28 e na 1.0.29 a app fechava (ou avisava) sem atualizar. Quem tem uma dessas versões no Windows instala esta à mão, uma vez; daí em diante atualiza dentro da app.':
+      "Updating on Windows: the file swap runs again — in 1.0.28 and 1.0.29 the app closed (or warned) without updating. If you have one of those versions on Windows, install this one by hand, once; from then on it updates inside the app.",
+  'Atualizar no Windows: a janela não congela enquanto prepara; se o antivírus não deixar a troca correr, a app avisa e fica aberta; o registo e os ficheiros temporários são apagados no fim.':
+      "Updating on Windows: the window no longer freezes while preparing; if the antivirus blocks the swap, the app says so and stays open; the log and temporary files are removed at the end.",
+  'Atualizar: Voltar fecha o «A procurar…»; quando não há pacote para o aparelho, «Abrir a página» abre o browser no telemóvel (na TV mostra o endereço); mensagens de erro mais claras (sem espaço no disco, ligação ao servidor).':
+      "Updating: Back closes «Checking…»; when there's no package for the device, «Open the page» opens the browser on the phone (on TV it shows the address); clearer error messages (disk full, server connection).",
+  'Abre esta página num browser: {0}': 'Open this page in a browser: {0}',
+  'a ligação ao servidor falhou': 'the connection to the server failed',
+  'não foi possível gravar o pacote no disco (sem espaço?)': "couldn't save the package to disk (out of space?)",
+  'o pacote do Windows não tem o TVIntel.exe':"the Windows package doesn't contain TVIntel.exe",
+  'o pacote recebido é maior do que o publicado':'the downloaded package is larger than the published one',
+  'o pacote ficou incompleto ({0} de {1} bytes)': 'the package is incomplete ({0} of {1} bytes)',
+  'o pacote recebido não é o publicado (SHA-256 diferente)':
+      "the downloaded package isn't the published one (different SHA-256)",
+  'Jogos: em «Filtros», «Ordenar» deixa ver os jogos numa só lista pela hora, em vez de por competição.':
+      "Matches: in «Filters», «Sort» shows the matches in a single list by time instead of by competition.",
+  'Jogos: em «Competições», escolher uma competição mostra todos os jogos dela, de ontem a daqui a 6 dias, por dia e pela hora.':
+      "Matches: in «Competitions», choosing a competition shows all its matches, from yesterday to 6 days ahead, by day and time.",
+  'Jogos: o ecrã «Competições» tem um botão para voltar.':
+      "Matches: the «Competitions» screen has a back button.",
+  'Ordenar':
+      'Sort',
+  'Por competição':
+      'By competition',
+  'Por hora':
+      'By time',
+  'Nenhum jogo desta competição nestes dias':
+      'No matches of this competition on these days',
+  'Todos os jogos, por dia e pela hora':
+      'All matches, by day and time',
+  'Jogos: o ecrã «Competições» mostra as competições que segues e deixa mudar a ordem delas (com o comando: OK pega, ↑/↓ move, OK larga). Os blocos dos Jogos seguem essa ordem.':
+      "Matches: the «Competitions» screen shows the competitions you follow and lets you change their order (with the remote: OK picks up, ↑/↓ moves, OK drops). The Matches blocks follow that order.",
+  'Jogos: ténis (ATP e WTA) e basquetebol (NBA e Liga Betclic), com os canais onde dão.':
+      "Matches: tennis (ATP and WTA) and basketball (NBA and Liga Betclic), with the channels showing them.",
+  'Jogos: os resultados dos jogos a decorrer atualizam-se sozinhos a cada minuto, com o ecrã aberto (não em dados móveis).':
+      "Matches: the scores of live matches update by themselves every minute while the screen is open (not on mobile data).",
+  'Início: a fila «Hoje há jogo» com os jogos de hoje das tuas equipas favoritas; OK abre logo o jogo.':
+      "Home: the «Matches today» row with today's matches of your favourite teams; OK opens the match straight away.",
+  'Durante um jogo, «Outras fontes» no player deixa escolher outra lista sem sair.':
+      "During a match, «Other sources» in the player lets you pick another list without leaving.",
+  'Jogos: o detalhe mostra o logótipo de cada canal (das tuas listas).':
+      "Matches: the details show each channel's logo (from your lists).",
+  'Jogos na TV: a pesquisa por equipa já não abre o teclado sozinha e as setas saem do campo; os botões de cima não perdem o foco.':
+      "Matches on TV: the team search no longer opens the keyboard by itself and the arrows leave the field; the buttons at the top no longer lose focus.",
+  'Jogos no telemóvel: o dia tem uma fila só para ele e «AO VIVO» já não se corta.':
+      "Matches on phones: the day has a row of its own and «LIVE» is no longer cut off.",
+  'Outras fontes':
+      'Other sources',
+  'falhou':
+      'failed',
+  'Hoje há jogo · {0}':
+      'Matches today · {0}',
+  'A mover: {0}':
+      'Moving: {0}',
+  'Não segues nenhuma competição. Escolhe-as em Definições › Jogos.':
+      "You don't follow any competition. Pick them in Settings › Matches.",
+  'OK pega e larga, ↑/↓ movem; ou arrasta pela pega':
+      'OK picks up and drops, ↑/↓ move; or drag by the handle',
+  'A ordem dos blocos nos Jogos':
+      'The order of the blocks in Matches',
+  'Concluído':
+      'Done',
+  'Reordenar':
+      'Reorder',
+  '{0} fontes':
+      '{0} sources',
+  'Nenhuma das tuas listas tem os canais deste jogo':
+      "None of your lists has this match's channels",
+  'Ontem':
+      'Yesterday',
+  'Hoje':
+      'Today',
+  'Amanhã':
+      'Tomorrow',
+  '{0} indisponível':
+      '{0} unavailable',
+  '{0} min':
+      '{0} min',
+  '{0} h':
+      '{0} h',
+  'Sem rede: a mostrar os dados de há {0}':
+      'No network: showing data from {0} ago',
+  'Mostrar jogos sem canal':
+      'Show matches without a channel',
+  'Futebol':
+      'Football',
+  'Ténis':
+      'Tennis',
+  'Basquetebol':
+      'Basketball',
+  'Sem dados dos jogos deste dia':
+      'No match data for this day',
+  'Nenhum jogo das tuas competições neste dia':
+      'No matches from your competitions on this day',
+  'Nenhum jogo com estes filtros':
+      'No matches with these filters',
+  'Jogos':
+      'Matches',
+  'A atualizar…':
+      'Updating…',
+  'Onde dá o jogo e ver com um toque':
+      'Where the match is on, and watch it in one click',
+  'Atualizar':
+      'Update',
+  'Ligas':
+      'Leagues',
+  'Taças':
+      'Cups',
+  'Competições europeias':
+      'European competitions',
+  'Seleções':
+      'National teams',
+  'Circuitos de ténis':
+      'Tennis tours',
+  'Também os jogos que ainda não têm canal anunciado.':
+      'Also the matches that have no channel announced yet.',
+  'Qualidade preferida':
+      'Preferred quality',
+  'Entre fontes igualmente fiáveis, experimenta primeiro esta.':
+      'Among equally reliable sources, try this one first.',
+  'Equipas favoritas':
+      'Favourite teams',
+  'Ficam em destaque nos jogos.':
+      'They are highlighted in the matches.',
+  'Nome da equipa':
+      'Team name',
+  'Adicionar':
+      'Add',
+  'Tirar':
+      'Remove',
+  'As competições que aparecem nos Jogos.':
+      'The competitions shown in Matches.',
+  'Associações de canais':
+      'Channel associations',
+  'Os canais que marcou à mão no «Onde ver» («Este não é o canal»).':
+      'The channels you marked by hand in “Where to watch” (“This is not the channel”).',
+  'Associações apagadas':
+      'Associations cleared',
+  'Atualizar os jogos e as grelhas dos canais? São várias dezenas de pedidos pequenos.':
+      'Update the matches and the channel schedules? It takes several dozen small requests.',
+  'Novo ecrã «Jogos»: os jogos das tuas competições (Liga Portugal, Champions, as grandes ligas e as seleções) e os canais portugueses onde dão, com a hora, o resultado ao vivo e o filtro por dia.':
+      'New “Matches” screen: the matches from your competitions (Liga Portugal, Champions League, the big leagues and national teams) and the Portuguese channels showing them, with the time, the live score and a filter by day.',
+  '«Onde ver»: para cada canal, as fontes em todas as tuas listas, pela probabilidade de funcionar. «▶ Ver» abre a melhor e, se não der imagem, passa sozinho à seguinte.':
+      '“Where to watch”: for each channel, the sources in all your lists, by how likely they are to work. “▶ Watch” opens the best one and, if it shows no picture, moves to the next on its own.',
+  'Definições › Jogos: as competições a seguir, as equipas favoritas (ficam em destaque) e a qualidade preferida.':
+      'Settings › Matches: the competitions to follow, favourite teams (highlighted) and the preferred quality.',
+  'jan':
+      'Jan',
+  'fev':
+      'Feb',
+  'mar':
+      'Mar',
+  'abr':
+      'Apr',
+  'mai':
+      'May',
+  'jun':
+      'Jun',
+  'jul':
+      'Jul',
+  'ago':
+      'Aug',
+  'set':
+      'Sep',
+  'out':
+      'Oct',
+  'nov':
+      'Nov',
+  'dez':
+      'Dec',
+  'Filtros':
+      'Filters',
+  'Só jogos com canal':
+      'Only matches with a channel',
+  'Esconde os jogos que ainda não têm canal anunciado.':
+      'Hides the matches that have no channel announced yet.',
+  'Desporto':
+      'Sport',
+  'Competições':
+      'Competitions',
+  'Limpar filtros':
+      'Clear filters',
+  'Filtros ({0})':
+      'Filters ({0})',
+  'Ao vivo':
+      'Live',
+  'Ao vivo ({0})':
+      'Live ({0})',
+  'Dia anterior':
+      'Previous day',
+  'Dia seguinte':
+      'Next day',
+  'Nenhum jogo de «{0}» neste dia':
+      'No “{0}” matches on this day',
+  'Limpar a pesquisa':
+      'Clear the search',
+  'Pesquisar equipa':
+      'Search team',
+  '1 jogo':
+      '1 match',
+  '{0} jogos':
+      '{0} matches',
+  'Guia das listas':
+      'Lists guide',
+  'No telemóvel: os filtros das listas numa só fila que desliza, e «Ordenar» num botão ao lado da pesquisa.':
+      'On the phone: the list filters in a single scrolling row, and “Sort” as a button next to the search.',
+  'No telemóvel: o número do canal já não se corta, e o logótipo e o nome ficam ao meio da linha.':
+      'On the phone: the channel number is no longer cut off, and the logo and name are centred in the row.',
+  'No telemóvel: as Estatísticas arrumadas para o ecrã estreito (os totais e os canais mais vistos).':
+      'On the phone: Statistics laid out for the narrow screen (the totals and the most watched channels).',
+  'Há uma versão nova da app: {0}.': 'A new version of the app is out: {0}.',
+  'Não é possível atualizar nesta pasta (a app não pode escrever lá). Instala a versão nova à mão.':
+      "The app can't update itself in this folder (it can't write there). Install the new version by hand.",
   if (!edicaoPartilha) ...{
-    // o stbstalker e o canal do Telegram por omissão (só na edição completa)
-    'Gestor › Importar › Listas do Telegram: os canais ficam guardados, com favoritos (primeiro na lista) e «Todos os favoritos», que procura em todos de uma vez.':
-        'Manager › Import › Telegram lists: channels are saved, with favourites (first in the list) and "All favourites", which searches them all at once.',
+    // os nomes do stbstalker, do canal do Telegram por omissão e das fontes dos Jogos (só na completa)
     'Gestor › Importar › Listas de um site: além do stbstalker, qualquer site. Nos blogs Blogger e WordPress lêem-se os posts entre as datas; noutros, a página do endereço.':
         'Manager › Import › Lists from a site: besides stbstalker, any site. On Blogger and WordPress blogs the posts between the dates are read; on others, the page at the address.',
     'stbstalker, Blogger, WordPress…':
@@ -1850,344 +2192,5 @@ const textosIngles = <String, String>{
         'File, pasted text, stbstalker or Telegram',
     'Escreva o nome do canal (por exemplo @michelstv4).':
         'Enter the channel name (for example @michelstv4).',
-    'Nenhuma das {0} fontes funcionou':
-        'None of the {0} sources worked',
-    '{0} não respondeu na lista {1}; a tentar a lista {2}…':
-        '{0} did not respond on list {1}; trying list {2}…',
-    'Onde ver: {0}':
-        'Where to watch: {0}',
-    '{0} fontes · OK abre, e se falhar passa à seguinte':
-        '{0} sources · OK opens, and if it fails moves to the next',
-    'Nenhuma das tuas listas tem este canal':
-        'None of your lists has this channel',
-    '{0} listas ainda sem canais guardados':
-        '{0} lists still without saved channels',
-    'Funcionou da última vez':
-        'Worked last time',
-    'Este não é o canal':
-        'This is not the channel',
-    'Confirmado':
-        'Confirmed',
-    'Provável':
-        'Likely',
-    'Possível':
-        'Possible',
-    'Jornada {0}':
-        'Matchday {0}',
-    '● AO VIVO':
-        '● LIVE',
-    'Intervalo':
-        'Half-time',
-    'Terminado':
-        'Finished',
-    'Adiado':
-        'Postponed',
-    'Cancelado':
-        'Cancelled',
-    'Ainda sem canal anunciado':
-        'No channel announced yet',
-    'Onde dá':
-        'Where it is on',
-    '1 fonte':
-        '1 source',
-    'Cópia de segurança: leva também as preferências dos Jogos (equipas favoritas, competições seguidas e a ordem delas).':
-        "Backup: it now also keeps the Matches preferences (favourite teams, followed competitions and their order).",
-    'Jogos: a Liga das Nações e a qualificação do Europeu já não mostram jogos femininos por engano.':
-        "Matches: the Nations League and the Euro qualifiers no longer show women's matches by mistake.",
-    'Ao abrir, a app avisa quando há uma versão nova publicada.':
-        "When it opens, the app tells you when a new version is out.",
-    'Definições › Sobre: «Procurar atualizações» vê se há uma versão nova e instala-a sem sair da app (no Android pelo instalador do sistema; no Windows a app fecha, troca os ficheiros e volta a abrir).':
-        "Settings › About: «Check for updates» looks for a new version and installs it without leaving the app (on Android through the system installer; on Windows the app closes, replaces its files and opens again).",
-    'O aviso de versão nova ao abrir tem «Atualizar» (no comando, a tecla Menu).':
-        "The new-version notice at startup has «Update» (on the remote, the Menu key).",
-    'O carregamento dos canais tem uma luz nova no anel.': 'The channel loading screen has a new glow on its ring.',
-    'Jogos na TV: entrar no ecrã com a seta para a direita vai para o primeiro jogo (e não para o botão «Competições»).':
-        "Matches on TV: entering the screen with the right arrow goes to the first match (not to the «Competitions» button).",
-    'Jogos na TV: a seta para a direita chega ao detalhe do jogo, à direita (os canais e «▶ Ver»); a seta para a esquerda volta ao jogo.':
-        "Matches on TV: the right arrow reaches the match details on the right (the channels and «▶ Watch»); the left arrow goes back to the match.",
-    'Há uma versão nova da app: {0}. Descarrega em {1}':
-        'A new version of the app is out: {0}. Download it from {1}',
-    'Atualizações': 'Updates',
-    'Estás na versão mais recente ({0}).': "You're on the latest version ({0}).",
-    'Não foi possível ver se há versão nova. Tenta mais tarde.':
-        "Couldn't check for a new version. Try again later.",
-    'Há uma versão nova: {0}.': 'A new version is out: {0}.',
-    'Não há pacote desta versão para este aparelho.': "This version has no package for this device.",
-    'Não é possível atualizar nesta pasta (a app não pode escrever lá). Descarrega a versão nova na página da release.':
-        "The app can't update itself in this folder (it can't write there). Download the new version from the release page.",
-    'O download falhou: {0}': 'The download failed: {0}',
-    'Não foi possível abrir o instalador: {0}': "Couldn't open the installer: {0}",
-    'A versão {0} está pronta. A app fecha, troca os ficheiros e volta a abrir.':
-        'Version {0} is ready. The app will close, replace its files and open again.',
-    'Mais tarde': 'Later',
-    'Fechar e atualizar agora': 'Close and update now',
-    'Falta uma autorização': 'Permission needed',
-    'Para se atualizar, a TVIntel precisa de autorização para instalar apps desconhecidas. Dá-a no ecrã que vai abrir e depois volta a carregar em «Atualizar».':
-        'To update itself, TVIntel needs permission to install unknown apps. Allow it on the screen that opens, then press «Update» again.',
-    'Dar autorização': 'Allow',
-    'Abre as definições do Android › Apps › TVIntel › Instalar apps desconhecidas e autoriza. Depois volta a carregar em «Atualizar».':
-        'Open Android settings › Apps › TVIntel › Install unknown apps and allow it. Then press «Update» again.',
-    'Abrir a página': 'Open the page',
-    'OK': 'OK',
-    'sem ligação à internet': 'no internet connection',
-    'o servidor demorou demasiado a responder': 'the server took too long to reply',
-    'o servidor respondeu {0}': 'the server replied {0}',
-    'A procurar uma versão nova…': 'Checking for a new version…',
-    'A descarregar a versão {0}': 'Downloading version {0}',
-    '{0} de {1} MB': '{0} of {1} MB',
-    'Ver se há uma versão nova da app e instalá-la.': 'Check for a new version of the app and install it.',
-    'Procurar atualizações': 'Check for updates',
-    'o Windows não deixou correr a atualização (antivírus?). A app continua como estava.':
-        "Windows didn't let the update run (antivirus?). The app stays as it was.",
-    'A preparar a atualização…': 'Preparing the update…',
-    'Na TV: «Ajustar a taxa do ecrã ao canal» passa a vir desligado (e desliga-se uma vez ao atualizar) — ao mudar de modo, a TV ficava preta e sem som uns segundos no 1.º canal. Quem o quiser pode voltar a ligá-lo em Definições.':
-        "On TV: «Match the screen refresh rate to the channel» is now off by default (and is turned off once when updating) — switching modes left the TV black and silent for a few seconds on the first channel. You can turn it back on in Settings.",
-    'Na TV, ao entrar no 1.º canal de uma lista: o ExoPlayer já não muda a frequência da TV por conta própria (o ecrã ficava preto e sem som 2–3 s depois de 1 segundo de imagem).':
-        "On TV, when opening the first channel of a list: ExoPlayer no longer changes the TV refresh rate on its own (the screen went black and silent for 2–3 s after a second of picture).",
-    'Na TV, ao entrar no 1.º canal: a imagem já não aparece 1 segundo e fica preta enquanto a TV muda de frequência (50 Hz) — fica tapada até a TV estar pronta.':
-        "On TV, when opening the first channel: the picture no longer shows for a second and then goes black while the TV switches refresh rate (50 Hz) — it stays covered until the TV is ready.",
-    'Gestor › Importar › «Listas de um site»: os sites ficam guardados — junte, edite e remova endereços, marque favoritos e leia «Todos os favoritos» de uma vez.':
-        "Manager › Import › «Lists from a site»: sites are saved — add, edit and remove addresses, mark favourites and read «All favourites» in one go.",
-    'Telemóvel: o calendário das datas cabe no ecrã (o mês inteiro e «Procurar e juntar» à vista) e explica-se ao toque.':
-        "Phone: the date calendar fits the screen (the whole month and «Search and add» in view) and is explained for touch.",
-    'Escolhe as datas': 'Choose the dates',
-    'Toca no dia do início e depois no do fim. Os dias depois de hoje não se escolhem.':
-        "Tap the start day and then the end day. Days after today can't be chosen.",
-    'Junte um site primeiro.': "Add a site first.",
-    '{0} sites favoritos': "{0} favourite sites",
-    '{0} ({1} de {2}) · {3} encontradas': "{0} ({1} of {2}) · {3} found",
-    '{0} saiu dos sites': "{0} was removed from the sites",
-    'Editar o endereço': "Edit the address",
-    'Remover o site': "Remove the site",
-    'Ainda não há sites guardados: junte um em baixo.': "No saved sites yet: add one below.",
-    'Os seus sites': "Your sites",
-    'Juntar um site': "Add a site",
-    'Esse site já está guardado.': "That site is already saved.",
-    'Editar o site': "Edit the site",
-    'Na TV, em Definições › Jogos, o campo «Nome da equipa» só abre o teclado com OK; Voltar fecha-o sem tirar o foco do campo.':
-        "On TV, in Settings › Games, the «Team name» field only opens the keyboard with OK; Back closes it without moving the focus away.",
-    'A ver um canal: «Outras fontes» tem um design novo (a fonte que está a tocar e as que falharam marcadas) e fica com o foco — as setas já não mudam o canal por baixo dela.':
-        "While watching: «Other sources» has a new design (the source playing and the ones that failed are marked) and keeps the focus — the arrows no longer change the channel underneath it.",
-    'A ver um canal: a barra mostra o programa a dar (com o progresso) e o seguinte, quando a lista tem programação.':
-        "While watching: the bar shows the programme on now (with its progress) and the next one, when the list has a guide.",
-    'Jogos: o filtro «Ao vivo» ligado vê-se bem (vermelho, com um visto).':
-        "Games: the «Live» filter stands out when it's on (red, with a tick).",
-    '{0} fontes deste canal · OK muda sem sair do player':
-        '{0} sources for this channel · OK switches without leaving the player',
-    'A ver': 'Watching',
-    'Sem mudanças na app: esta versão serve para confirmar que a atualização dentro da app funciona (no Windows, a partir da 1.0.30).':
-        'No changes to the app: this version is for confirming that updating inside the app works (on Windows, from 1.0.30).',
-    'Definições › Sobre e licenças: o texto de cada opção já não fica espremido numa coluna estreita ao lado do botão.':
-        "Settings › About and licences: each option's text is no longer squeezed into a narrow column next to the button.",
-    'Atualizar no Windows: a troca dos ficheiros volta a correr — na 1.0.28 e na 1.0.29 a app fechava (ou avisava) sem atualizar. Quem tem uma dessas versões no Windows instala esta à mão, uma vez; daí em diante atualiza dentro da app.':
-        "Updating on Windows: the file swap runs again — in 1.0.28 and 1.0.29 the app closed (or warned) without updating. If you have one of those versions on Windows, install this one by hand, once; from then on it updates inside the app.",
-    'Atualizar no Windows: a janela não congela enquanto prepara; se o antivírus não deixar a troca correr, a app avisa e fica aberta; o registo e os ficheiros temporários são apagados no fim.':
-        "Updating on Windows: the window no longer freezes while preparing; if the antivirus blocks the swap, the app says so and stays open; the log and temporary files are removed at the end.",
-    'Atualizar: Voltar fecha o «A procurar…»; quando não há pacote para o aparelho, «Abrir a página» abre o browser no telemóvel (na TV mostra o endereço); mensagens de erro mais claras (sem espaço no disco, ligação ao servidor).':
-        "Updating: Back closes «Checking…»; when there's no package for the device, «Open the page» opens the browser on the phone (on TV it shows the address); clearer error messages (disk full, server connection).",
-    'Abre esta página num browser: {0}': 'Open this page in a browser: {0}',
-    'a ligação ao servidor falhou': 'the connection to the server failed',
-    'não foi possível gravar o pacote no disco (sem espaço?)': "couldn't save the package to disk (out of space?)",
-    'o pacote do Windows não tem o TVIntel.exe':"the Windows package doesn't contain TVIntel.exe",
-    'o pacote recebido é maior do que o publicado':'the downloaded package is larger than the published one',
-    'o pacote ficou incompleto ({0} de {1} bytes)': 'the package is incomplete ({0} of {1} bytes)',
-    'o pacote recebido não é o publicado (SHA-256 diferente)':
-        "the downloaded package isn't the published one (different SHA-256)",
-    'Jogos: em «Filtros», «Ordenar» deixa ver os jogos numa só lista pela hora, em vez de por competição.':
-        "Matches: in «Filters», «Sort» shows the matches in a single list by time instead of by competition.",
-    'Jogos: em «Competições», escolher uma competição mostra todos os jogos dela, de ontem a daqui a 6 dias, por dia e pela hora.':
-        "Matches: in «Competitions», choosing a competition shows all its matches, from yesterday to 6 days ahead, by day and time.",
-    'Jogos: o ecrã «Competições» tem um botão para voltar.':
-        "Matches: the «Competitions» screen has a back button.",
-    'Ordenar':
-        'Sort',
-    'Por competição':
-        'By competition',
-    'Por hora':
-        'By time',
-    'Nenhum jogo desta competição nestes dias':
-        'No matches of this competition on these days',
-    'Todos os jogos, por dia e pela hora':
-        'All matches, by day and time',
-    'Jogos: o ecrã «Competições» mostra as competições que segues e deixa mudar a ordem delas (com o comando: OK pega, ↑/↓ move, OK larga). Os blocos dos Jogos seguem essa ordem.':
-        "Matches: the «Competitions» screen shows the competitions you follow and lets you change their order (with the remote: OK picks up, ↑/↓ moves, OK drops). The Matches blocks follow that order.",
-    'Jogos: ténis (ATP e WTA) e basquetebol (NBA e Liga Betclic), com os canais onde dão.':
-        "Matches: tennis (ATP and WTA) and basketball (NBA and Liga Betclic), with the channels showing them.",
-    'Jogos: os resultados dos jogos a decorrer atualizam-se sozinhos a cada minuto, com o ecrã aberto (não em dados móveis).':
-        "Matches: the scores of live matches update by themselves every minute while the screen is open (not on mobile data).",
-    'Início: a fila «Hoje há jogo» com os jogos de hoje das tuas equipas favoritas; OK abre logo o jogo.':
-        "Home: the «Matches today» row with today's matches of your favourite teams; OK opens the match straight away.",
-    'Durante um jogo, «Outras fontes» no player deixa escolher outra lista sem sair.':
-        "During a match, «Other sources» in the player lets you pick another list without leaving.",
-    'Jogos: o detalhe mostra o logótipo de cada canal (das tuas listas).':
-        "Matches: the details show each channel's logo (from your lists).",
-    'Jogos na TV: a pesquisa por equipa já não abre o teclado sozinha e as setas saem do campo; os botões de cima não perdem o foco.':
-        "Matches on TV: the team search no longer opens the keyboard by itself and the arrows leave the field; the buttons at the top no longer lose focus.",
-    'Jogos no telemóvel: o dia tem uma fila só para ele e «AO VIVO» já não se corta.':
-        "Matches on phones: the day has a row of its own and «LIVE» is no longer cut off.",
-    'Outras fontes':
-        'Other sources',
-    'falhou':
-        'failed',
-    'Hoje há jogo · {0}':
-        'Matches today · {0}',
-    'A mover: {0}':
-        'Moving: {0}',
-    'Não segues nenhuma competição. Escolhe-as em Definições › Jogos.':
-        "You don't follow any competition. Pick them in Settings › Matches.",
-    'OK pega e larga, ↑/↓ movem; ou arrasta pela pega':
-        'OK picks up and drops, ↑/↓ move; or drag by the handle',
-    'A ordem dos blocos nos Jogos':
-        'The order of the blocks in Matches',
-    'Concluído':
-        'Done',
-    'Reordenar':
-        'Reorder',
-    '{0} fontes':
-        '{0} sources',
-    'Nenhuma das tuas listas tem os canais deste jogo':
-        "None of your lists has this match's channels",
-    'Ontem':
-        'Yesterday',
-    'Hoje':
-        'Today',
-    'Amanhã':
-        'Tomorrow',
-    '{0} indisponível':
-        '{0} unavailable',
-    '{0} min':
-        '{0} min',
-    '{0} h':
-        '{0} h',
-    'Sem rede: a mostrar os dados de há {0}':
-        'No network: showing data from {0} ago',
-    'Mostrar jogos sem canal':
-        'Show matches without a channel',
-    'Futebol':
-        'Football',
-    'Ténis':
-        'Tennis',
-    'Basquetebol':
-        'Basketball',
-    'Sem dados dos jogos deste dia':
-        'No match data for this day',
-    'Nenhum jogo das tuas competições neste dia':
-        'No matches from your competitions on this day',
-    'Nenhum jogo com estes filtros':
-        'No matches with these filters',
-    'Jogos':
-        'Matches',
-    'A atualizar…':
-        'Updating…',
-    'Onde dá o jogo e ver com um toque':
-        'Where the match is on, and watch it in one click',
-    'Atualizar':
-        'Update',
-    'Ligas':
-        'Leagues',
-    'Taças':
-        'Cups',
-    'Competições europeias':
-        'European competitions',
-    'Seleções':
-        'National teams',
-    'Circuitos de ténis':
-        'Tennis tours',
-    'Também os jogos que ainda não têm canal anunciado.':
-        'Also the matches that have no channel announced yet.',
-    'Qualidade preferida':
-        'Preferred quality',
-    'Entre fontes igualmente fiáveis, experimenta primeiro esta.':
-        'Among equally reliable sources, try this one first.',
-    'Equipas favoritas':
-        'Favourite teams',
-    'Ficam em destaque nos jogos.':
-        'They are highlighted in the matches.',
-    'Nome da equipa':
-        'Team name',
-    'Adicionar':
-        'Add',
-    'Tirar':
-        'Remove',
-    'As competições que aparecem nos Jogos.':
-        'The competitions shown in Matches.',
-    'Associações de canais':
-        'Channel associations',
-    'Os canais que marcou à mão no «Onde ver» («Este não é o canal»).':
-        'The channels you marked by hand in “Where to watch” (“This is not the channel”).',
-    'Associações apagadas':
-        'Associations cleared',
-    'Atualizar os jogos e as grelhas dos canais? São várias dezenas de pedidos pequenos.':
-        'Update the matches and the channel schedules? It takes several dozen small requests.',
-    'Novo ecrã «Jogos»: os jogos das tuas competições (Liga Portugal, Champions, as grandes ligas e as seleções) e os canais portugueses onde dão, com a hora, o resultado ao vivo e o filtro por dia.':
-        'New “Matches” screen: the matches from your competitions (Liga Portugal, Champions League, the big leagues and national teams) and the Portuguese channels showing them, with the time, the live score and a filter by day.',
-    '«Onde ver»: para cada canal, as fontes em todas as tuas listas, pela probabilidade de funcionar. «▶ Ver» abre a melhor e, se não der imagem, passa sozinho à seguinte.':
-        '“Where to watch”: for each channel, the sources in all your lists, by how likely they are to work. “▶ Watch” opens the best one and, if it shows no picture, moves to the next on its own.',
-    'Definições › Jogos: as competições a seguir, as equipas favoritas (ficam em destaque) e a qualidade preferida.':
-        'Settings › Matches: the competitions to follow, favourite teams (highlighted) and the preferred quality.',
-    'jan':
-        'Jan',
-    'fev':
-        'Feb',
-    'mar':
-        'Mar',
-    'abr':
-        'Apr',
-    'mai':
-        'May',
-    'jun':
-        'Jun',
-    'jul':
-        'Jul',
-    'ago':
-        'Aug',
-    'set':
-        'Sep',
-    'out':
-        'Oct',
-    'nov':
-        'Nov',
-    'dez':
-        'Dec',
-    'Filtros':
-        'Filters',
-    'Só jogos com canal':
-        'Only matches with a channel',
-    'Esconde os jogos que ainda não têm canal anunciado.':
-        'Hides the matches that have no channel announced yet.',
-    'Desporto':
-        'Sport',
-    'Competições':
-        'Competitions',
-    'Limpar filtros':
-        'Clear filters',
-    'Filtros ({0})':
-        'Filters ({0})',
-    'Ao vivo':
-        'Live',
-    'Ao vivo ({0})':
-        'Live ({0})',
-    'Dia anterior':
-        'Previous day',
-    'Dia seguinte':
-        'Next day',
-    'Nenhum jogo de «{0}» neste dia':
-        'No “{0}” matches on this day',
-    'Limpar a pesquisa':
-        'Clear the search',
-    'Pesquisar equipa':
-        'Search team',
-    '1 jogo':
-        '1 match',
-    '{0} jogos':
-        '{0} matches',
-    'Guia das listas':
-        'Lists guide',
-    'No telemóvel: os filtros das listas numa só fila que desliza, e «Ordenar» num botão ao lado da pesquisa.':
-        'On the phone: the list filters in a single scrolling row, and “Sort” as a button next to the search.',
-    'No telemóvel: o número do canal já não se corta, e o logótipo e o nome ficam ao meio da linha.':
-        'On the phone: the channel number is no longer cut off, and the logo and name are centred in the row.',
-    'No telemóvel: as Estatísticas arrumadas para o ecrã estreito (os totais e os canais mais vistos).':
-        'On the phone: Statistics laid out for the narrow screen (the totals and the most watched channels).',
   },
 };

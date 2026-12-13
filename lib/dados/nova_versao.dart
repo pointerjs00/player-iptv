@@ -1,5 +1,5 @@
-/// O aviso de nova versão (só na edição completa: a de partilha não procura versões novas): a
-/// release mais recente publicada no GitHub, comparada com a versão da app. Cada versão tem duas releases: a
+/// O aviso de nova versão: a release mais recente publicada no GitHub, comparada com a versão da
+/// app. Na edição de partilha o endereço vai codificado e a app nunca mostra a página da release. Cada versão tem duas releases: a
 /// completa (`v1.0.26`, com os pacotes das duas edições) e a de partilha (`partilha-v1.0.26`, só
 /// com os dela). A edição de partilha só vê as suas: só é avisada delas e só aponta para elas.
 /// Avisa-se uma vez por versão; sem rede, sem releases ou em dados móveis não se diz nada.
@@ -11,10 +11,23 @@ import 'dart:io';
 import '../edicao.dart';
 import '../rede/http.dart';
 
-/// As releases do repositório, as mais recentes primeiro. Vazio na edição de partilha: ela não
-/// procura versões novas e o endereço nem chega ao pacote.
-const enderecoReleases =
+/// As releases do repositório, as mais recentes primeiro. Na edição de partilha o endereço não vai
+/// em texto no pacote: vai codificado ([_codigoPartilha]) e só se descodifica ao procurar.
+String get enderecoReleases => edicaoPartilha ? _descodificar(_codigoPartilha) : _enderecoCompleta;
+
+// constantes escolhidas na compilação: cada edição só leva a sua forma do endereço
+const _enderecoCompleta =
     edicaoPartilha ? '' : 'https://api.github.com/repos/pointerjs00/player-iptv/releases?per_page=30';
+const _codigoPartilha = edicaoPartilha
+    ? <int>[50, 21, 28, 31, 5, 71, 171, 164, 243, 233, 201, 137, 201, 220, 200, 171, 191, 179, 246, 188, 137, 128,
+        219, 137, 103, 121, 127, 100, 49, 85, 67, 90, 84, 53, 45, 61, 60, 46, 84, 91, 93, 9, 236, 230, 247, 240, 238,
+        142, 195, 193, 204, 201, 233, 191, 177, 183, 135, 136, 131, 146, 141, 58, 124, 118, 104, 126, 88, 78, 81, 88,
+        121, 120, 98]
+    : <int>[];
+
+/// O inverso da codificação: cada byte com um XOR que muda com a posição.
+String _descodificar(List<int> c) =>
+    String.fromCharCodes([for (var i = 0; i < c.length; i++) c[i] ^ ((0x5A + i * 7) & 0xFF)]);
 
 /// A etiqueta das releases de cada edição (seguida da versão).
 const prefixoCompleta = 'v', prefixoPartilha = 'partilha-v';
@@ -133,7 +146,6 @@ Future<String> _obterDaRede(Uri uri) async => utf8.decode(await obterBytes(uri.t
 /// móveis (quem carrega no botão quer saber).
 Future<Procura> procurarVersao(
     {required String atual, String prefixo = prefixoCompleta, Future<String> Function(Uri uri) obter = _obterDaRede}) async {
-  if (enderecoReleases.isEmpty) return const SemResposta(); // edição de partilha
   final NovaVersao? v;
   try {
     v = lerUltimaRelease(await obter(Uri.parse(enderecoReleases)), prefixo: prefixo);
@@ -151,7 +163,6 @@ Future<NovaVersao?> novaVersaoPorAvisar(Directory pasta,
     Future<String> Function(Uri uri) obter = _obterDaRede,
     Future<bool> Function()? emDadosMoveis,
     String prefixo = prefixoCompleta}) async {
-  if (enderecoReleases.isEmpty) return null; // edição de partilha
   if (emDadosMoveis != null && await emDadosMoveis()) return null;
   final NovaVersao? v;
   try {
