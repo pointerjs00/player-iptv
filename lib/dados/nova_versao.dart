@@ -1,5 +1,5 @@
-/// O aviso de nova versão: a release mais recente da edição da app publicada no GitHub
-/// (`pointerjs00/player-iptv`), comparada com a versão da app. Cada versão tem duas releases: a
+/// O aviso de nova versão (só na edição completa: a de partilha não procura versões novas): a
+/// release mais recente publicada no GitHub, comparada com a versão da app. Cada versão tem duas releases: a
 /// completa (`v1.0.26`, com os pacotes das duas edições) e a de partilha (`partilha-v1.0.26`, só
 /// com os dela). A edição de partilha só vê as suas: só é avisada delas e só aponta para elas.
 /// Avisa-se uma vez por versão; sem rede, sem releases ou em dados móveis não se diz nada.
@@ -8,10 +8,13 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../edicao.dart';
 import '../rede/http.dart';
 
-/// As releases do repositório, as mais recentes primeiro.
-const enderecoReleases = 'https://api.github.com/repos/pointerjs00/player-iptv/releases?per_page=30';
+/// As releases do repositório, as mais recentes primeiro. Vazio na edição de partilha: ela não
+/// procura versões novas e o endereço nem chega ao pacote.
+const enderecoReleases =
+    edicaoPartilha ? '' : 'https://api.github.com/repos/pointerjs00/player-iptv/releases?per_page=30';
 
 /// A etiqueta das releases de cada edição (seguida da versão).
 const prefixoCompleta = 'v', prefixoPartilha = 'partilha-v';
@@ -121,12 +124,16 @@ bool maisRecente(String nova, String atual) {
 }
 
 Future<String> _obterDaRede(Uri uri) async => utf8.decode(await obterBytes(uri.toString(),
-    headers: const {'User-Agent': 'TVIntel', 'Accept': 'application/vnd.github+json'}, maxBytes: 1024 * 1024));
+    headers: edicaoPartilha
+        ? const {'User-Agent': 'TVIntel'}
+        : const {'User-Agent': 'TVIntel', 'Accept': 'application/vnd.github+json'},
+    maxBytes: 1024 * 1024));
 
 /// A procura manual: ao contrário do aviso, não olha para a versão já avisada nem para os dados
 /// móveis (quem carrega no botão quer saber).
 Future<Procura> procurarVersao(
     {required String atual, String prefixo = prefixoCompleta, Future<String> Function(Uri uri) obter = _obterDaRede}) async {
+  if (enderecoReleases.isEmpty) return const SemResposta(); // edição de partilha
   final NovaVersao? v;
   try {
     v = lerUltimaRelease(await obter(Uri.parse(enderecoReleases)), prefixo: prefixo);
@@ -144,6 +151,7 @@ Future<NovaVersao?> novaVersaoPorAvisar(Directory pasta,
     Future<String> Function(Uri uri) obter = _obterDaRede,
     Future<bool> Function()? emDadosMoveis,
     String prefixo = prefixoCompleta}) async {
+  if (enderecoReleases.isEmpty) return null; // edição de partilha
   if (emDadosMoveis != null && await emDadosMoveis()) return null;
   final NovaVersao? v;
   try {

@@ -39,19 +39,25 @@ const historicoNovidades = <Novidades>[
     'Jogos: o filtro «Ao vivo» ligado vê-se bem (vermelho, com um visto).',
   ]),
   Novidades('1.0.31', '2026-11-27', [
-    'Sem mudanças na app: esta versão serve para confirmar que a atualização dentro da app funciona (no Windows, a partir da 1.0.30).',
+    if (!edicaoPartilha)
+      'Sem mudanças na app: esta versão serve para confirmar que a atualização dentro da app funciona (no Windows, a partir da 1.0.30).',
   ]),
   Novidades('1.0.30', '2026-11-27', [
-    'Atualizar no Windows: a troca dos ficheiros volta a correr — na 1.0.28 e na 1.0.29 a app fechava (ou avisava) sem atualizar. Quem tem uma dessas versões no Windows instala esta à mão, uma vez; daí em diante atualiza dentro da app.',
+    if (!edicaoPartilha)
+      'Atualizar no Windows: a troca dos ficheiros volta a correr — na 1.0.28 e na 1.0.29 a app fechava (ou avisava) sem atualizar. Quem tem uma dessas versões no Windows instala esta à mão, uma vez; daí em diante atualiza dentro da app.',
     'Definições › Sobre e licenças: o texto de cada opção já não fica espremido numa coluna estreita ao lado do botão.',
   ]),
   Novidades('1.0.29', '2026-11-27', [
-    'Atualizar no Windows: a janela não congela enquanto prepara; se o antivírus não deixar a troca correr, a app avisa e fica aberta; o registo e os ficheiros temporários são apagados no fim.',
-    'Atualizar: Voltar fecha o «A procurar…»; quando não há pacote para o aparelho, «Abrir a página» abre o browser no telemóvel (na TV mostra o endereço); mensagens de erro mais claras (sem espaço no disco, ligação ao servidor).',
+    if (!edicaoPartilha) ...[
+      'Atualizar no Windows: a janela não congela enquanto prepara; se o antivírus não deixar a troca correr, a app avisa e fica aberta; o registo e os ficheiros temporários são apagados no fim.',
+      'Atualizar: Voltar fecha o «A procurar…»; quando não há pacote para o aparelho, «Abrir a página» abre o browser no telemóvel (na TV mostra o endereço); mensagens de erro mais claras (sem espaço no disco, ligação ao servidor).',
+    ],
   ]),
   Novidades('1.0.28', '2026-11-27', [
-    'Definições › Sobre: «Procurar atualizações» vê se há uma versão nova e instala-a sem sair da app (no Android pelo instalador do sistema; no Windows a app fecha, troca os ficheiros e volta a abrir).',
-    'O aviso de versão nova ao abrir tem «Atualizar» (no comando, a tecla Menu).',
+    if (!edicaoPartilha) ...[
+      'Definições › Sobre: «Procurar atualizações» vê se há uma versão nova e instala-a sem sair da app (no Android pelo instalador do sistema; no Windows a app fecha, troca os ficheiros e volta a abrir).',
+      'O aviso de versão nova ao abrir tem «Atualizar» (no comando, a tecla Menu).',
+    ],
     'O carregamento dos canais tem uma luz nova no anel.',
   ]),
   Novidades('1.0.27', '2026-11-27', [
@@ -65,7 +71,7 @@ const historicoNovidades = <Novidades>[
       'Cópia de segurança: leva também as preferências dos Jogos (equipas favoritas, competições seguidas e a ordem delas).',
       'Jogos: a Liga das Nações e a qualificação do Europeu já não mostram jogos femininos por engano.',
     ],
-    'Ao abrir, a app avisa quando há uma versão nova publicada.',
+    if (!edicaoPartilha) 'Ao abrir, a app avisa quando há uma versão nova publicada.',
   ]),
   Novidades('1.0.25', '2026-11-27', [
     if (!edicaoPartilha) ...[

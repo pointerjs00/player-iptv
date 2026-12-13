@@ -105,13 +105,14 @@ Future<void> main(List<String> args) async {
       instalacaoNova: biblioteca.listas.isEmpty && area.listas.isEmpty);
   // os «Jogos» (não existem na edição de partilha)
   final jogos = edicaoPartilha ? null : await _abrirJogos(pasta, biblioteca);
-  // o aviso de nova versão (GitHub Releases), fora dos dados móveis: cada edição só das suas releases
+  // o aviso de nova versão (GitHub Releases), fora dos dados móveis; a edição de partilha não o tem
   Future<NovaVersao?> novaVersao() => novaVersaoPorAvisar(pasta,
       atual: versaoApp,
       emDadosMoveis: PoupancaDados.atual.emDadosMoveis,
       prefixo: edicaoPartilha ? prefixoPartilha : prefixoCompleta);
   unawaited(limparAtualizacoesAntigas());
-  runApp(AppPlayerIptv(biblioteca: biblioteca, area: area, novidades: novidades, jogos: jogos, novaVersao: novaVersao));
+  runApp(AppPlayerIptv(biblioteca: biblioteca, area: area, novidades: novidades, jogos: jogos,
+      novaVersao: edicaoPartilha ? null : novaVersao));
 }
 
 /// O que o ecrã «Jogos» usa: as preferências e o índice em `<dados>/desporto`, a cache das fontes

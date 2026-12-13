@@ -1,5 +1,6 @@
 import hashlib
 import sys
+import subprocess
 import tempfile
 import unittest
 import unittest.mock
@@ -332,6 +333,33 @@ class EdicaoPartilha(unittest.TestCase):
                     b"michelstv4", b"https://t.me/s/canal"]:
             with self.assertRaises(SystemExit):
                 empacotar.verificar_sem_importacao_auto(mau, "app.so")
+
+    def test_codigo_com_github_ou_caminho_de_quem_compila_recusa(self):
+        for mau in [b"https://api.github.com/repos/x/y/releases", b"application/vnd.github+json",
+                    b"pointerjs00", b"file:///" + empacotar.RAIZ.as_posix().encode() + b"/.dart_tool/x.dart",
+                    b"C:/Users/" + Path.home().name.encode() + b"/qualquer"]:
+            with self.assertRaises(SystemExit):
+                empacotar.verificar_sem_importacao_auto(mau, "app.so")
+        # o GitHub das bibliotecas (media_kit, jni) não diz nada de quem compila
+        empacotar.verificar_sem_importacao_auto(b"GitHub  : https://github.com/media-kit/media-kit", "app.so")
+
+    def test_pasta_neutra_espelha_sem_o_que_se_gera_nem_contas(self):
+        chamadas = []
+
+        def correr(cmd, **_):
+            chamadas.append(cmd)
+            return subprocess.CompletedProcess(cmd, 1)
+
+        destino = Path("C:/TVIntel-compilar")
+        self.assertEqual(empacotar.preparar_pasta_neutra(destino, correr=correr), destino)
+        cmd = chamadas[0]
+        self.assertEqual(cmd[:4], ["robocopy", str(empacotar.RAIZ), str(destino), "/MIR"])
+        for x in ["build", "dist", ".dart_tool", "Accounts*.json", "*.ini"]:
+            self.assertIn(x, cmd)
+        self.assertNotIn(Path.home().name, str(destino))
+        self.assertNotIn(Path.home().name, str(empacotar.PASTA_NEUTRA))
+        with self.assertRaises(SystemExit):
+            empacotar.preparar_pasta_neutra(destino, correr=lambda c, **_: subprocess.CompletedProcess(c, 8))
 
     def test_partilha_vai_para_dist_partilha_com_os_testes_e_o_define(self):
         with tempfile.TemporaryDirectory() as t:

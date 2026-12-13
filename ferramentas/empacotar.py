@@ -2,8 +2,10 @@
 
 Uso: python ferramentas/empacotar.py [--so-android | --so-windows] [--partilha | --tudo] [--sem-verificar]
 Antes de compilar corre o verificar.py (análise e testes); --sem-verificar salta-o.
-Com --partilha gera a edição de partilha (sem a importação automática: stbstalker e Telegram, nem
-os Jogos) em dist/partilha/: corre antes os testes dessa edição e recusa pacotes que ainda a tragam.
+Com --partilha gera a edição de partilha (sem a importação automática: stbstalker e Telegram, sem
+os Jogos e sem o aviso de versões novas, que vem do GitHub) em dist/partilha/: corre antes os testes
+dessa edição, compila-a numa cópia do projeto em C:/TVIntel-compilar (para o caminho da pasta do
+utilizador não ir no pacote) e recusa pacotes que ainda tragam alguma dessas coisas.
 Com --tudo gera as duas edições e junta-as em dist/TVIntel-<versão>/, uma pasta pronta a partilhar.
 Nunca altera definições do sistema.
 """
@@ -50,7 +52,17 @@ FICHEIRO_SHA256 = RAIZ / "third_party" / "libmpv_completo" / "SHA256.txt"
 DEFINE_PARTILHA = "--dart-define=PARTILHA=true"
 PROIBIDOS_PARTILHA = [b"alaaeldinee", b"stbstalker", b"michelstv4", b"t.me/s/", b"elegram",  # "elegram": Telegram e telegram
                       # os «Jogos» (lib/desporto): os anfitriões das fontes dos jogos e das grelhas
-                      b"fotmob", b"meo.pt", b"sporttv.pt", b"fpb.pt", b"espn"]
+                      b"fotmob", b"meo.pt", b"sporttv.pt", b"fpb.pt", b"espn",
+                      # o aviso de nova versão: o GitHub, o repositório e a conta
+                      b"api.github.com", b"vnd.github", b"pointerjs00", b"player-iptv/releases"]
+# a edição de partilha compila-se numa cópia do projeto numa pasta neutra: o código compilado leva o
+# caminho da pasta do projeto (o dart_plugin_registrant), e esse caminho tem o nome do utilizador
+PASTA_NEUTRA = Path(RAIZ.anchor) / "TVIntel-compilar"
+# o que não vai para a cópia: o que se gera de novo lá e o que nunca entra num pacote
+EXCLUIR_PASTAS = ["build", "dist", ".dart_tool", ".git", ".superpowers", ".pytest_cache", "__pycache__", "ephemeral"]
+EXCLUIR_FICHEIROS = [".git", "Accounts*.json", "*.ini", "historico.json", "test.json"]
+# a pasta de onde se compila (RAIZ, ou a PASTA_NEUTRA na edição de partilha)
+COMPILAR = RAIZ
 # o código Dart compilado: no APK (por ABI) e na pasta do Windows
 LIBAPP_APK = "lib/{abi}/libapp.so"
 APP_WINDOWS = Path("data/app.so")
@@ -149,9 +161,15 @@ def verificar_libmpv(pasta: Path) -> None:
             raise SystemExit(f"Empacotamento recusado: falta licencas-libmpv/{nome} (licença do libmpv/ffmpeg).")
 
 
+def pessoais() -> list[bytes]:
+    """O que identifica quem compila: o nome da pasta do utilizador e o caminho do projeto."""
+    return [Path.home().name.encode(), RAIZ.as_posix().encode()]
+
+
 def verificar_sem_importacao_auto(codigo: bytes, nome: str) -> None:
-    """Edição de partilha: recusa o código compilado que ainda traga a importação automática."""
-    for p in PROIBIDOS_PARTILHA:
+    """Edição de partilha: recusa o código compilado que ainda traga a importação automática, o
+    endereço do GitHub ou o caminho de quem compila."""
+    for p in [*PROIBIDOS_PARTILHA, *pessoais()]:
         if p in codigo:
             raise SystemExit(
                 f"Empacotamento recusado: {nome} da edição de partilha ainda tem '{p.decode()}' (lib/edicao.dart)."
@@ -278,11 +296,21 @@ def verificar_assinatura(apk: Path, ler=_impressao_apk) -> None:
         )
 
 
+def preparar_pasta_neutra(destino: Path = PASTA_NEUTRA, correr=subprocess.run) -> Path:
+    """Espelha o projeto em `destino` (sem o que se gera e sem contas), para compilar de lá; o build
+    de lá fica para a próxima vez. Devolve `destino`."""
+    r = correr(["robocopy", str(RAIZ), str(destino), "/MIR", "/XD", *EXCLUIR_PASTAS, "/XF", *EXCLUIR_FICHEIROS,
+                "/R:2", "/W:1", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"])
+    if r.returncode >= 8:  # robocopy: 0-7 = copiou (ou nada a copiar); 8+ = falhou
+        raise SystemExit(f"Falhou a cópia do projeto para {destino} (robocopy {r.returncode}).")
+    return Path(destino)
+
+
 def construir_android(dist: Path) -> list[Path]:
-    r = subprocess.run([_flutter(), "build", "apk", "--release", "--split-per-abi", *DEFINES], cwd=RAIZ)
+    r = subprocess.run([_flutter(), "build", "apk", "--release", "--split-per-abi", *DEFINES], cwd=COMPILAR)
     if r.returncode != 0:
         raise SystemExit("Falhou 'flutter build apk'.")
-    apks = copiar_apks(RAIZ / PASTA_APK, dist)
+    apks = copiar_apks(COMPILAR / PASTA_APK, dist)
     for apk in apks:
         verificar_assinatura(apk)
     return apks
@@ -290,7 +318,7 @@ def construir_android(dist: Path) -> list[Path]:
 
 def construir_windows(dist: Path) -> Path | None:
     """Devolve o zip, ou None se faltar o suporte de symlinks (Modo de Programador)."""
-    r = subprocess.run([_flutter(), "build", "windows", "--release", *DEFINES], cwd=RAIZ,
+    r = subprocess.run([_flutter(), "build", "windows", "--release", *DEFINES], cwd=COMPILAR,
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     saida = (r.stdout or "") + (r.stderr or "")
     print(saida)
@@ -298,7 +326,7 @@ def construir_windows(dist: Path) -> Path | None:
         if falta_symlinks(saida):
             return None
         raise SystemExit("Falhou 'flutter build windows'.")
-    return criar_zip_windows(RAIZ / PASTA_WINDOWS, dist / "TVIntel-windows.zip")
+    return criar_zip_windows(COMPILAR / PASTA_WINDOWS, dist / "TVIntel-windows.zip")
 
 
 def ler_versao(pubspec: Path = RAIZ / "pubspec.yaml") -> str:
@@ -315,7 +343,8 @@ LEIA_ME_EDICOES = """TVINTEL {versao} - TODAS AS VERSÕES
 Há duas edições, cada uma para Windows e para Android:
 
 Edição de partilha (é esta que se partilha): a mesma app, sem a importação
-automática de listas (stbstalker e Telegram) nem os Jogos.
+automática de listas (stbstalker e Telegram), sem os Jogos e sem o aviso de
+versões novas (atualiza-se à mão).
   * TVIntel-{versao}-partilha-windows.zip
   * TVIntel-{versao}-partilha-android-arm64.apk
   * TVIntel-{versao}-partilha-android-armv7.apk
@@ -389,8 +418,11 @@ def main(argv=None) -> int:
     limpar_saidas(dist, android=not a.so_windows, windows=not a.so_android)
     avisos = []
     gerados = []
+    global COMPILAR
+    COMPILAR = RAIZ
     if a.partilha:
         testar_partilha()
+        COMPILAR = preparar_pasta_neutra()
 
     if not a.so_windows:
         gerados += construir_android(dist)

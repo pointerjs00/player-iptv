@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
+import 'package:player_iptv/dados/nova_versao.dart';
+import 'package:player_iptv/dados/novidades.dart';
 import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/desporto/preferencias_jogos.dart';
 import 'package:player_iptv/edicao.dart';
@@ -99,5 +101,44 @@ void main() {
       expect(find.text('Ligação'), findsOneWidget);
       expect(find.text('Jogos'), findsNothing);
     }, skip: soNaPartilha != null);
+
+    testWidgets('não procura versões novas: sem «Procurar atualizações» nas Definições', (t) async {
+      t.view.physicalSize = const Size(1200, 1800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      late Biblioteca bib;
+      late AreaGestor area;
+      late Preferencias prefs;
+      await t.runAsync(() async {
+        bib = await Biblioteca.abrir(pasta);
+        area = await AreaGestor.abrir(pasta);
+        prefs = await Preferencias.abrir(pasta);
+      });
+      await t.pumpWidget(MaterialApp(
+          theme: temaApp(), home: Scaffold(body: TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs))));
+      await t.pump();
+      await t.tap(find.text('Sobre e licenças'));
+      await t.pump();
+      expect(find.text('Ver novidades'), findsOneWidget);
+      expect(find.text('Procurar atualizações'), findsNothing);
+    }, skip: soNaPartilha != null);
+
+    test('sem o endereço das versões novas, nem procura nem avisa', () async {
+      expect(enderecoReleases, isEmpty);
+      var pedidos = 0;
+      Future<String> obter(Uri _) async {
+        pedidos++;
+        return '[]';
+      }
+
+      expect(await procurarVersao(atual: '1.0.0', obter: obter), isA<SemResposta>());
+      expect(await novaVersaoPorAvisar(pasta, atual: '1.0.0', obter: obter), isNull);
+      expect(pedidos, 0);
+    }, skip: soNaPartilha);
+
+    test('as novidades não falam de atualizar dentro da app', () {
+      final textos = [for (final n in historicoNovidades) ...n.itens];
+      expect(textos.where((s) => s.contains('Procurar atualizações') || s.contains('versão nova')), isEmpty);
+    }, skip: soNaPartilha);
   });
 }
