@@ -10,6 +10,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import empacotar
 
+# nenhum teste espelha o projeto a sério (um /MIR de uma pasta temporária para a pasta neutra apagava o
+# que lá está): o main dos testes compila «na raiz»; o original só se testa com um falso robocopy
+_preparar_pasta_neutra = empacotar.preparar_pasta_neutra
+empacotar.preparar_pasta_neutra = lambda destino=None, correr=None: empacotar.RAIZ
+
 
 # nos testes, o main nunca corre a verificação a sério (o Flutter): cada teste que a quer vê-la
 # troca-a por uma sua
@@ -352,15 +357,27 @@ class EdicaoPartilha(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 1)
 
         destino = Path("C:/TVIntel-compilar")
-        self.assertEqual(empacotar.preparar_pasta_neutra(destino, correr=correr), destino)
+        self.assertEqual(_preparar_pasta_neutra(destino, correr=correr), destino)
         cmd = chamadas[0]
         self.assertEqual(cmd[:4], ["robocopy", str(empacotar.RAIZ), str(destino), "/MIR"])
-        for x in ["build", "dist", ".dart_tool", "Accounts*.json", "*.ini"]:
+        for x in ["/XJ", "build", "dist", ".dart_tool", "Accounts*.json", "*.ini"]:
             self.assertIn(x, cmd)
         self.assertNotIn(Path.home().name, str(destino))
         self.assertNotIn(Path.home().name, str(empacotar.PASTA_NEUTRA))
         with self.assertRaises(SystemExit):
-            empacotar.preparar_pasta_neutra(destino, correr=lambda c, **_: subprocess.CompletedProcess(c, 8))
+            _preparar_pasta_neutra(destino, correr=lambda c, **_: subprocess.CompletedProcess(c, 8))
+
+    def test_pasta_neutra_nunca_espelha_uma_pasta_que_nao_e_o_projeto(self):
+        chamadas = []
+        with tempfile.TemporaryDirectory() as t:
+            orig = empacotar.RAIZ
+            empacotar.RAIZ = Path(t)
+            try:
+                with self.assertRaises(SystemExit):
+                    _preparar_pasta_neutra(Path(t) / "destino", correr=lambda c, **_: chamadas.append(c))
+            finally:
+                empacotar.RAIZ = orig
+        self.assertEqual(chamadas, [])
 
     def test_partilha_vai_para_dist_partilha_com_os_testes_e_o_define(self):
         with tempfile.TemporaryDirectory() as t:

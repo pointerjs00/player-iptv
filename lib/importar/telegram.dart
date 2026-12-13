@@ -6,7 +6,7 @@ library;
 import '../modelo/conta.dart';
 import '../rede/http.dart';
 import '../idioma/idioma.dart';
-import 'stbstalker.dart' show extrairPares;
+import 'pares.dart' show extrairPares;
 
 /// O canal sugerido por omissão (o campo fica aberto a outros canais públicos).
 const telegramCanalOmissao = 'michelstv4';

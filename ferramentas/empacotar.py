@@ -299,8 +299,14 @@ def verificar_assinatura(apk: Path, ler=_impressao_apk) -> None:
 
 def preparar_pasta_neutra(destino: Path = PASTA_NEUTRA, correr=subprocess.run) -> Path:
     """Espelha o projeto em `destino` (sem o que se gera e sem contas), para compilar de lá; o build
-    de lá fica para a próxima vez. Devolve `destino`."""
-    r = correr(["robocopy", str(RAIZ), str(destino), "/MIR", "/XD", *EXCLUIR_PASTAS, "/XF", *EXCLUIR_FICHEIROS,
+    de lá fica para a próxima vez. Devolve `destino`.
+
+    O /XJ é obrigatório: o Flutter põe em `destino` ligações para a cache do pub
+    (windows/flutter/ephemeral/.plugin_symlinks), e um /MIR que as seguisse apagava os pacotes da
+    cache. Só se espelha um projeto Flutter (com pubspec.yaml), nunca uma pasta vazia por engano."""
+    if not (RAIZ / "pubspec.yaml").is_file():
+        raise SystemExit(f"Recusado: {RAIZ} não é o projeto (sem pubspec.yaml); nada foi espelhado.")
+    r = correr(["robocopy", str(RAIZ), str(destino), "/MIR", "/XJ", "/XD", *EXCLUIR_PASTAS, "/XF", *EXCLUIR_FICHEIROS,
                 "/R:2", "/W:1", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"])
     if r.returncode >= 8:  # robocopy: 0-7 = copiou (ou nada a copiar); 8+ = falhou
         raise SystemExit(f"Falhou a cópia do projeto para {destino} (robocopy {r.returncode}).")

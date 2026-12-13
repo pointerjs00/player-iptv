@@ -7,7 +7,7 @@ library;
 import '../modelo/conta.dart';
 import '../rede/http.dart';
 import '../idioma/idioma.dart';
-import 'stbstalker.dart' show extrairPares;
+import 'pares.dart' show extrairPares;
 
 const _ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/124.0 Safari/537.36';

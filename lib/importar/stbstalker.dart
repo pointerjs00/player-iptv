@@ -2,15 +2,14 @@
 /// Porta de `tv-management/motor/stbstalker.py`.
 library;
 
-import '../edicao.dart';
-import '../modelo/conta.dart';
-import '../rede/http.dart';
 import '../idioma/idioma.dart';
+import '../rede/http.dart';
+import 'pares.dart';
+
+export 'pares.dart' show extrairPares;
 
 const stbBase = 'https://stbstalker.alaaeldinee.com/';
 
-final _reMac = RegExp(r'\b([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})\b');
-final _reUrl = RegExp(r'''https?://[^\s"'<>)\]]+''', caseSensitive: false);
 final _rePost = RegExp(r'(?:href=")?((?:https?://[^"\s]*?)?/\d{4}/\d{2}/[^"\s>]*?\.html)',
     caseSensitive: false);
 final _reDataSlug = RegExp(r'(\d{1,2})-(\d{1,2})-(\d{4})\.html', caseSensitive: false);
@@ -51,33 +50,6 @@ String _htmlParaTexto(String html) {
   t = t.replaceAll(RegExp(r'</(p|div|li|h\d)>', caseSensitive: false), '\n');
   t = t.replaceAll(RegExp(r'<[^>]+>', dotAll: true), '');
   return _desescapar(t);
-}
-
-String _chavePar(String par) {
-  final c = contaDeLinha(par);
-  return c == null ? par : chave(c);
-}
-
-/// Pares "portal MAC" do texto, cada MAC associado ao portal acima dele.
-List<String> extrairPares(String texto) {
-  final pares = <String>[];
-  final vistos = <String>{};
-  String? portal;
-  for (final linha in texto.split(RegExp(r'\r\n|\r|\n'))) {
-    final url = _reUrl.firstMatch(linha);
-    if (url != null) {
-      final u = url[0]!.replaceAll(RegExp(r'[.,);\]]+$'), '');
-      // os links do próprio blog não são portais (o nome do blog não vai na edição de partilha)
-      final doBlog = !edicaoPartilha && u.contains('stbstalker');
-      if (!doBlog && !u.contains('blogger') && !u.contains('gstatic')) portal = u;
-    }
-    for (final m in _reMac.allMatches(linha)) {
-      if (portal == null) continue;
-      final par = '$portal ${m[1]!.toUpperCase()}';
-      if (vistos.add(_chavePar(par))) pares.add(par);
-    }
-  }
-  return pares;
 }
 
 /// A data do slug do post, ex.: smart-stb-emu-pro-11-11-2026.html.
@@ -164,7 +136,7 @@ Future<ResultadoStb> importarEntre(DateTime inicio, DateTime fim,
     _verSeParou(cancelado);
     if (texto != null) {
       for (final par in extrairPares(texto)) {
-        if (vistos.add(_chavePar(par))) linhas.add(par);
+        if (vistos.add(chavePar(par))) linhas.add(par);
       }
     }
     aoProgresso?.call(i + 1, posts.length, linhas.length);

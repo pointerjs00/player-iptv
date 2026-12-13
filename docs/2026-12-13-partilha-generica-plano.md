@@ -58,7 +58,13 @@ os campos vazios por omissão (cada um junta os seus).
 - Incidente: às 18:00 seis plugins de Windows (jni, media_kit_libs_windows_video, package_info_plus,
   path_provider_windows, wakelock_plus, windows_file_picker) ficaram com a pasta vazia na cache do
   pub (`%LOCALAPPDATA%/Pub/Cache/hosted/pub.dev`). Repostos (pasta vazia apagada e `flutter pub get`).
-  A causa não se sabe. Se voltar a acontecer, ver se é o `.plugin_symlinks` a ser apagado através
-  das ligações.
+  Causa (confirmada às 18:08, quando voltou a acontecer): o teste `test_partilha_vai_para_dist_partilha…`
+  corria o `main --partilha` com RAIZ numa pasta temporária, e isso chamava o robocopy a sério. O
+  `/MIR` dessa pasta quase vazia sobre `C:/TVIntel-compilar` apagou-a e seguiu as ligações do
+  `windows/flutter/ephemeral/.plugin_symlinks` até à cache. Correção: o robocopy leva `/XJ` (não
+  segue ligações) e o `preparar_pasta_neutra` recusa espelhar uma pasta sem pubspec.yaml. Os testes
+  trocam-no logo ao importar o módulo. Cache reposta, e fica intacta depois do pytest.
+- `extrairPares` passou para `lib/importar/pares.dart`. No `stbstalker.dart` o nome da biblioteca ia no
+  pacote e o empacotamento recusava-o.
 
 Estado: análise limpa. `test/edicao` (PARTILHA) dá 10 testes a passar e a suite completa 1914.
