@@ -178,4 +178,9 @@ GitHub ao utilizador; o endereço vai codificado.
 - Procura no código compilado dos três pacotes de partilha: sem vtv.vodafone, fotmob, meo.pt,
   sporttv.pt, fpb.pt, espn, api.github.com, pointerjs00, stbstalker, michelstv4, alaaeldinee nem o
   nome do utilizador. A cache de pacotes do pub ficou intacta.
-- Por fazer, se o utilizador quiser: publicar as releases `v1.0.38` e `partilha-v1.0.38` no GitHub.
+- Publicadas (21:31) no commit d07e5f6:
+  - `v1.0.38` (Latest, seis pacotes);
+  - `partilha-v1.0.38` (três pacotes `-partilha-`), com a nota «Sem mudanças visíveis nesta versão».
+- Os pacotes publicados têm o mesmo tamanho e SHA-256 que os locais. As notas estão no
+  scratchpad (`notas-v1.0.38.md`, `notas-partilha-v1.0.38.md`).
+- Nada por fazer neste plano.
