@@ -164,5 +164,14 @@ GitHub ao utilizador; o endereço vai codificado.
 - Verificado com a rede real (teste temporário, já apagado). Em 13/12 há 21 de 39 jogos de futebol
   com canal, 11 deles na DAZN 1–4. Em 16/12 aparecem também o Canal 11 e a RTP1 (Taça de
   Portugal). 1932 testes passam.
-- Próximo passo: enviar o `feature/redesenho` para o GitHub, avançar o `main` e gerar a 1.0.38,
-  se o utilizador quiser.
+
+## 1.0.38 (13/12, à noite)
+
+- `pubspec.yaml` 1.0.38+39. Há novidades só na completa: o futebol de outra fonte, as quatro
+  competições sem jogos e os canais da grelha do operador, com a DAZN. Na partilha a versão fica
+  sem novidades.
+- Nos testes da partilha, a 1.0.37 passou a ser referida pelo número.
+- `d07e5f6` enviado. O `main` foi avançado (fast-forward) no GitHub e no worktree
+  `C:/Users/jbsou/Desktop/player-iptv`.
+- A gerar: `empacotar.py --tudo` (registo no scratchpad, `empacotar-1.0.38.log`). Resultado na
+  secção seguinte.
