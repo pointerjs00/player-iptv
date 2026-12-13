@@ -53,7 +53,7 @@ DEFINE_PARTILHA = "--dart-define=PARTILHA=true"
 # (o Telegram e os sites existem nela, mas sem nada por omissão: só o blog e o canal pessoais ficam de fora)
 PROIBIDOS_PARTILHA = [b"alaaeldinee", b"stbstalker", b"michelstv4",
                       # os «Jogos» (lib/desporto): os anfitriões das fontes dos jogos e das grelhas
-                      b"fotmob", b"meo.pt", b"sporttv.pt", b"fpb.pt", b"espn",
+                      b"fotmob", b"meo.pt", b"sporttv.pt", b"fpb.pt", b"espn", b"vtv.vodafone",
                       # o aviso de nova versão: o endereço do GitHub só vai codificado (nova_versao.dart)
                       b"api.github.com", b"vnd.github", b"pointerjs00", b"player-iptv/releases"]
 # a edição de partilha compila-se numa cópia do projeto numa pasta neutra: o código compilado leva o

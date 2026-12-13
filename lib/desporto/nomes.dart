@@ -218,9 +218,9 @@ class TituloEmissao {
 
 final _naoJogo = RegExp(
     r'fora de horas|sem transmiss|antevis|resumo|highlights|magazine|\bshow\b|compacto|\bextra\b|pre-?jogo|pos-?jogo|'
-    r'estudio|noticias|reacoes|conferencia de imprensa|melhores momentos|grande jogo -|this week');
+    r'estudio|noticias|reacoes|conferencia de imprensa|melhores momentos|grande jogo -|this week|rescaldo|aquecimento|summary|jogo grande|ao minuto|pre match|pos match|\brelato\b');
 
-/// Lê "[Modalidade[ Fem.]: ]Casa x Fora[ - Competição][ (Direto)]" (MEO, Sport TV, EPG). Null para
+/// Lê "[Modalidade[ Fem.]: ]Casa x Fora[ - Competição|: Competição][ (Direto)|(Live)]" (Sport TV, Vodafone, EPG). Null para
 /// títulos de enchimento (o nome do canal, «Fora de Horas») e programas que não são o jogo
 /// (antevisões, resumos, magazines).
 TituloEmissao? lerTitulo(String titulo) {
@@ -228,8 +228,8 @@ TituloEmissao? lerTitulo(String titulo) {
   final n = _simples(t);
   if (t.isEmpty || _naoJogo.hasMatch(n)) return null;
   if (_porAlternativo.containsKey(n.replaceAll(RegExp(r'[^a-z0-9+]'), ''))) return null;
-  final direto = RegExp(r'\(\s*direto\s*\)|\bem direto\b', caseSensitive: false).hasMatch(n);
-  t = t.replaceAll(RegExp(r'\s*\(\s*direto\s*\)\s*', caseSensitive: false), ' ').trim();
+  final direto = RegExp(r'\(\s*(direto|live)\s*\)|\bem direto\b', caseSensitive: false).hasMatch(n);
+  t = t.replaceAll(RegExp(r'\s*\(\s*(direto|live)\s*\)\s*', caseSensitive: false), ' ').trim();
   var feminino = RegExp(r'\bfem\b|feminin|\bwomen\b|\(w\)').hasMatch(n);
   String? modalidade;
   final m = RegExp(r'^([^:]{2,30}):\s*').firstMatch(t);
@@ -244,9 +244,10 @@ TituloEmissao? lerTitulo(String titulo) {
   }
   final partes = t.split(RegExp(r'\s+[xX]\s+'));
   if (partes.length == 2) {
-    final i = partes[1].indexOf(' - ');
-    final fora = i < 0 ? partes[1] : partes[1].substring(0, i);
-    final competicao = i < 0 ? null : partes[1].substring(i + 3).trim();
+    // a competição depois de « - » (Sport TV) ou de «: » (Vodafone)
+    final sep = RegExp(r' - |: ').firstMatch(partes[1]);
+    final fora = sep == null ? partes[1] : partes[1].substring(0, sep.start);
+    final competicao = sep == null ? null : partes[1].substring(sep.end).trim();
     return TituloEmissao(
         modalidade: modalidade, feminino: feminino, casa: partes[0].trim(), fora: fora.trim(),
         competicao: competicao == null || competicao.isEmpty ? null : competicao, direto: direto);

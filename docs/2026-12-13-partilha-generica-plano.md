@@ -145,5 +145,24 @@ GitHub ao utilizador; o endereço vai codificado.
   diz que jogos estão na DAZN, mas não em que canal.
 - Não servem: MEO (405), SAPO EPG (vazio até para a RTP1), NOS (pede chave), tvprofil (403),
   epg.pw (sem a DAZN).
-- Proposta à espera do utilizador: uma fonte de grelhas da Vodafone para todos os canais do
-  catálogo, com cache. `vodafone` entra em `PROIBIDOS_PARTILHA`.
+- Feito (aprovado pelo utilizador): ver a secção seguinte.
+
+## Jogos: grelha da Vodafone (13/12, à noite)
+
+- Ficheiros:
+  - `lib/desporto/fontes/vodafone.dart`: `lerGrelhaVodafone`, `grelhaVodafone` (um canal, os
+    quatro blocos) e `grelhasVodafone` (todos os canais, seis de cada vez). Um bloco ou um canal
+    que falha não tira os outros.
+  - `CanalTv.vodafone` com o id de cada canal; `Validade.vodafone` de 3 h.
+  - `FonteJogos.vodafone` («Vodafone»), no `servico_jogos.dart`.
+- Confiança (casador): da Vodafone, com «(Live)» ou «(Direto)», fica Confirmado; sem marca, como
+  na DAZN, fica Provável.
+- `lerTitulo` passou a aceitar «Casa x Fora: Competição» e «(Live)». Passou a excluir rescaldo,
+  aquecimento, «summary», «Jogo Grande» (programa de estúdio da Sport TV+), «Ao Minuto» e «Pré/Pós
+  Match» (Porto Canal) e «Relato» (Sporting TV).
+- Em `PROIBIDOS_PARTILHA` entra `vtv.vodafone`.
+- Verificado com a rede real (teste temporário, já apagado). Em 13/12 há 21 de 39 jogos de futebol
+  com canal, 11 deles na DAZN 1–4. Em 16/12 aparecem também o Canal 11 e a RTP1 (Taça de
+  Portugal). 1932 testes passam.
+- Próximo passo: enviar o `feature/redesenho` para o GitHub, avançar o `main` e gerar a 1.0.38,
+  se o utilizador quiser.

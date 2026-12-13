@@ -40,6 +40,7 @@ abstract final class Validade {
   static const guiaFotmob = Duration(hours: 1);
   static const meo = Duration(hours: 6);
   static const sportTv = Duration(hours: 3);
+  static const vodafone = Duration(hours: 3);
   static const espnHoje = Duration(minutes: 30);
   static const fpb = Duration(hours: 24);
 }

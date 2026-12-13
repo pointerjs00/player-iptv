@@ -42,6 +42,9 @@ void main() {
   late DateTime agora;
   late List<Uri> pedidos;
   late Set<String> semRede; // anfitriões que falham
+
+  /// A grelha da Vodafone (por omissão, vazia).
+  late String Function(Uri u) vodafone;
   late ServicoJogos servico;
 
   /// O futebol de 27/11 que a ESPN dá agora, liga → resposta (os testes do ao vivo mudam-no).
@@ -59,6 +62,7 @@ void main() {
       return r == null ? '{"events":[]}' : jsonEncode(r);
     }
     if (u.host.contains('fpb')) return fpb;
+    if (u.host.contains('vodafone')) return vodafone(u);
     throw StateError('pedido inesperado: ${u.host}');
   }
 
@@ -68,6 +72,7 @@ void main() {
     pedidos = [];
     semRede = {};
     futebolAgora = futebol27;
+    vodafone = (_) => '{"result":{"objects":[]}}';
     final armazem = await ArmazemDesporto.abrir(pasta);
     final prefs = await PreferenciasJogos.abrir(pasta);
     servico = ServicoJogos(ClienteDesporto(armazem, obter: obter, agora: () => agora), prefs);
@@ -142,6 +147,23 @@ void main() {
     expect(nomeFonte(FonteJogos.sportTv), 'Sport TV');
     final js = servico.jogos(FiltroJogos(dia27, soComCanal: false));
     expect(js.map((j) => j.jogo.casa), contains('Marítimo'));
+  });
+
+  test('com a Sport TV em baixo, o canal vem da grelha da Vodafone; se a Vodafone falhar, o estado diz', () async {
+    semRede = {'www.sporttv.pt'};
+    final inicio = DateTime.utc(2026, 11, 27, 20, 5).millisecondsSinceEpoch ~/ 1000;
+    vodafone = (u) => u.path == '/epg/2729/2026/11/27/18-00'
+        ? '{"result":{"objects":[{"name":"Marítimo x CD Nacional: Liga Portugal Betclic (Live)",'
+            '"startDate":$inicio,"endDate":${inicio + 7200}}]}}'
+        : '{"result":{"objects":[]}}';
+    await servico.carregar(dia27);
+    final m = jogo(servico.jogos(FiltroJogos(dia27, soComCanal: false)), 'Marítimo');
+    expect(m.canais.map((t) => (t.canal, t.confianca, t.origem)), contains(('sporttv1', Confianca.confirmado, 'vodafone')));
+
+    semRede = {'cdn.pt.vtv.vodafone.com'};
+    await servico.carregar(DateTime(2026, 11, 29));
+    expect(servico.estado.falhas, {FonteJogos.vodafone});
+    expect(nomeFonte(FonteJogos.vodafone), 'Vodafone');
   });
 
   test('o futebol da ESPN casa com a grelha da Sport TV', () async {
@@ -254,6 +276,7 @@ void main() {
     await movel.carregar(dia27);
     expect(pedidos, isEmpty);
     await movel.carregar(dia27, forcar: true);
-    expect(pedidos.map((u) => u.host).toSet(), containsAll(['site.api.espn.com', 'www.sporttv.pt']));
+    expect(pedidos.map((u) => u.host).toSet(),
+        containsAll(['site.api.espn.com', 'www.sporttv.pt', 'cdn.pt.vtv.vodafone.com']));
   });
 }

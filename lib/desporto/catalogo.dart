@@ -74,37 +74,40 @@ const catalogoCompeticoes = <Competicao>[
       fpb: 'Liga Betclic Masculina'),
 ];
 
+/// Os ids da Sport TV 1–7 no guia TV da Vodafone (do projeto iptv-org/epg, vistos a 13/12/2026).
+const _vodafoneSportTv = [2729, 2730, 2731, 2811, 2719, 7251, 8835];
+
 final catalogoCanais = <CanalTv>[
   const CanalTv(
-      id: 'sporttvmais', nome: 'Sport TV +', meo: 'SPTVHD', sportTv: 'SPORT.TV +',
+      id: 'sporttvmais', nome: 'Sport TV +', vodafone: 2930, meo: 'SPTVHD', sportTv: 'SPORT.TV +',
       nomesFotmob: ['Sport TV + Plus', 'Sport TV +', 'Sport TV Plus'],
       alternativos: ['sporttv+', 'sporttvplus', 'sporttvmais', 'stv+']),
   for (var n = 1; n <= 7; n++)
     CanalTv(
-        id: 'sporttv$n', nome: 'Sport TV $n', meo: 'SPT${n}HD', sportTv: 'SPORT.TV$n',
+        id: 'sporttv$n', nome: 'Sport TV $n', vodafone: _vodafoneSportTv[n - 1], meo: 'SPT${n}HD', sportTv: 'SPORT.TV$n',
         nomesFotmob: ['Sport TV $n'], alternativos: ['sporttv$n', 'stv$n']),
   for (var n = 1; n <= 5; n++)
     CanalTv(
-        id: 'dazn$n', nome: 'DAZN $n', meo: 'DAZN$n', nomesFotmob: ['DAZN $n'], daznAntigo: true,
+        id: 'dazn$n', nome: 'DAZN $n', vodafone: 8828 + n, meo: 'DAZN$n', nomesFotmob: ['DAZN $n'], daznAntigo: true,
         alternativos: ['dazn$n', 'daznsports$n', 'eleven$n', 'elevensports$n']),
   const CanalTv(
-      id: 'btv', nome: 'BTV', meo: 'SLBHD', nomesFotmob: ['BTV', 'Benfica TV'],
+      id: 'btv', nome: 'BTV', vodafone: 3405, meo: 'SLBHD', nomesFotmob: ['BTV', 'Benfica TV'],
       alternativos: ['btv', 'benficatv', 'slbenficatv', 'btv1']),
-  const CanalTv(id: 'sportingtv', nome: 'Sporting TV', meo: 'SCPHD', nomesFotmob: ['Sporting TV'], alternativos: ['sportingtv']),
-  const CanalTv(id: 'portocanal', nome: 'Porto Canal', meo: 'PORTO', nomesFotmob: ['Porto Canal'], alternativos: ['portocanal']),
-  const CanalTv(id: 'canal11', nome: 'Canal 11', meo: 'C11', nomesFotmob: ['Canal 11'], alternativos: ['canal11']),
-  const CanalTv(id: 'abolatv', nome: 'A Bola TV', meo: 'ABOLA', nomesFotmob: ['A Bola TV'], alternativos: ['abolatv']),
-  const CanalTv(id: 'rtp1', nome: 'RTP1', meo: 'RTP1', nomesFotmob: ['RTP1', 'RTP 1'], alternativos: ['rtp1']),
-  const CanalTv(id: 'rtp2', nome: 'RTP2', meo: 'RTP2', nomesFotmob: ['RTP2', 'RTP 2'], alternativos: ['rtp2']),
-  const CanalTv(id: 'sic', nome: 'SIC', meo: 'SIC', nomesFotmob: ['SIC'], alternativos: ['sic']),
-  const CanalTv(id: 'tvi', nome: 'TVI', meo: 'TVI', nomesFotmob: ['TVI'], alternativos: ['tvi']),
+  const CanalTv(id: 'sportingtv', nome: 'Sporting TV', vodafone: 3004, meo: 'SCPHD', nomesFotmob: ['Sporting TV'], alternativos: ['sportingtv']),
+  const CanalTv(id: 'portocanal', nome: 'Porto Canal', vodafone: 2768, meo: 'PORTO', nomesFotmob: ['Porto Canal'], alternativos: ['portocanal']),
+  const CanalTv(id: 'canal11', nome: 'Canal 11', vodafone: 5585, meo: 'C11', nomesFotmob: ['Canal 11'], alternativos: ['canal11']),
+  const CanalTv(id: 'abolatv', nome: 'A Bola TV', vodafone: 5583, meo: 'ABOLA', nomesFotmob: ['A Bola TV'], alternativos: ['abolatv']),
+  const CanalTv(id: 'rtp1', nome: 'RTP1', vodafone: 3028, meo: 'RTP1', nomesFotmob: ['RTP1', 'RTP 1'], alternativos: ['rtp1']),
+  const CanalTv(id: 'rtp2', nome: 'RTP2', vodafone: 2825, meo: 'RTP2', nomesFotmob: ['RTP2', 'RTP 2'], alternativos: ['rtp2']),
+  const CanalTv(id: 'sic', nome: 'SIC', vodafone: 2670, meo: 'SIC', nomesFotmob: ['SIC'], alternativos: ['sic']),
+  const CanalTv(id: 'tvi', nome: 'TVI', vodafone: 2671, meo: 'TVI', nomesFotmob: ['TVI'], alternativos: ['tvi']),
   const CanalTv(
-      id: 'vmaistvi', nome: 'V+ TVI', meo: 'VMAISTVI', nomesFotmob: ['V+ TVI', 'V+'],
+      id: 'vmaistvi', nome: 'V+ TVI', vodafone: 8399, meo: 'VMAISTVI', nomesFotmob: ['V+ TVI', 'V+'],
       alternativos: ['v+tvi', 'vmaistvi', 'v+', 'vmais']),
   const CanalTv(
-      id: 'eurosport1', nome: 'Eurosport 1', meo: 'EURHD', nomesFotmob: ['Eurosport 1', 'Eurosport'],
+      id: 'eurosport1', nome: 'Eurosport 1', vodafone: 2675, meo: 'EURHD', nomesFotmob: ['Eurosport 1', 'Eurosport'],
       alternativos: ['eurosport1', 'eurosport']),
-  const CanalTv(id: 'eurosport2', nome: 'Eurosport 2', meo: 'EURS2HD', nomesFotmob: ['Eurosport 2'], alternativos: ['eurosport2']),
+  const CanalTv(id: 'eurosport2', nome: 'Eurosport 2', vodafone: 5043, meo: 'EURS2HD', nomesFotmob: ['Eurosport 2'], alternativos: ['eurosport2']),
 ];
 
 CanalTv? canalPorId(String id) {

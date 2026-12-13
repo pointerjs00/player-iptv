@@ -1,7 +1,7 @@
 /// Casar os jogos com as emissões das grelhas (spec §7): as duas equipas, a hora de início, o
 /// género e a modalidade; antevisões, resumos e repetições ficam de fora. A confiança vem da
-/// fonte: ligado pelo id (FotMob) ou Sport TV em DIRETO → Confirmado; MEO → Provável; EPG de
-/// uma lista ou só o torneio (ténis) → Possível.
+/// fonte: ligado pelo id (FotMob), Sport TV, ou Vodafone em direto → Confirmado; o resto da
+/// Vodafone (a DAZN não marca o direto) → Provável; EPG de uma lista ou só o torneio (ténis) → Possível.
 library;
 
 import '../modelo/canal.dart' show semAcentos;
@@ -47,6 +47,8 @@ bool _torneio(Jogo j, Emissao e, TituloEmissao t) {
 
 Confianca _confianca(Emissao e) => switch (e.origem) {
       'sporttv' || 'fotmob' => Confianca.confirmado,
+      // a grelha do operador: o direto marcado confirma; sem marca, é a hora e as equipas
+      'vodafone' => e.direto == true ? Confianca.confirmado : Confianca.provavel,
       // o EPG das listas: a mesma grelha, mas sem a garantia da fonte oficial
       'epg' => e.direto == true ? Confianca.provavel : Confianca.possivel,
       _ => Confianca.possivel,

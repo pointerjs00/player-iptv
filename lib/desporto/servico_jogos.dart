@@ -1,5 +1,5 @@
-/// O serviço dos «Jogos»: pede os jogos (ESPN para o futebol, o ténis e a NBA; FPB para a Liga Betclic) e as grelhas (Sport TV e o
-/// guia das próprias listas), casa-os e diz o estado de cada fonte. Uma fonte que falha não impede as outras.
+/// O serviço dos «Jogos»: pede os jogos (ESPN para o futebol, o ténis e a NBA; FPB para a Liga Betclic) e as grelhas (Sport TV,
+/// Vodafone e o guia das próprias listas), casa-os e diz o estado de cada fonte. Uma fonte que falha não impede as outras.
 /// Em dados móveis, sem `forcar`, só se usa a cache.
 /// O FotMob (o futebol e o guia de TV dele) deixou de ser usado: desde dezembro de 2026 recusa os pedidos (HTTP 401).
 library;
@@ -17,12 +17,13 @@ import 'fontes/espn.dart';
 import 'fontes/fpb.dart';
 import 'fontes/epg_listas.dart';
 import 'fontes/sporttv.dart';
+import 'fontes/vodafone.dart';
 import 'modelo.dart';
 import 'onde_ver.dart';
 import 'preferencias_jogos.dart';
 
 /// As fontes do serviço (para o estado dizer qual falhou).
-enum FonteJogos { listas, sportTv, espn, fpb }
+enum FonteJogos { listas, sportTv, vodafone, espn, fpb }
 
 /// Um jogo com os canais onde dá (a confiança mais alta primeiro).
 class JogoComCanais {
@@ -95,6 +96,7 @@ class EstadoJogos {
 String nomeFonte(FonteJogos f) => switch (f) {
       FonteJogos.listas => tr('Guia das listas'),
       FonteJogos.sportTv => 'Sport TV',
+      FonteJogos.vodafone => 'Vodafone',
       FonteJogos.espn => 'ESPN',
       FonteJogos.fpb => 'FPB',
     };
@@ -150,6 +152,7 @@ class ServicoJogos extends ChangeNotifier {
     final espnF = tentar(FonteJogos.espn, () => jogosEspn(cliente, dia, preferencias.competicoes, soCache: soCache));
     final fpbF = tentar(FonteJogos.fpb, () => jogosFpb(cliente, dia, preferencias.competicoes, soCache: soCache));
     final sportTvF = tentar(FonteJogos.sportTv, () => guiaSportTv(cliente, soCache: soCache));
+    final vodafoneF = tentar(FonteJogos.vodafone, () => grelhasVodafone(cliente, dia, soCache: soCache));
     final fs = fontes;
     final listasF = fs == null
         ? Future<List<Emissao>?>.value(null)
@@ -160,6 +163,7 @@ class ServicoJogos extends ChangeNotifier {
     final jogos = [...?await espnF, ...?await fpbF];
     final emissoes = <Emissao>[
       ...?await sportTvF,
+      ...?await vodafoneF,
       ...?await listasF,
     ];
     if (pedido != _pedido) return; // outro dia pedido entretanto

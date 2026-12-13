@@ -110,6 +110,7 @@ class CanalTv {
     required this.alternativos,
     this.meo,
     this.sportTv,
+    this.vodafone,
     this.nomesFotmob = const [],
     this.daznAntigo = false,
   });
@@ -122,6 +123,9 @@ class CanalTv {
 
   /// O `canal.nome` no guia da Sport TV.
   final String? sportTv;
+
+  /// O id do canal no guia TV da Vodafone (`cdn.pt.vtv.vodafone.com/epg/<id>/…`).
+  final int? vodafone;
 
   /// Os nomes no guia de TV do FotMob.
   final List<String> nomesFotmob;
