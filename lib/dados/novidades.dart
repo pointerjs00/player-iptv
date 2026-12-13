@@ -19,6 +19,14 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  // só a edição de partilha muda: na completa a versão fica sem novidades (sem aviso)
+  Novidades('1.0.37', '2026-12-13', [
+    if (edicaoPartilha) ...[
+      'Gestor › Importar: novas origens «Listas de um site» e «Listas do Telegram». Junte os seus sites e canais públicos e procure as listas publicadas entre duas datas, sem duplicar. Começam vazias.',
+      'A app avisa quando há uma versão nova e atualiza-se sem sair (Definições › Sobre e licenças › «Procurar atualizações»).',
+      'Em inglês, os ecrãs de atualizar, dos sites e outros textos que apareciam em português passam a estar traduzidos.',
+    ],
+  ]),
   Novidades('1.0.36', '2026-11-30', [
     'Na TV: «Ajustar a taxa do ecrã ao canal» passa a vir desligado (e desliga-se uma vez ao atualizar) — ao mudar de modo, a TV ficava preta e sem som uns segundos no 1.º canal. Quem o quiser pode voltar a ligá-lo em Definições.',
   ]),

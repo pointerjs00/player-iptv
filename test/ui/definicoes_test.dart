@@ -146,8 +146,8 @@ void main() {
     await categoria(t, 'Sobre e licenças');
     await t.tap(find.text('Ver novidades'));
     await t.pumpAndSettle();
-    expect(find.text('Versão ${historicoNovidades.first.versao}'), findsOneWidget);
-    expect(find.text(historicoNovidades.first.itens.first), findsOneWidget);
+    expect(find.text('Versão ${versoesComNovidades().first.versao}'), findsOneWidget);
+    expect(find.text(versoesComNovidades().first.itens.first), findsOneWidget);
     await t.pageBack();
     await t.pumpAndSettle();
     expect(find.text('Ver novidades'), findsOneWidget);

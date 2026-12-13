@@ -2168,6 +2168,12 @@ const textosIngles = <String, String>{
   'No telemóvel: as Estatísticas arrumadas para o ecrã estreito (os totais e os canais mais vistos).':
       'On the phone: Statistics laid out for the narrow screen (the totals and the most watched channels).',
   'Há uma versão nova da app: {0}.': 'A new version of the app is out: {0}.',
+  'Gestor › Importar: novas origens «Listas de um site» e «Listas do Telegram». Junte os seus sites e canais públicos e procure as listas publicadas entre duas datas, sem duplicar. Começam vazias.':
+      'Manager › Import: new sources «Lists from a site» and «Telegram lists». Add your own sites and public channels and search for the lists posted between two dates, without duplicates. They start empty.',
+  'A app avisa quando há uma versão nova e atualiza-se sem sair (Definições › Sobre e licenças › «Procurar atualizações»).':
+      'The app tells you when a new version is out and updates itself without leaving (Settings › About and licences › «Check for updates»).',
+  'Em inglês, os ecrãs de atualizar, dos sites e outros textos que apareciam em português passam a estar traduzidos.':
+      'In English, the update screens, the sites screens and other texts that showed in Portuguese are now translated.',
   'Não é possível atualizar nesta pasta (a app não pode escrever lá). Instala a versão nova à mão.':
       "The app can't update itself in this folder (it can't write there). Install the new version by hand.",
   if (!edicaoPartilha) ...{

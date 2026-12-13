@@ -185,8 +185,18 @@ void main() {
       expect(Atualizador.daApp().partilha, isTrue);
     }, skip: soNaPartilha);
 
+    test('a versão atual tem novidades na partilha (sites, Telegram, atualizações) e sem nomes', () {
+      final n = novidadesDoAviso();
+      expect(n?.versao, versaoApp);
+      final texto = n!.itens.join(' ').toLowerCase();
+      expect(texto, contains('telegram'));
+      for (final p in ['github', 'stbstalker', 'michelstv4', 'http']) {
+        expect(texto, isNot(contains(p)));
+      }
+    }, skip: soNaPartilha);
+
     test('as novidades antigas sobre atualizar ficam de fora (falavam da página da release)', () {
-      final textos = [for (final n in historicoNovidades) ...n.itens];
+      final textos = [for (final n in historicoNovidades.skip(1)) ...n.itens];
       expect(textos.where((s) => s.contains('Procurar atualizações') || s.contains('versão nova')), isEmpty);
     }, skip: soNaPartilha);
   });

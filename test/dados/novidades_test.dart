@@ -21,8 +21,10 @@ void main() {
     final versao = linha.split(':').last.trim().split('+').first;
     expect(versaoApp, versao);
     expect(historicoNovidades.map((n) => n.versao).toSet(), hasLength(historicoNovidades.length));
+    // as versões que só mudaram a outra edição ficam sem novidades nesta (e não aparecem)
+    const soNaOutraEdicao = {'1.0.37'};
     for (final n in historicoNovidades) {
-      expect(n.itens, isNotEmpty, reason: n.versao);
+      if (!soNaOutraEdicao.contains(n.versao)) expect(n.itens, isNotEmpty, reason: n.versao);
     }
   });
 
@@ -33,7 +35,8 @@ void main() {
     ];
     expect(versoesComNovidades(h).map((n) => n.versao), ['1.0.23']);
     expect(novidadesDoAviso(h), isNull);
-    expect(novidadesDoAviso(historicoNovidades)?.versao, versaoApp);
+    final atual = historicoNovidades.first;
+    expect(novidadesDoAviso(historicoNovidades)?.versao, atual.itens.isEmpty ? isNull : versaoApp);
   });
 
   test('cada versão tem a data de lançamento (aaaa-mm-dd), da mais recente para a mais antiga', () {
@@ -82,6 +85,11 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(casca(true));
     await t.pumpAndSettle();
+    if (historicoNovidades.first.itens.isEmpty) {
+      // a versão atual não tem novidades nesta edição: não há aviso
+      expect(find.textContaining('Novidades da versão'), findsNothing);
+      return;
+    }
     expect(find.text('Novidades da versão $versaoApp'), findsOneWidget);
     expect(find.text(historicoNovidades.first.itens.first), findsOneWidget);
     final data = dataNovidades(historicoNovidades.first);
