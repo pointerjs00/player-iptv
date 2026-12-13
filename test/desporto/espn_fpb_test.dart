@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/desporto/armazem_desporto.dart';
+import 'package:player_iptv/desporto/catalogo.dart';
 import 'package:player_iptv/desporto/casador.dart';
 import 'package:player_iptv/desporto/cliente_desporto.dart';
 import 'package:player_iptv/desporto/fontes/espn.dart';
@@ -15,6 +17,7 @@ void main() {
   final wta = resposta('espn-wta-20261127.json');
   final nba = resposta('espn-nba-20261127.json');
   final fpb = resposta('fpb-calendario.html');
+  final por1 = resposta('espn-futebol-por1-20261213.json');
 
   group('ténis (ESPN)', () {
     test('só os singulares, como jogos da WTA com o torneio e as duas jogadoras', () {
@@ -105,6 +108,93 @@ void main() {
       ]);
       expect(t.single.canal, 'sporttv2');
       expect(t.single.confianca, Confianca.confirmado);
+    });
+  });
+
+  group('futebol (ESPN)', () {
+    test('os jogos da Liga Portugal: equipas, hora UTC, emblemas, resultado e estado', () {
+      final js = lerFutebolEspn(por1, 'por.1', 'liga-portugal');
+      expect(js, hasLength(4));
+      final j = js.firstWhere((j) => j.casa == 'Moreirense');
+      expect(j.fora, 'FC Famalicao');
+      expect(j.id, 'espn:por.1:401885370');
+      expect(j.desporto, Desporto.futebol);
+      expect(j.competicaoId, 'liga-portugal');
+      expect(j.inicio, DateTime.utc(2026, 12, 13, 15, 30));
+      expect(j.estado, EstadoJogo.terminado);
+      expect(j.resultado, '2–2');
+      expect(j.casaCurto, 'Moreirense');
+      expect(j.emblemaCasa, startsWith('https://a.espncdn.com/'));
+      expect(j.feminino, isFalse);
+      final porto = js.firstWhere((j) => j.casa == 'FC Porto');
+      expect(porto.estado, EstadoJogo.agendado);
+      expect(porto.resultado, isNull);
+    });
+
+    test('a decorrer: o minuto e o resultado', () {
+      final d = jsonDecode(por1) as Map<String, dynamic>;
+      final c = ((d['events'] as List).last as Map)['competitions'][0] as Map;
+      c['status'] = {
+        'displayClock': "67'",
+        'type': {'name': 'STATUS_SECOND_HALF', 'state': 'in', 'shortDetail': "67'"},
+      };
+      final j = lerFutebolEspn(jsonEncode(d), 'por.1', 'liga-portugal').firstWhere((j) => j.casa == 'FC Porto');
+      expect(j.estado, EstadoJogo.aoVivo);
+      expect(j.minuto, "67'");
+      expect(j.resultado, '0–0');
+    });
+
+    test('cada competição de futebol do catálogo tem uma liga da ESPN, menos as que a ESPN não tem', () {
+      const semEspn = {'liga-portugal-2', 'taca-liga', 'taca-turquia', 'taca-belgica'};
+      for (final c in catalogoCompeticoes.where((c) => c.desporto == Desporto.futebol)) {
+        expect(c.espn != null, !semEspn.contains(c.id), reason: c.id);
+      }
+    });
+
+    test('jogosEspn pede as ligas das competições seguidas e junta os jogos do dia', () async {
+      final pasta = Directory.systemTemp.createTempSync('espn');
+      addTearDown(() => pasta.deleteSync(recursive: true));
+      final pedidos = <String>[];
+      final c = ClienteDesporto(await ArmazemDesporto.abrir(pasta),
+          agora: () => DateTime.utc(2026, 12, 13, 12),
+          obter: (u, _) async {
+            pedidos.add('${u.path} ${u.queryParameters['dates']}');
+            return u.path.contains('/soccer/por.1/') && u.queryParameters['dates'] == '20261213' ? por1 : '{"events":[]}';
+          });
+      final js = (await jogosEspn(c, DateTime(2026, 12, 13), {'liga-portugal', 'premier-league'})).dados;
+      expect(js.map((j) => j.casa), containsAll(['FC Porto', 'Casa Pia']));
+      expect(js.every((j) => j.competicaoId == 'liga-portugal'), isTrue);
+      expect(pedidos, containsAll(['/apis/site/v2/sports/soccer/por.1/scoreboard 20261213',
+          '/apis/site/v2/sports/soccer/eng.1/scoreboard 20261213']));
+      expect(pedidos.where((p) => p.contains('/soccer/esp.1/')), isEmpty, reason: 'LaLiga não é seguida');
+    });
+
+    test('uma liga que falha não tira as outras', () async {
+      final pasta = Directory.systemTemp.createTempSync('espn');
+      addTearDown(() => pasta.deleteSync(recursive: true));
+      final c = ClienteDesporto(await ArmazemDesporto.abrir(pasta),
+          agora: () => DateTime.utc(2026, 12, 13, 12),
+          obter: (u, _) async {
+            if (u.path.contains('/soccer/eng.1/')) throw const HttpException('400');
+            return u.path.contains('/soccer/por.1/') && u.queryParameters['dates'] == '20261213' ? por1 : '{"events":[]}';
+          });
+      final js = (await jogosEspn(c, DateTime(2026, 12, 13), {'liga-portugal', 'premier-league'})).dados;
+      expect(js, hasLength(4));
+    });
+
+    test('«FC PORTO X ESTRELA» na Sport TV casa com o jogo da ESPN', () {
+      final j = lerFutebolEspn(por1, 'por.1', 'liga-portugal').firstWhere((j) => j.casa == 'FC Porto');
+      final t = casar([j], [
+        Emissao(
+            canal: 'sporttv1',
+            inicio: DateTime.utc(2026, 12, 13, 20, 30),
+            fim: DateTime.utc(2026, 12, 13, 22, 30),
+            titulo: 'FC PORTO X ESTRELA DA AMADORA',
+            origem: 'sporttv',
+            direto: true,
+            modalidade: 'Futebol'),
+      ]);
+      expect(t.single.canal, 'sporttv1');
     });
   });
 

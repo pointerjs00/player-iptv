@@ -1,0 +1,243 @@
+{
+ "eng.1": {
+  "leagues": [
+   {
+    "slug": "eng.1"
+   }
+  ],
+  "events": [
+   {
+    "id": "5795533",
+    "date": "2026-11-27T20:00Z",
+    "name": "Chelsea at Nottingham Forest",
+    "competitions": [
+     {
+      "id": "5795533",
+      "date": "2026-11-27T20:00Z",
+      "status": {
+       "displayClock": "0'",
+       "type": {
+        "name": "STATUS_SCHEDULED",
+        "state": "pre",
+        "shortDetail": "Scheduled"
+       }
+      },
+      "competitors": [
+       {
+        "homeAway": "home",
+        "score": "0",
+        "team": {
+         "displayName": "Nottingham Forest",
+         "shortDisplayName": "Nottm Forest",
+         "abbreviation": "NOT",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/10203.png"
+        }
+       },
+       {
+        "homeAway": "away",
+        "score": "0",
+        "team": {
+         "displayName": "Chelsea",
+         "shortDisplayName": "Chelsea",
+         "abbreviation": "CHE",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/8455.png"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "por.1": {
+  "leagues": [
+   {
+    "slug": "por.1"
+   }
+  ],
+  "events": [
+   {
+    "id": "5887685",
+    "date": "2026-11-27T20:15Z",
+    "name": "Nacional at Marítimo",
+    "competitions": [
+     {
+      "id": "5887685",
+      "date": "2026-11-27T20:15Z",
+      "status": {
+       "displayClock": "67'",
+       "type": {
+        "name": "STATUS_SECOND_HALF",
+        "state": "in",
+        "shortDetail": "67'"
+       }
+      },
+      "competitors": [
+       {
+        "homeAway": "home",
+        "score": "2",
+        "team": {
+         "displayName": "Marítimo",
+         "shortDisplayName": "Marítimo",
+         "abbreviation": "MAR",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/10212.png"
+        }
+       },
+       {
+        "homeAway": "away",
+        "score": "1",
+        "team": {
+         "displayName": "Nacional",
+         "shortDisplayName": "Nacional",
+         "abbreviation": "NAC",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/10214.png"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "5887690",
+    "date": "2026-11-28T15:30Z",
+    "name": "Santa Clara at Moreirense",
+    "competitions": [
+     {
+      "id": "5887690",
+      "date": "2026-11-28T15:30Z",
+      "status": {
+       "displayClock": "0'",
+       "type": {
+        "name": "STATUS_SCHEDULED",
+        "state": "pre",
+        "shortDetail": "Scheduled"
+       }
+      },
+      "competitors": [
+       {
+        "homeAway": "home",
+        "score": "0",
+        "team": {
+         "displayName": "Moreirense",
+         "shortDisplayName": "Moreirense",
+         "abbreviation": "MOR",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/9768.png"
+        }
+       },
+       {
+        "homeAway": "away",
+        "score": "0",
+        "team": {
+         "displayName": "Santa Clara",
+         "shortDisplayName": "Santa Clara",
+         "abbreviation": "SAN",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/8000.png"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "bel.1": {
+  "leagues": [
+   {
+    "slug": "bel.1"
+   }
+  ],
+  "events": [
+   {
+    "id": "5811821",
+    "date": "2026-11-27T19:45Z",
+    "name": "Kortrijk at OH Leuven",
+    "competitions": [
+     {
+      "id": "5811821",
+      "date": "2026-11-27T19:45Z",
+      "status": {
+       "displayClock": "0'",
+       "type": {
+        "name": "STATUS_SCHEDULED",
+        "state": "pre",
+        "shortDetail": "Scheduled"
+       }
+      },
+      "competitors": [
+       {
+        "homeAway": "home",
+        "score": "0",
+        "team": {
+         "displayName": "OH Leuven",
+         "shortDisplayName": "OH Leuven",
+         "abbreviation": "OH ",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/1773.png"
+        }
+       },
+       {
+        "homeAway": "away",
+        "score": "0",
+        "team": {
+         "displayName": "Kortrijk",
+         "shortDisplayName": "Kortrijk",
+         "abbreviation": "KOR",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/8571.png"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "ksa.kings.cup": {
+  "leagues": [
+   {
+    "slug": "ksa.kings.cup"
+   }
+  ],
+  "events": [
+   {
+    "id": "7000001",
+    "date": "2026-11-27T17:00Z",
+    "name": "Al Ahli at Al Hilal",
+    "competitions": [
+     {
+      "id": "7000001",
+      "date": "2026-11-27T17:00Z",
+      "status": {
+       "displayClock": "90'",
+       "type": {
+        "name": "STATUS_FULL_TIME",
+        "state": "post",
+        "shortDetail": "FT"
+       }
+      },
+      "competitors": [
+       {
+        "homeAway": "home",
+        "score": "3",
+        "team": {
+         "displayName": "Al Hilal",
+         "shortDisplayName": "Al Hilal",
+         "abbreviation": "AL ",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/1.png"
+        }
+       },
+       {
+        "homeAway": "away",
+        "score": "0",
+        "team": {
+         "displayName": "Al Ahli",
+         "shortDisplayName": "Al Ahli",
+         "abbreviation": "AL ",
+         "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2.png"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

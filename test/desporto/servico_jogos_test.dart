@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -25,12 +26,13 @@ class _Fontes extends ChangeNotifier implements FontesDosCanais {
   Future<void> atualizar() async => atualizacoes++;
 }
 
-/// O serviço que junta os jogos do FotMob com as grelhas, com um cliente HTTP falso que responde
-/// com as respostas gravadas de 27/11/2026.
+/// O serviço que junta os jogos da ESPN com as grelhas, com um cliente HTTP falso que responde
+/// com as respostas gravadas de 27/11/2026. O futebol desse dia (`espn-futebol-20261127.json`,
+/// liga → resposta) foi passado para o formato da ESPN a partir da resposta gravada do FotMob, para
+/// casar com a grelha da Sport TV do mesmo dia.
 void main() {
   String resposta(String n) => File('test/desporto/respostas/$n').readAsStringSync();
-  final jogos27 = resposta('fotmob-matches-20261127.json');
-  final guia = resposta('fotmob-tvguide-pt.json');
+  final futebol27 = resposta('espn-futebol-20261127.json');
   final sporttv = resposta('sporttv-guia.html');
   final nba = resposta('espn-nba-20261127.json');
   final fpb = resposta('fpb-calendario.html');
@@ -42,19 +44,19 @@ void main() {
   late Set<String> semRede; // anfitriões que falham
   late ServicoJogos servico;
 
-  /// A resposta dos jogos de 27/11 que o FotMob dá agora (os testes do ao vivo mudam-na).
-  late String jogosAgora;
+  /// O futebol de 27/11 que a ESPN dá agora, liga → resposta (os testes do ao vivo mudam-no).
+  late String futebolAgora;
 
   Future<String> obter(Uri u, Map<String, String> _) async {
     pedidos.add(u);
     if (semRede.contains(u.host) || semRede.contains('*')) throw const SocketException('sem rede');
-    if (u.host.contains('fotmob')) {
-      if (u.path.endsWith('/tvguide')) return guia;
-      return u.queryParameters['date'] == '20261127' ? jogosAgora : '{"leagues":[]}';
-    }
     if (u.host.contains('sporttv')) return sporttv;
     if (u.host.contains('espn')) {
-      return u.path.contains('/nba/') && u.queryParameters['dates'] == '20261127' ? nba : '{"events":[]}';
+      if (u.queryParameters['dates'] != '20261127') return '{"events":[]}';
+      if (u.path.contains('/nba/')) return nba;
+      final liga = RegExp(r'/soccer/([^/]+)/').firstMatch(u.path)?.group(1);
+      final r = (jsonDecode(futebolAgora) as Map<String, dynamic>)[liga];
+      return r == null ? '{"events":[]}' : jsonEncode(r);
     }
     if (u.host.contains('fpb')) return fpb;
     throw StateError('pedido inesperado: ${u.host}');
@@ -65,7 +67,7 @@ void main() {
     agora = DateTime.utc(2026, 11, 27, 19);
     pedidos = [];
     semRede = {};
-    jogosAgora = jogos27;
+    futebolAgora = futebol27;
     final armazem = await ArmazemDesporto.abrir(pasta);
     final prefs = await PreferenciasJogos.abrir(pasta);
     servico = ServicoJogos(ClienteDesporto(armazem, obter: obter, agora: () => agora), prefs);
@@ -79,7 +81,7 @@ void main() {
     final antes = jogo(servico.jogos(FiltroJogos(dia27, soComCanal: false)), 'Marítimo');
     expect(antes.jogo.resultado, '2–1');
     expect(antes.canais, isNotEmpty);
-    jogosAgora = jogos27.replaceFirst('"score":2', '"score":3').replaceFirst('67', '80');
+    futebolAgora = futebol27.replaceFirst('"score": "2"', '"score": "3"').replaceAll("67'", "80'");
     agora = agora.add(ServicoJogos.intervaloAoVivo + const Duration(seconds: 1));
     pedidos.clear();
     await servico.atualizarAoVivo(dia27);
@@ -87,12 +89,12 @@ void main() {
     expect(depois.jogo.resultado, '3–1');
     expect(depois.jogo.minuto, contains('80'));
     expect(depois.canais.map((t) => t.canal), antes.canais.map((t) => t.canal));
-    expect(pedidos.map((u) => u.host).toSet(), {'www.fotmob.com'}, reason: 'só a fonte dos jogos a decorrer');
+    expect(pedidos.map((u) => u.host).toSet(), {'site.api.espn.com'}, reason: 'só a fonte dos jogos a decorrer');
   });
 
   test('ao vivo: sem jogos a decorrer não pede nada', () async {
     servico.definir(dia27, [
-      JogoComCanais(Jogo(id: 'fotmob:5887690', desporto: Desporto.futebol, competicaoId: 'liga-portugal',
+      JogoComCanais(Jogo(id: 'espn:por.1:5887690', desporto: Desporto.futebol, competicaoId: 'liga-portugal',
           casa: 'Moreirense', fora: 'Santa Clara', inicio: DateTime.utc(2026, 11, 27, 20)), const []),
     ]);
     await servico.atualizarAoVivo(dia27);
@@ -104,12 +106,12 @@ void main() {
     pedidos.clear();
     await servico.carregarDias([dia27, dia28]);
     expect(servico.temDia(dia28), isTrue);
-    expect(pedidos.where((u) => u.host.contains('fotmob') && u.path.endsWith('/matches')).map((u) => u.queryParameters['date']),
-        ['20261128'], reason: 'o dia 27 já estava');
+    expect(pedidos.where((u) => u.path.contains('/soccer/')).map((u) => u.queryParameters['dates']).toSet(),
+        {'20261128'}, reason: 'o dia 27 já estava');
     final js = servico.jogosDaCompeticao('liga-portugal', [dia27, dia28], soComCanal: false);
     expect(js.map((j) => j.jogo.casa), ['Marítimo', 'Moreirense']);
-    expect(servico.jogosDaCompeticao('liga-portugal', [dia28], soComCanal: false), isEmpty,
-        reason: 'só os dias pedidos');
+    expect(servico.jogosDaCompeticao('liga-portugal', [dia27], soComCanal: false).map((j) => j.jogo.casa), ['Marítimo'],
+        reason: 'só os dias pedidos (o Moreirense é às 15:30 de 28/11 em Lisboa)');
   });
 
   test('fase 2: a NBA (ESPN) e a Liga Betclic (FPB) entram nos jogos do dia', () async {
@@ -125,23 +127,27 @@ void main() {
 
   test('com a ESPN em baixo, o resto aparece e o estado diz que a ESPN falhou', () async {
     semRede = {'site.api.espn.com'};
-    await servico.carregar(dia27);
+    final dia5 = DateTime(2026, 12, 5);
+    await servico.carregar(dia5);
     expect(servico.estado.falhas, {FonteJogos.espn});
     expect(nomeFonte(FonteJogos.espn), 'ESPN');
-    expect(servico.jogos(FiltroJogos(dia27, soComCanal: false)), isNotEmpty);
+    expect(servico.jogos(FiltroJogos(dia5, soComCanal: false)).map((j) => j.jogo.casa), contains('SC Braga'));
   });
 
-  test('com a Sport TV a dar erro, os jogos e os canais do FotMob aparecem e o estado diz que a Sport TV falhou', () async {
+  test('com a Sport TV a dar erro, os jogos aparecem e o estado diz que a Sport TV falhou', () async {
     semRede = {'www.sporttv.pt'};
     await servico.carregar(dia27);
     expect(servico.estado.carga, Carga.pronto);
     expect(servico.estado.falhas, {FonteJogos.sportTv});
     expect(nomeFonte(FonteJogos.sportTv), 'Sport TV');
     final js = servico.jogos(FiltroJogos(dia27, soComCanal: false));
-    expect(js, isNotEmpty);
-    final m = jogo(js, 'Marítimo');
+    expect(js.map((j) => j.jogo.casa), contains('Marítimo'));
+  });
+
+  test('o futebol da ESPN casa com a grelha da Sport TV', () async {
+    await servico.carregar(dia27);
+    final m = jogo(servico.jogos(FiltroJogos(dia27, soComCanal: false)), 'Marítimo');
     expect(m.canais.map((t) => t.canal), contains('sporttv1'));
-    expect(m.canais.first.confianca, Confianca.confirmado);
   });
 
   test('sem rede e com a cache de há 2 h: os jogos ficam, marcados como velhos com a data', () async {
@@ -240,16 +246,14 @@ void main() {
     expect(servico.jogos(FiltroJogos(dia27, soComCanal: false)), isNotEmpty);
   });
 
-  test('em dados móveis, sem forçar, só o guia do FotMob vai à rede', () async {
+  test('em dados móveis, sem forçar, nada vai à rede', () async {
     final armazem = await ArmazemDesporto.abrir(pasta);
     final prefs = await PreferenciasJogos.abrir(pasta);
     final movel = ServicoJogos(ClienteDesporto(armazem, obter: obter, agora: () => agora), prefs,
         emDadosMoveis: () async => true);
     await movel.carregar(dia27);
-    expect(pedidos.map((u) => u.host).toSet(), {'www.fotmob.com'});
-    expect(pedidos.single.path, endsWith('/tvguide'));
-    pedidos.clear();
+    expect(pedidos, isEmpty);
     await movel.carregar(dia27, forcar: true);
-    expect(pedidos.map((u) => u.host).toSet(), containsAll(['www.fotmob.com', 'www.sporttv.pt']));
+    expect(pedidos.map((u) => u.host).toSet(), containsAll(['site.api.espn.com', 'www.sporttv.pt']));
   });
 }

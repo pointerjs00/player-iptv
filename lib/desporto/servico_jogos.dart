@@ -1,6 +1,7 @@
-/// O serviço dos «Jogos»: pede os jogos (FotMob; ESPN e FPB para o ténis e o basquetebol) e as grelhas (guia de TV do FotMob, Sport TV e o
+/// O serviço dos «Jogos»: pede os jogos (ESPN para o futebol, o ténis e a NBA; FPB para a Liga Betclic) e as grelhas (Sport TV e o
 /// guia das próprias listas), casa-os e diz o estado de cada fonte. Uma fonte que falha não impede as outras.
-/// Em dados móveis, sem `forcar`, só se usa a cache e o guia do FotMob.
+/// Em dados móveis, sem `forcar`, só se usa a cache.
+/// O FotMob (o futebol e o guia de TV dele) deixou de ser usado: desde dezembro de 2026 recusa os pedidos (HTTP 401).
 library;
 
 import 'dart:async';
@@ -13,7 +14,6 @@ import 'casador.dart';
 import 'catalogo.dart';
 import 'cliente_desporto.dart';
 import 'fontes/espn.dart';
-import 'fontes/fotmob.dart';
 import 'fontes/fpb.dart';
 import 'fontes/epg_listas.dart';
 import 'fontes/sporttv.dart';
@@ -22,7 +22,7 @@ import 'onde_ver.dart';
 import 'preferencias_jogos.dart';
 
 /// As fontes do serviço (para o estado dizer qual falhou).
-enum FonteJogos { fotmob, guiaFotmob, listas, sportTv, espn, fpb }
+enum FonteJogos { listas, sportTv, espn, fpb }
 
 /// Um jogo com os canais onde dá (a confiança mais alta primeiro).
 class JogoComCanais {
@@ -93,8 +93,6 @@ class EstadoJogos {
 
 /// O nome de cada fonte para o estado («Sport TV indisponível»).
 String nomeFonte(FonteJogos f) => switch (f) {
-      FonteJogos.fotmob => 'FotMob',
-      FonteJogos.guiaFotmob => 'FotMob',
       FonteJogos.listas => tr('Guia das listas'),
       FonteJogos.sportTv => 'Sport TV',
       FonteJogos.espn => 'ESPN',
@@ -148,12 +146,9 @@ class ServicoJogos extends ChangeNotifier {
       }
     }
 
-    final jogosF = tentar(FonteJogos.fotmob, () => jogosFotmob(cliente, dia, preferencias.competicoes, soCache: soCache));
-    // fase 2: o ténis e a NBA (ESPN) e a Liga Betclic (FPB)
+    // o futebol, o ténis e a NBA (ESPN) e a Liga Betclic (FPB)
     final espnF = tentar(FonteJogos.espn, () => jogosEspn(cliente, dia, preferencias.competicoes, soCache: soCache));
     final fpbF = tentar(FonteJogos.fpb, () => jogosFpb(cliente, dia, preferencias.competicoes, soCache: soCache));
-    // o guia do FotMob é um pedido pequeno para 7 dias: pede-se mesmo em dados móveis
-    final guiaF = tentar(FonteJogos.guiaFotmob, () => guiaTvFotmob(cliente));
     final sportTvF = tentar(FonteJogos.sportTv, () => guiaSportTv(cliente, soCache: soCache));
     final fs = fontes;
     final listasF = fs == null
@@ -162,15 +157,14 @@ class ServicoJogos extends ChangeNotifier {
             await fs.atualizar(); // o índice dos canais primeiro (só relê as listas que mudaram)
             return grelhaDasListas(cliente, fs, dia, obter: obterEpg, soCache: soCache);
           });
-    final jogos = [...?await jogosF, ...?await espnF, ...?await fpbF];
-    final guia = await guiaF ?? const <(String, Emissao)>[];
+    final jogos = [...?await espnF, ...?await fpbF];
     final emissoes = <Emissao>[
       ...?await sportTvF,
       ...?await listasF,
     ];
     if (pedido != _pedido) return; // outro dia pedido entretanto
 
-    final casadas = casar(jogos, emissoes, ligadasPorId: guia);
+    final casadas = casar(jogos, emissoes);
     final ja = {for (final t in casadas) (t.jogoId, t.canal)};
     final transmissoes = [
       ...casadas,
@@ -193,7 +187,7 @@ class ServicoJogos extends ChangeNotifier {
   static const intervaloAoVivo = Duration(seconds: 60);
 
   /// Os resultados dos jogos de `dia` que estão a decorrer: pede de novo só as fontes desses
-  /// jogos (FotMob para o futebol, ESPN para o resto) e troca o resultado, o minuto e o estado;
+  /// jogos (a ESPN) e troca o resultado, o minuto e o estado;
   /// os canais ficam. Sem jogos a decorrer, ou em dados móveis, não pede nada.
   Future<void> atualizarAoVivo(DateTime dia) async {
     final atuais = _porDia[_chaveDia(dia)];
@@ -215,8 +209,6 @@ class ServicoJogos extends ChangeNotifier {
     }
 
     await Future.wait([
-      if (vivos.any((id) => id.startsWith('fotmob:')))
-        pedir(() => jogosFotmob(cliente, dia, seguidas, validade: validade)),
       if (vivos.any((id) => id.startsWith('espn:'))) pedir(() => jogosEspn(cliente, dia, seguidas, validade: validade)),
     ]);
     final agora = _porDia[_chaveDia(dia)];
@@ -234,8 +226,8 @@ class ServicoJogos extends ChangeNotifier {
     }
   }
 
-  /// Os jogos da competição `id` em todos os `dias` já carregados, pela hora (sem repetidos: o
-  /// FotMob pode pôr o mesmo jogo em dois dias).
+  /// Os jogos da competição `id` em todos os `dias` já carregados, pela hora (sem repetidos: uma
+  /// fonte pode pôr o mesmo jogo em dois dias).
   List<JogoComCanais> jogosDaCompeticao(String id, Iterable<DateTime> dias, {bool soComCanal = true}) {
     final vistos = <String>{};
     return [

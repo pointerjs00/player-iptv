@@ -1,6 +1,8 @@
-/// ESPN (API pública do site, sem chave): o ténis (ATP e WTA) e a NBA (spec §3, fase 2).
-///   ténis: https://site.api.espn.com/apis/site/v2/sports/tennis/{atp|wta}/scoreboard?dates=AAAAMMDD
-///   NBA:   https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=AAAAMMDD
+/// ESPN (API pública do site, sem chave): o futebol, o ténis (ATP e WTA) e a NBA (spec §3, fase 2).
+///   futebol: https://site.api.espn.com/apis/site/v2/sports/soccer/{liga}/scoreboard?dates=AAAAMMDD
+///   ténis:   https://site.api.espn.com/apis/site/v2/sports/tennis/{atp|wta}/scoreboard?dates=AAAAMMDD
+///   NBA:     https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=AAAAMMDD
+/// O futebol vinha do FotMob, que em dezembro de 2026 passou a recusar os pedidos (HTTP 401).
 /// As datas são dias dos EUA (hora de Nova Iorque): um jogo às 19:30 de lá é às 00:30 do dia
 /// seguinte em Lisboa. Por isso pede-se o dia escolhido e o anterior, e fica o que cai no dia de
 /// Lisboa. A ESPN não diz o nível do torneio: entram os torneios todos de singulares (ver o
@@ -9,6 +11,7 @@ library;
 
 import 'dart:convert';
 
+import '../catalogo.dart';
 import '../cliente_desporto.dart';
 import '../hora_lisboa.dart';
 import '../modelo.dart';
@@ -130,6 +133,59 @@ List<Jogo> lerNbaEspn(String texto, Set<String> seguidas) {
   }
 }
 
+/// Os jogos de futebol da liga `liga` da ESPN (ex. 'por.1') em `texto` (a resposta do
+/// scoreboard), como jogos da competição `competicao` do catálogo.
+List<Jogo> lerFutebolEspn(String texto, String liga, String competicao) {
+  try {
+    final r = <Jogo>[];
+    for (final ev in _lista(_mapa(jsonDecode(texto))['events'])) {
+      final c = _lista(ev['competitions']).firstOrNull;
+      if (c == null) continue;
+      final cs = _lista(c['competitors']);
+      final casa = cs.where((x) => x['homeAway'] == 'home').firstOrNull;
+      final fora = cs.where((x) => x['homeAway'] == 'away').firstOrNull;
+      final tc = _mapa(casa?['team']), tf = _mapa(fora?['team']);
+      final inicio = _utc(ev['date']);
+      if (ev['id'] == null || inicio == null || tc['displayName'] == null || tf['displayName'] == null) continue;
+      final tipo = _tipoEstado(c);
+      final estado = _estado(tipo);
+      final comecou = estado == EstadoJogo.aoVivo || estado == EstadoJogo.intervalo || estado == EstadoJogo.terminado;
+      final relogio = _mapa(c['status'])['displayClock'] as String?;
+      r.add(Jogo(
+        id: 'espn:$liga:${ev['id']}',
+        desporto: Desporto.futebol,
+        competicaoId: competicao,
+        casa: '${tc['displayName']}',
+        fora: '${tf['displayName']}',
+        casaCurto: (tc['shortDisplayName'] as String?)?.trim(),
+        foraCurto: (tf['shortDisplayName'] as String?)?.trim(),
+        emblemaCasa: tc['logo'] as String?,
+        emblemaFora: tf['logo'] as String?,
+        inicio: inicio,
+        estado: estado,
+        resultado: comecou ? '${casa?['score'] ?? 0}–${fora?['score'] ?? 0}' : null,
+        minuto: estado == EstadoJogo.aoVivo ? (relogio ?? tipo['shortDetail'] as String?) : null,
+      ));
+    }
+    return r;
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// As ligas de futebol da ESPN das competições `seguidas` (liga → competição). Uma liga de duas
+/// competições (a Liga das Nações) fica com a primeira seguida.
+Map<String, String> _ligasFutebol(Set<String> seguidas) {
+  final r = <String, String>{};
+  for (final comp in catalogoCompeticoes) {
+    if (comp.desporto != Desporto.futebol || !seguidas.contains(comp.id)) continue;
+    for (final liga in [?comp.espn, ...comp.espnOutros]) {
+      r.putIfAbsent(liga, () => comp.id);
+    }
+  }
+  return r;
+}
+
 bool _noDia(DateTime utc, DateTime dia) {
   final l = utcParaLisboa(utc);
   return l.year == dia.year && l.month == dia.month && l.day == dia.day;
@@ -144,20 +200,30 @@ Future<Lido<List<Jogo>>> jogosEspn(ClienteDesporto c, DateTime dia, Set<String> 
     if (seguidas.contains('atp') || davis) ('tennis/atp', 'atp', (t) => lerTenisEspn(t, 'atp', seguidas)),
     if (seguidas.contains('wta') || davis) ('tennis/wta', 'wta', (t) => lerTenisEspn(t, 'wta', seguidas)),
     if (seguidas.contains('nba')) ('basketball/nba', 'nba', (t) => lerNbaEspn(t, seguidas)),
+    for (final MapEntry(key: liga, value: comp) in _ligasFutebol(seguidas).entries)
+      ('soccer/$liga', liga, (t) => lerFutebolEspn(t, liga, comp)),
   ];
   if (pedidos.isEmpty) return const Lido(<Jogo>[]);
   final hoje = utcParaLisboa(c.agora());
   final eHoje = hoje.year == dia.year && hoje.month == dia.month && hoje.day == dia.day;
   final dias = [DateTime(dia.year, dia.month, dia.day - 1), dia];
-  final lidos = await Future.wait([
+  // um pedido que falha não tira os outros; só se falharem todos é que a ESPN falhou
+  Object? erro;
+  final tentativas = await Future.wait([
     for (final (caminho, nome, ler) in pedidos)
       for (final d in dias)
         c
             .texto('espn-$nome-${diaTexto(d)}', Uri.parse('$_base/$caminho/scoreboard?dates=${diaTexto(d)}'),
                 validade ?? (eHoje ? Validade.espnHoje : Validade.jogosOutrosDias),
                 soCache: soCache)
-            .then((r) => Lido.de(r, ler, const <Jogo>[])),
+            .then<Lido<List<Jogo>>?>((r) => Lido.de(r, ler, const <Jogo>[]))
+            .catchError((Object e) {
+          erro ??= e;
+          return null;
+        }),
   ]);
+  final lidos = tentativas.nonNulls.toList();
+  if (lidos.isEmpty && erro != null) throw erro!;
   final vistos = <String>{};
   final jogos = [
     for (final l in lidos)

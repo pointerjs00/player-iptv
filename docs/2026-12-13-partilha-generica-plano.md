@@ -107,5 +107,26 @@ GitHub ao utilizador; o endereço vai codificado.
 - Publicadas (19:37) as releases `v1.0.37` (Latest, seis pacotes) e `partilha-v1.0.37` (três
   `-partilha-`), no commit c79a8d5. Os pacotes publicados têm o mesmo tamanho e SHA-256 que os locais.
   Com o JSON real da API, o código da app encontra a 1.0.37 em cada edição e escolhe o pacote certo.
-- Por fazer: o `main` continua na 1.0.36 (todo o trabalho está no `feature/redesenho`). Quem tem
-  pacotes de partilha antigos instala a 1.0.37 à mão, uma vez.
+- O `main` foi avançado (fast-forward) para o `feature/redesenho`. Quem tem pacotes de partilha
+  antigos instala a 1.0.37 à mão, uma vez.
+
+## Jogos: o futebol passa para a ESPN (13/12, à noite)
+
+- Sintoma: o ecrã dos Jogos não mostrava jogos de futebol. Causa: a API do FotMob
+  (`www.fotmob.com/api/data/matches` e o guia de TV) responde HTTP 401 a todos os pedidos. Não se
+  tenta contornar a autenticação do FotMob.
+- Correção: o futebol vem da API pública da ESPN (`soccer/<liga>/scoreboard?dates=AAAAMMDD`). Faz-se
+  um pedido por liga seguida, para o dia e para o dia anterior, filtrado pelo dia de Lisboa, como no
+  ténis e na NBA. `lerFutebolEspn` está em `fontes/espn.dart`, e as ligas estão no catálogo
+  (`espn`, mais `espnOutros` na qualificação do Mundial). Um pedido que falha já não tira os outros:
+  a ESPN só conta como falhada se falharem todos.
+- `servico_jogos.dart` deixou de chamar `jogosFotmob` e `guiaTvFotmob`. `FonteJogos` ficou sem
+  `fotmob` nem `guiaFotmob`. O código do FotMob, o `fotmob_test` e os logótipos das competições
+  (`images.fotmob.com`, que ainda respondem 200) ficam.
+- Sem liga na ESPN (HTTP 400): Liga Portugal 2, Taça da Liga, Taça da Turquia e Taça da Bélgica.
+  Ficam no catálogo, mas sem jogos.
+- A Liga das Nações A e a B/C/D partilham `uefa.nations`. Os jogos vão para a primeira das duas que
+  estiver seguida.
+- Verificado com a ESPN real (teste temporário, já apagado): todas as ligas respondem 200. Em 13/12
+  vieram 39 jogos, com os ao vivo, e em 16/12 vieram 19 (taças). 1921 testes passam.
+- Próximo passo: gerar a 1.0.38 se o utilizador quiser.

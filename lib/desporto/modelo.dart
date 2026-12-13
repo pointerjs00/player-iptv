@@ -19,6 +19,7 @@ class Competicao {
     this.fotmobNome,
     this.fotmobPais,
     this.espn,
+    this.espnOutros = const [],
     this.fpb,
     this.seguidaPorOmissao = true,
   });
@@ -40,8 +41,11 @@ class Competicao {
   final String? fotmobNome;
   final String? fotmobPais;
 
-  /// ESPN: o circuito ('atp', 'wta') ou a liga ('nba').
+  /// ESPN: o circuito ('atp', 'wta') ou a liga ('nba', e no futebol ex. 'por.1', 'uefa.champions').
   final String? espn;
+
+  /// Outras ligas da ESPN da mesma competição (a qualificação do Mundial da UEFA e da CONMEBOL).
+  final List<String> espnOutros;
 
   /// FPB: a competição no calendário (ex. 'Liga Betclic Masculina').
   final String? fpb;
