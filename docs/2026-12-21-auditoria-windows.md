@@ -63,4 +63,20 @@ Enviar/exportar listas, importar de sites e Telegram, verificar listas, apagar, 
 
 ## Estado
 
-Só a auditoria está feita. Próximo passo: o utilizador escolhe o que avança; recomendado começar pela secção 1.
+Pedido do João (21/12): avançar com a falha grave e as sete correções da secção 1; os separadores
+(«##### Portugal #####») não são canais nem abrem o player; testar também em Android TV; testar o fluxo do Gestor.
+O resto (design, UX, novas funções) fica para depois. Sem publicar nem fazer push.
+
+Feito (branch `feature/redesenho`, um commit por ponto, suite completa a passar):
+
+- **Falha grave**: era a camada do balão do valor dos `Slider` (material_ui deixa-a sempre aberta). Com o Slider escondido
+  (Definições no IndexedStack) ou em `ExcludeSemantics` (volume do player), o nó seguia sem pai para a árvore de
+  acessibilidade e o motor do Windows acabava por fechar a app. Corrigido com `CamadaPropria`. Todo o `Slider` novo tem de ir
+  dentro de uma. Teste: `test/ui/acessibilidade_arvore_test.dart`; confirmado na app real com um cliente UIA.
+- Esc = Voltar (`EscVolta`); Jogos em dia; realce preso (`RealceFoco`); «Continuar a ver» só com imagem; botões do player
+  fixos; título da janela; avisos do player no canto de cima.
+- Separadores: `Canal.separador`/`tituloSeparador`. Nas 23 listas em cache apanha 3418 em 179 mil, sem canais a mais.
+  `★ X ★` (uma só estrela) fica como canal de propósito.
+
+Falta: confirmar na app do Windows, Android TV (AVD `Android_TV_1080p`), fluxo do Gestor, apagar `lib/main_diag.dart` (temporário,
+sem commit).
