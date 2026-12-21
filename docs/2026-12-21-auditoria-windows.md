@@ -78,5 +78,20 @@ Feito (branch `feature/redesenho`, um commit por ponto, suite completa a passar)
 - Separadores: `Canal.separador`/`tituloSeparador`. Nas 23 listas em cache apanha 3418 em 179 mil, sem canais a mais.
   `★ X ★` (uma só estrela) fica como canal de propósito.
 
-Falta: confirmar na app do Windows, Android TV (AVD `Android_TV_1080p`), fluxo do Gestor, apagar `lib/main_diag.dart` (temporário,
-sem commit).
+- Confirmado na app real, no Windows (dados isolados) e na Android TV (emulador 1080p, só com o comando), com um servidor
+  de teste local: separadores, zapping, números, erro 404, Esc, Jogos e o Gestor de ponta a ponta. Listas verdadeiras não
+  foram usadas.
+- Encontrado e corrigido nesses testes: Enter/✓ confirma nos campos de Importar; o ✓ do teclado da TV tirava o foco
+  (`CampoTv`); BAIXO na última linha saltava para «Definições» (`TelaPrincipal._teclaConteudo`); fundo do foco preso na linha
+  anterior (`_focarLinha` dá um nó novo a cada linha); na TV, canal que falha mudava os botões de sítio e mostrava a imagem
+  do anterior por trás do erro; motivos de ligação em inglês do Windows; total de canais com os títulos incluídos.
+
+Por fazer (menores, à espera do João): «Verificar as N novas» continua depois de verificadas; o resumo do Gestor não mostra as
+inconclusivas; as marcadas em Verificar não passam para Exportar; «1 funcionam» na mensagem do fim; etiquetas de estado mais
+altas do que a linha da tabela na TV; numa TV sem gestor de ficheiros, «Escolher ficheiros» só mostra o aviso do Android em
+inglês; o aviso de tarefa tapa botões do canto e oferece «Ir para Ver TV» já em Ver TV; «verificada há N min» não avança com
+o ecrã parado.
+
+Nota: no emulador o H.264 pára no 12.º fotograma (descodificador `c2.goldfish` do emulador, não da app); com MPEG-4 corre a 25 fps.
+
+Próximo passo: o João decide a versão nova (hoje 1.0.38+39; `novidades.dart` tem de bater com o pubspec), o push e os menores.
