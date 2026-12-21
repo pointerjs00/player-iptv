@@ -110,4 +110,6 @@ Decisão do João: todas as opções têm de estar à vista e ser intuitivas (na
 ter, no mesmo ecrã, «Atualizar tudo», as cinco formas de juntar, os filtros e a lista, e uma barra de ações fixa.
 O João pediu o documento (21/12: «escreve o desenho»). Está em `docs/2026-12-21-gestor-simples-design.md`, com o telemóvel, as
 fases e, na secção 11, as decisões minhas por confirmar. Sem código e sem push.
-Próximo passo: o João aprovar ou corrigir o documento; depois `superpowers:writing-plans` para a fase 1 em diante.
+O João aprovou o desenho (21/12). O plano da fase 1 está em `docs/2026-12-21-gestor-simples-fase1-plano.md`, e o ledger passa a
+ser o «Estado» desse ficheiro.
+Próximo passo: o João confirmar o plano e escolher como executar.

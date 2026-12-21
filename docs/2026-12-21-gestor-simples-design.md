@@ -1,6 +1,6 @@
 # Gestor mais simples: um só ecrã — desenho
 
-Estado: **por aprovar**. Sem código.
+Estado: **aprovado pelo João a 21/12**, com as decisões da secção 11. Plano da fase 1: `docs/2026-12-21-gestor-simples-fase1-plano.md`.
 Maquete (privada): https://claude.ai/artifact/A7B2nVJpoSeyFGJoZL2XX4
 
 ## 1. Porquê
