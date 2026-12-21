@@ -108,5 +108,6 @@ Proposta minha, por aprovar: um só ecrã com «Atualizar tudo» (fontes guardad
 verificação em pausa durante o player. Maquete: https://claude.ai/artifact/A7B2nVJpoSeyFGJoZL2XX4 (privada).
 Decisão do João: todas as opções têm de estar à vista e ser intuitivas (nada escondido em «Mais opções»). A maquete passou a
 ter, no mesmo ecrã, «Atualizar tudo», as cinco formas de juntar, os filtros e a lista, e uma barra de ações fixa.
-Próximo passo: a reação do João à maquete e o que fazer às listas de Ver TV que deixam de funcionar; depois o documento de
-desenho em `docs/`, a aprovação dele e só então o plano.
+O João pediu o documento (21/12: «escreve o desenho»). Está em `docs/2026-12-21-gestor-simples-design.md`, com o telemóvel, as
+fases e, na secção 11, as decisões minhas por confirmar. Sem código e sem push.
+Próximo passo: o João aprovar ou corrigir o documento; depois `superpowers:writing-plans` para a fase 1 em diante.
