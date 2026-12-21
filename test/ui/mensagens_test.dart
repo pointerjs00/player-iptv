@@ -107,4 +107,29 @@ void main() {
     expect(find.text('OK'), findsOneWidget);
     expect(find.text('ver'), findsOneWidget);
   });
+
+  testWidgets('uma mensagem sem ação não tapa os cliques no que está por baixo', (t) async {
+    var cliques = 0;
+    await t.pumpWidget(MaterialApp(
+        home: AnfitriaoMensagens(
+            child: Scaffold(
+                body: GestureDetector(
+                    behavior: HitTestBehavior.opaque, onTap: () => cliques++, child: const SizedBox.expand())))));
+    mostrarMensagem(t.element(find.byType(Scaffold)), 'Guardado');
+    await t.pump();
+    await t.tapAt(t.getCenter(find.text('Guardado')));
+    expect(cliques, 1);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('uma mensagem com ação fecha-se no × sem a executar', (t) async {
+    var feito = 0;
+    await t.pumpWidget(MaterialApp(home: AnfitriaoMensagens(child: Scaffold(body: Container()))));
+    mostrarMensagem(t.element(find.byType(Scaffold)), 'Apagado', acao: 'Desfazer', aoAcao: () => feito++);
+    await t.pump();
+    await t.tap(find.byKey(const Key('fechar-mensagem')));
+    await t.pump();
+    expect(find.text('Apagado'), findsNothing);
+    expect(feito, 0);
+  });
 }

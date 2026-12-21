@@ -206,4 +206,54 @@ void main() {
     final foco = FocusManager.instance.primaryFocus!;
     expect(foco.debugLabel, 'Indicador de atividade');
   });
+
+  Future<void> acabarVerificacao(WidgetTester t, int n) async {
+    tamanho(t);
+    await adicionar(t, [for (var i = 0; i < n; i++) 'http://h$i.com/c/ 00:1A:79:00:00:0$i']);
+    final s = ServicoVerificacao(bib, colecao: area, verificador: _Rapido());
+    await t.pumpWidget(casca(s));
+    await t.pump();
+    unawaited(s.verificarVarias(area.listas));
+    for (var i = 0; i < 100 && find.textContaining('Verificação terminada').evaluate().isEmpty; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump();
+    }
+  }
+
+  testWidgets('com uma só lista, o fim da verificação diz «1 funciona»', (t) async {
+    await acabarVerificacao(t, 1);
+    expect(find.text('Verificação terminada: 1 funciona, 0 não'), findsOneWidget);
+    await t.pump(const Duration(seconds: 9));
+  });
+
+  testWidgets('já em Ver TV, o aviso do envio não oferece «Ir para Ver TV»', (t) async {
+    tamanho(t);
+    await adicionar(t, ['http://a.com/c/ 00:1A:79:00:00:01']);
+    final s = ServicoVerificacao(bib, colecao: area, verificador: _Preso());
+    await t.pumpWidget(casca(s));
+    var util = false, acao = 0;
+    void enviar() => tarefas.iniciar('Enviar', (p) async => '1 lista enviada',
+        rotuloAcao: 'Ir para Ver TV', aoAcao: () => acao++, acaoUtil: () => util);
+    enviar();
+    await t.pump();
+    await t.pump();
+    expect(find.text('1 lista enviada'), findsOneWidget);
+    expect(find.text('Menu: Ir para Ver TV'), findsNothing);
+    await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    expect(acao, 0, reason: 'a tecla Menu fica para o ecrã');
+    await t.pump(const Duration(seconds: 5));
+
+    // oferecida noutra secção, sai do aviso ao chegar a Ver TV pelo menu
+    util = true;
+    enviar();
+    await t.pump();
+    await t.pump();
+    expect(find.text('Menu: Ir para Ver TV'), findsOneWidget);
+    util = false;
+    TelaPrincipal.irPara(t.element(find.text('ecra ver tv')), Seccao.definicoes);
+    await t.pumpAndSettle();
+    expect(find.text('Menu: Ir para Ver TV'), findsNothing);
+    expect(find.text('1 lista enviada'), findsOneWidget);
+    await t.pump(const Duration(seconds: 9));
+  });
 }

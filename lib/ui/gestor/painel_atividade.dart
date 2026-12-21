@@ -13,7 +13,13 @@ String? resumoVerificacao(ServicoVerificacao v) {
   if (estados.isEmpty) return null;
   int n(EstadoLista e) => estados.where((x) => x == e).length;
   final inconclusivas = n(EstadoLista.inconclusiva);
-  return tr('{0} funcionam, {1} não{2}', [n(EstadoLista.funciona), n(EstadoLista.naoFunciona), inconclusivas > 0 ? ' · $inconclusivas inconclusivas' : '']);
+  final boas = n(EstadoLista.funciona), mas = n(EstadoLista.naoFunciona);
+  final base = boas == 1 ? tr('1 funciona, {0} não', [mas]) : tr('{0} funcionam, {1} não', [boas, mas]);
+  return switch (inconclusivas) {
+    0 => base,
+    1 => '$base · ${tr('1 inconclusiva')}',
+    _ => '$base · ${tr('{0} inconclusivas', [inconclusivas])}',
+  };
 }
 
 /// Abre o painel de atividade (ecrã 10b) por cima do ecrã, encostado à direita. Voltar fecha-o e o

@@ -101,6 +101,22 @@ void main() {
       return abertos;
     }
 
+    testWidgets('«verificada há…» avança com o ecrã parado', (t) async {
+      tamanho(t);
+      await preparar(t);
+      var agora = DateTime.now();
+      await t.pumpWidget(_app(TelaInicio(biblioteca: bib, agora: () => agora)));
+      for (var i = 0; i < 15; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump();
+      }
+      expect(find.textContaining('verificada há 2 h'), findsOneWidget);
+      agora = agora.add(const Duration(hours: 1));
+      await t.pump(const Duration(minutes: 1));
+      await t.pump();
+      expect(find.textContaining('verificada há 3 h'), findsOneWidget);
+    });
+
     testWidgets('"Continuar a ver" mostra o canal, a lista e o número do canal', (t) async {
       tamanho(t);
       await preparar(t);

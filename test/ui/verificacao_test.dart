@@ -213,7 +213,7 @@ void main() {
     roteiro.soltar();
     await esperar(t, () => !s.ocupado);
     expect(find.textContaining('Parada às'), findsOneWidget);
-    expect(find.text('1 funcionam, 0 não'), findsOneWidget);
+    expect(find.text('1 funciona, 0 não'), findsOneWidget);
     expect(find.text('0 a decorrer · 1 terminadas'), findsOneWidget);
     await t.tap(find.text('Ver detalhe'));
     expect(verRelatorio, 1);

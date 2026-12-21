@@ -26,6 +26,7 @@ import 'cartao_continuar.dart';
 import 'cartao_lista.dart';
 import 'cartao_semana.dart';
 import 'tela_estatisticas.dart';
+import '../avanca_com_o_tempo.dart';
 import 'favoritos_inicio.dart';
 import '../design/mensagens.dart';
 import '../../idioma/idioma.dart';
@@ -72,7 +73,7 @@ class TelaInicio extends StatefulWidget {
   State<TelaInicio> createState() => _TelaInicioState();
 }
 
-class _TelaInicioState extends State<TelaInicio> {
+class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   String _q = '';
 
   /// O texto da pesquisa (fica ao mudar de disposição, estreita ↔ larga).
@@ -540,6 +541,7 @@ class _TelaInicioState extends State<TelaInicio> {
           // só os primeiros entram em cascata (entradaEmCascata ignora índices > 30)
           Widget cartao(int i, {bool emGrelha = true}) => entradaEmCascata(i, CartaoLista(
                 lista: vis[i],
+                agora: _agora(),
                 resumo: _resumos[vis[i].id],
                 emGrelha: emGrelha,
                 // com "Continuar a ver" o foco começa nele

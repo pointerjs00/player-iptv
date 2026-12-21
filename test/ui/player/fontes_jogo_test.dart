@@ -24,6 +24,7 @@ class _Mensagens extends ControladorMensagens {
       {MensagemTipo tipo = MensagemTipo.info,
       String? acao,
       VoidCallback? aoAcao,
+      bool Function()? acaoUtil,
       Duration duracao = const Duration(seconds: 4)}) {
     textos.add(texto);
   }

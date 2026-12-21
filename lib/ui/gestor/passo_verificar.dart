@@ -192,6 +192,9 @@ class PassoVerificarState extends State<PassoVerificar> {
     ];
   }
 
+  /// Os ids das listas selecionadas que ainda estão no Gestor.
+  Set<String> get idsSelecionados => {for (final l in _selecionadas) l.id};
+
   List<Lista> get _selecionadas => [for (final l in _g.listas) if (_selecao.contains(l.id)) l];
 
   /// A ☐ do cabeçalho: true com todas as visíveis selecionadas, false com nenhuma, null (o traço)
@@ -603,7 +606,8 @@ class PassoVerificarState extends State<PassoVerificar> {
     final passo = _s.passos[l.id];
     final u = l.ultima;
     final motivo = u?.motivo ?? '';
-    final pilula = PilulaEstado(estadoDe(l));
+    // compacta na tabela: não passa a altura da linha (na TV a normal ficava cortada)
+    final pilula = PilulaEstado(estadoDe(l), compacta: !telemovel);
     final Widget estado = passo == null
         ? (telemovel ? pilula : Align(alignment: Alignment.centerLeft, child: pilula))
         : Text(passo == 'na fila' ? tr('Na fila') : tr('A verificar · {0}', [tr(passo)]),

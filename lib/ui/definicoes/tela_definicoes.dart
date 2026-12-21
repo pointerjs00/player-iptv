@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,6 +29,7 @@ import 'linha_opcao.dart';
 import 'secao_jogos.dart';
 import '../verificar/dialogos_gestor.dart' show confirmar;
 import 'seletor_numero.dart';
+import '../escolher_ficheiros.dart';
 import '../realce_foco.dart';
 import '../../idioma/idioma.dart';
 
@@ -40,7 +40,7 @@ typedef EscolherCopia = Future<String?> Function();
 const _maxCopia = 64 * 1024 * 1024;
 
 Future<String?> _escolherCopiaNativo() async {
-  final ficheiros = await FilePicker.pickFiles(dialogTitle: tr('Escolher a cópia de segurança'));
+  final ficheiros = await escolherFicheiros(tr('Escolher a cópia de segurança'));
   if (ficheiros.isEmpty) return null;
   final f = ficheiros.first;
   final bytes = await f.readAsBytes();
@@ -228,6 +228,8 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
       _ua.text = _p.userAgent;
     } on ErroCopia catch (e) {
       _aviso(e.alterou ? e.mensagem : tr('{0} Nada foi alterado.', [e.mensagem]));
+    } on SemEscolhaDeFicheiros catch (e) {
+      _aviso('$e');
     } catch (e) {
       _aviso(tr('Não foi possível importar ({0}). Nada foi alterado.', [descreverErro(e)]));
     } finally {

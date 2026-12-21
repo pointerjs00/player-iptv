@@ -313,6 +313,12 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                // muitas Android TV só têm um substituto que mostra um aviso em inglês: conta como não ter
+                "temEscolha" -> {
+                    val pedido = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    val app = pedido.resolveActivity(packageManager)?.packageName
+                    result.success(app == null || !app.contains("frameworkpackagestubs"))
+                }
                 // o espaço livre (bytes) no disco da pasta, para o direto gravado (não precisa de permissão)
                 "espacoLivre" -> {
                     val pasta = call.argument<String>("pasta")

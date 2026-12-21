@@ -28,6 +28,9 @@ class Tarefa {
   final String? rotuloAcao;
   final VoidCallback? aoAcao;
 
+  /// Se a ação ainda serve para alguma coisa (null = sempre): "Ir para Ver TV" não, já lá estando.
+  final bool Function()? acaoUtil;
+
   Tarefa({
     required this.id,
     required this.titulo,
@@ -35,6 +38,7 @@ class Tarefa {
     this.repetir,
     this.rotuloAcao,
     this.aoAcao,
+    this.acaoUtil,
     this.cancelavel = true,
   });
 }
@@ -76,6 +80,7 @@ class ServicoTarefas extends ChangeNotifier {
     Future<void> Function()? repetir,
     String? rotuloAcao,
     VoidCallback? aoAcao,
+    bool Function()? acaoUtil,
     bool cancelavel = true,
   }) {
     final t = Tarefa(
@@ -85,6 +90,7 @@ class ServicoTarefas extends ChangeNotifier {
       repetir: repetir,
       rotuloAcao: rotuloAcao,
       aoAcao: aoAcao,
+      acaoUtil: acaoUtil,
       cancelavel: cancelavel,
     );
     final p = Progresso((fracao, detalhe) {

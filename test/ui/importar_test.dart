@@ -320,6 +320,46 @@ void main() {
       expect(find.text('Verificar a 1 nova'), findsOneWidget);
     });
 
+    testWidgets('depois de verificadas, as novas deixam de se oferecer para verificar (e o foco não se perde)', (t) async {
+      await abrir(t, base: () => 'http://127.0.0.1:1/');
+      await t.tap(find.text('Adicionar lista'));
+      await t.pump();
+      await colar(t, 'http://nova1.com/l.m3u\nhttp://nova2.com/l.m3u');
+      await t.runAsync(() async {
+        await t.tap(find.text('Juntar ao Gestor'));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await t.pump();
+      await t.pump();
+      Focus.of(t.element(find.text('Verificar as 2 novas'))).requestFocus();
+      await t.pump();
+      Future<void> verificada(Lista l) async {
+        await t.runAsync(() => area.registarVerificacao(l.id, UltimaVerificacao(estado: 'funciona', data: DateTime.now())));
+        await t.pump();
+        await t.pump();
+      }
+
+      final [a, b] = area.listas;
+      await verificada(a);
+      expect(find.text('Verificar a 1 nova'), findsOneWidget);
+      await verificada(b);
+      expect(find.textContaining('Verificar a'), findsNothing);
+      expect(find.text('Novas no Gestor'), findsOneWidget, reason: 'o resultado continua à vista');
+      expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
+    });
+
+    testWidgets('sem app para escolher ficheiros (TV), explica-se na língua da app', (t) async {
+      const canal = MethodChannel('player_iptv/ficheiros');
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (c) async => c.method == 'temEscolha' ? false : null);
+      addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
+      await abrir(t, base: () => 'http://127.0.0.1:1/');
+      await t.tap(find.text('Escolher ficheiros'));
+      await t.pump();
+      await t.pump();
+      expect(find.textContaining('não tem uma app para escolher ficheiros'), findsOneWidget);
+      await t.pump(const Duration(seconds: 10));
+    });
+
     testWidgets('Verificar as n novas junta só as novas à fila', (t) async {
       await abrir(t, base: () => 'http://127.0.0.1:1/');
       await t.runAsync(() => area.adicionar([Importada(contaDeLinha('http://antiga.com/l.m3u')!)]));

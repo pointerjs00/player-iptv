@@ -233,6 +233,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       acao = tr('Tentar de novo');
       aoAcao = () => t.repetir!();
     }
+    if (acao == t.rotuloAcao && t.acaoUtil?.call() == false) acao = aoAcao = null;
     _mensagens.mostrar(
       t.resultado ?? t.titulo,
       tipo: switch (t.estado) {
@@ -242,6 +243,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       },
       acao: acao,
       aoAcao: _naCasca(aoAcao),
+      acaoUtil: acao == t.rotuloAcao ? t.acaoUtil : null,
     );
   }
 
@@ -258,7 +260,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       return;
     }
     _mensagens.mostrar(
-      '${v.parada ? 'Verificação parada' : 'Verificação terminada'}: $resumo',
+      '${v.parada ? tr('Verificação parada') : tr('Verificação terminada')}: $resumo',
       tipo: v.parada ? MensagemTipo.info : MensagemTipo.sucesso,
       acao: tr('Ver resultados'),
       aoAcao: _naCasca(() {
@@ -333,7 +335,13 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   /// barra; senão para o conteúdo dela.
   void _mudar(Seccao s, {required bool focar}) {
     final naBarra = _focosBarra.any((f) => f.hasPrimaryFocus);
-    if (s != _atual) setState(() => _atual = s);
+    if (s != _atual) {
+      setState(() => _atual = s);
+      // depois do frame: a secção nova já é a atual
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _mensagens.reverAcao();
+      });
+    }
     if (!focar) return;
     // depois do frame: a secção nova já pode receber o foco (a antiga deixa de poder)
     WidgetsBinding.instance.addPostFrameCallback((_) {

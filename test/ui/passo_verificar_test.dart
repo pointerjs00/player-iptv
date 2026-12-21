@@ -486,4 +486,23 @@ void main() {
     expect(t.widget<Checkbox>(caixaCabecalho).onChanged, isNull, reason: 'sem visíveis, desligada');
     expect(focoAcoes(t).hasPrimaryFocus, isTrue, reason: '${FocusManager.instance.primaryFocus}');
   });
+
+  testWidgets('na TV, a etiqueta do estado cabe na altura da linha (não fica cortada)', (t) async {
+    ecraTvTeste(t);
+    await t.runAsync(() => _povoar(area));
+    await t.pumpWidget(appTeste(Scaffold(
+        body: PassoVerificar(
+            area: area,
+            servico: servico,
+            aoVerificar: (_) {},
+            aoVerificarTodas: () {},
+            aoRemover: (_) async {}))));
+    await t.pump();
+    final l = linha('001ALFA 070927');
+    final p = find.descendant(of: l, matching: find.byType(PilulaEstado));
+    // o tamanho que a etiqueta pede, sem o limite da linha
+    final etiqueta = t.widget<PilulaEstado>(p);
+    expect(etiqueta.compacta, isTrue);
+    expect(t.getRect(p).height, lessThan(Tokens.alturaLinhaTabela));
+  });
 }

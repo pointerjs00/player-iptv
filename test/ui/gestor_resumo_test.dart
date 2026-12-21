@@ -168,6 +168,45 @@ void main() {
     expect(find.textContaining('A verificar'), findsNothing);
   });
 
+  testWidgets('o cartão Verificar conta também as inconclusivas', (t) async {
+    ecraTvTeste(t);
+    await vinteQuatro(t);
+    await t.pumpWidget(gestor());
+    await t.pump();
+    final c2 = cartao('Verificar');
+    expect(em(c2, 'Inconclusivas'), findsOneWidget);
+    expect(em(c2, '3'), findsOneWidget);
+    expect(t.widget<Text>(em(c2, '3')).style?.color, Tokens.aviso);
+    expect(em(c2, 'OK: abrir →').hitTestable(), findsOneWidget, reason: 'o cartão cabe no ecrã da TV');
+  });
+
+  testWidgets('as listas marcadas em Verificar chegam marcadas a Exportar; desmarcadas lá, assim ficam', (t) async {
+    ecraTvTeste(t, largura: 1400, altura: 1000);
+    await vinteQuatro(t);
+    await t.pumpWidget(gestor());
+    await t.pump();
+    Set<String> marcadas() => t.widget<PassoEnviar>(find.byType(PassoEnviar, skipOffstage: false)).marcadas;
+    Future<void> passo(int n) async {
+      await t.tap(find.byKey(ValueKey('faixa $n')));
+      await t.pumpAndSettle();
+    }
+
+    await t.tap(cartao('Verificar'));
+    await t.pumpAndSettle();
+    final linhas = find.descendant(of: find.byType(PassoVerificar), matching: find.byType(CheckboxListTile));
+    await t.tap(linhas.at(0));
+    await t.tap(linhas.at(1));
+    await t.pump();
+    await passo(3);
+    expect(marcadas(), {area.listas[0].id, area.listas[1].id});
+    expect(find.textContaining('Exportar 2 listas'), findsOneWidget);
+    await t.tap(find.descendant(of: find.byType(PassoEnviar), matching: find.byType(CheckboxListTile)).at(0));
+    await t.pump();
+    await passo(2);
+    await passo(3);
+    expect(marcadas(), {area.listas[1].id}, reason: 'a seleção de Verificar não mudou: não se volta a marcar');
+  });
+
   testWidgets('o indicador de atividade fica no canto direito do topo', (t) async {
     ecraTvTeste(t, largura: 1600, altura: 900);
     await t.pumpWidget(gestor());
@@ -488,7 +527,7 @@ void main() {
           gestor: telaGestor(),
           definicoes: const SizedBox()));
 
-  testWidgets('na TV (960×540, a 80 %) o resumo tem cartões baixos (≤ 160) e sem o texto de rodapé', (t) async {
+  testWidgets('na TV (960×540, a 80 %) o resumo tem cartões baixos (≤ 180, com as inconclusivas) e sem o texto de rodapé', (t) async {
     ecraTvTeste(t);
     await vinteQuatro(t);
     await t.pumpWidget(cascaCompacta());
@@ -497,13 +536,13 @@ void main() {
     final c1 = cartao('Importar'), c2 = cartao('Verificar'), c3 = cartao('Exportar');
     for (final (n, c) in [(1, c1), (2, c2), (3, c3)]) {
       final r = t.getRect(c);
-      expect(r.height, lessThanOrEqualTo(160 * escalaCompacto), reason: 'cartão $n: $r');
+      expect(r.height, lessThanOrEqualTo(181 * escalaCompacto), reason: 'cartão $n: $r');
       expect(r.bottom, lessThanOrEqualTo(540), reason: 'cartão $n à vista');
       expect(em(c, 'OK: abrir →'), findsOneWidget, reason: 'cartão $n');
     }
     // a informação fica: o número, o rótulo e as duas linhas
     for (final (c, textos) in [
-      (c2, ['5', 'por verificar', 'Funcionam', '12', 'Não funcionam', '4']),
+      (c2, ['5', 'por verificar', 'Funcionam', '12', 'Inconclusivas', '3', 'Não funcionam', '4']),
       (c3, ['12', 'prontas a enviar', 'Em Ver TV', '0 listas']),
     ]) {
       for (final x in textos) {

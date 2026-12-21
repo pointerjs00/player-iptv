@@ -8,6 +8,7 @@ import '../modelo/conta.dart';
 import '../rede/http.dart';
 import '../tarefas/servico_tarefas.dart';
 import '../idioma/idioma.dart';
+import 'escolher_ficheiros.dart';
 
 /// O que uma importação trouxe para o Gestor: os números do painel "Resultado".
 class ResumoImportacao {
@@ -61,7 +62,7 @@ Future<ResumoImportacao> juntarAoGestor(AreaGestor g, Future<int> Function() jun
 /// Pergunta os ficheiros (Accounts.json, .ini, .m3u, .txt, historico.json) e importa-os para o
 /// Gestor. null = não escolheu nenhum.
 Future<ResumoImportacao?> importarFicheiros(AreaGestor b, {Progresso? p}) async {
-  final ficheiros = await FilePicker.pickFiles(dialogTitle: tr('Escolher listas'));
+  final ficheiros = await escolherFicheiros(tr('Escolher listas'));
   if (ficheiros.isEmpty) return null;
   return importarEscolhidos(b, ficheiros, p: p);
 }

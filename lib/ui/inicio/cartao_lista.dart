@@ -16,7 +16,7 @@ import '../../idioma/idioma.dart';
 /// linha) tem a altura do que mostra e o detalhe da pílula nunca se corta.
 class CartaoLista extends StatelessWidget {
   const CartaoLista({super.key, required this.lista, required this.aoAbrir, this.aoMenu, this.autofocus = false,
-      this.focusNode, this.resumo, this.emGrelha = true});
+      this.focusNode, this.resumo, this.emGrelha = true, this.agora});
 
   final Lista lista;
   final VoidCallback aoAbrir;
@@ -29,6 +29,9 @@ class CartaoLista extends StatelessWidget {
 
   /// Numa grelha de altura fixa (senão, com a altura do conteúdo).
   final bool emGrelha;
+
+  /// A hora para «verificada há…» (null = a do relógio).
+  final DateTime? agora;
 
   static const _tipos = {Tipo.stalker: 'Stalker', Tipo.xtream: 'Xtream', Tipo.m3u: 'M3U'};
   static const _icones = {
@@ -133,7 +136,7 @@ class CartaoLista extends StatelessWidget {
           // a pílula e a validade na mesma linha quando cabem; senão a validade vai para baixo
           Wrap(spacing: Tokens.e8, runSpacing: Tokens.e4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             PilulaEstado(estadoDe(lista),
-                detalhe: u == null ? null : verificadaHa(u.data), linhasDetalhe: emGrelha ? 1 : null, discreta: true),
+                detalhe: u == null ? null : verificadaHa(u.data, agora), linhasDetalhe: emGrelha ? 1 : null, discreta: true),
             if (validade.isNotEmpty)
               Etiqueta(key: const Key('lista-validade'), icone: Icons.event_outlined, texto: validade),
           ]),

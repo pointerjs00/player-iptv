@@ -510,8 +510,22 @@ const textosIngles = <String, String>{
       'leave without changing',
   'Nada a decorrer':
       'Nothing running',
-  '{0} funcionam, {1} não{2}':
-      '{0} work, {1} don\'t{2}',
+  '{0} funcionam, {1} não':
+      '{0} work, {1} don\'t',
+  '1 funciona, {0} não':
+      '1 works, {0} don\'t',
+  '1 inconclusiva':
+      '1 inconclusive',
+  '{0} inconclusivas':
+      '{0} inconclusive',
+  'Verificação terminada':
+      'Check finished',
+  'Verificação parada':
+      'Check stopped',
+  'Este aparelho não tem uma app para escolher ficheiros. Instala um gestor de ficheiros e tenta outra vez.':
+      'This device has no app for choosing files. Install a file manager and try again.',
+  'Este aparelho não tem uma app para escolher ficheiros. Em «Adicionar lista» podes escrever ou colar as listas.':
+      'This device has no app for choosing files. In "Add list" you can type or paste your lists.',
   'Fechar a atividade':
       'Close activity',
   'Atividade':

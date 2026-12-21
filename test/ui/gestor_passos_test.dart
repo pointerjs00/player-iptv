@@ -89,7 +89,7 @@ void main() {
     }
     expect(find.text('5 listas no Gestor · escolhe por onde começar'), findsOneWidget);
     // passo 2: 1 por verificar, 2 funcionam, 1 não funciona; passo 3: 2 prontas a enviar
-    expect(find.descendant(of: passo('Verificar'), matching: find.text('1')), findsNWidgets(2), reason: 'por verificar e não funciona');
+    expect(find.descendant(of: passo('Verificar'), matching: find.text('1')), findsNWidgets(3), reason: 'por verificar, inconclusiva e não funciona');
     expect(find.descendant(of: passo('Verificar'), matching: find.text('2')), findsNWidgets(2), reason: 'o n.º e as que funcionam');
     expect(find.descendant(of: passo('Exportar'), matching: find.text('2')), findsOneWidget);
     await abrir(t, 'Exportar');

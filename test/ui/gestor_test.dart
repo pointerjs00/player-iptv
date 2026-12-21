@@ -968,6 +968,8 @@ void main() {
       await voltar(t);
       await voltar(t);
       await abrirPasso(t, 'Exportar');
+      expect(_desligados(), isEmpty, reason: 'a selecionada em Verificar já vem marcada');
+      await marcarChip(t, 'Nenhuma');
       expect(_desligados(), unorderedEquals(['FilledButton: Enviar 0 listas', 'OutlinedButton: Exportar 0 listas']));
       await marcarChip(t, 'Todas');
       expect(_desligados(), isEmpty);

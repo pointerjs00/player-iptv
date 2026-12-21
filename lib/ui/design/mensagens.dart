@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ecra.dart';
 import 'tokens.dart';
 import '../../idioma/idioma.dart';
 
@@ -10,11 +11,14 @@ enum MensagemTipo { info, sucesso, erro, progresso }
 
 /// Uma mensagem à vista no canto superior direito.
 class Mensagem {
-  const Mensagem(this.texto, this.tipo, this.acao, this.aoAcao);
+  const Mensagem(this.texto, this.tipo, this.acao, this.aoAcao, [this.acaoUtil]);
   final String texto;
   final MensagemTipo tipo;
   final String? acao;
   final VoidCallback? aoAcao;
+
+  /// Se a ação ainda serve (null = sempre); ver [ControladorMensagens.reverAcao].
+  final bool Function()? acaoUtil;
 }
 
 /// Guarda a mensagem à vista (uma de cada vez: a nova substitui a anterior). Vive no
@@ -36,10 +40,11 @@ class ControladorMensagens extends ChangeNotifier {
       {MensagemTipo tipo = MensagemTipo.info,
       String? acao,
       VoidCallback? aoAcao,
+      bool Function()? acaoUtil,
       Duration duracao = const Duration(seconds: 4)}) {
     _fim?.cancel();
     final comAcao = acao != null && aoAcao != null;
-    _atual = Mensagem(texto, tipo, comAcao ? acao : null, comAcao ? aoAcao : null);
+    _atual = Mensagem(texto, tipo, comAcao ? acao : null, comAcao ? aoAcao : null, acaoUtil);
     if (comAcao && duracao < const Duration(seconds: 8)) duracao = const Duration(seconds: 8);
     _fim = Timer(duracao, fechar);
     if (comAcao && !_ouve) {
@@ -48,6 +53,16 @@ class ControladorMensagens extends ChangeNotifier {
       _ouve = true;
     }
     if (!comAcao) _largarTecla();
+    notifyListeners();
+  }
+
+  /// Mudou-se de sítio: se a ação deixou de servir ("Ir para Ver TV" já em Ver TV), a mensagem
+  /// fica só com o texto e a tecla Menu volta a ser do ecrã.
+  void reverAcao() {
+    final m = _atual;
+    if (m == null || m.aoAcao == null || m.acaoUtil?.call() != false) return;
+    _atual = Mensagem(m.texto, m.tipo, null, null);
+    _largarTecla();
     notifyListeners();
   }
 
@@ -258,12 +273,24 @@ class _Cartao extends StatelessWidget {
               ),
           ]),
         ),
+        // com ação dura 8 s: com o rato ou o dedo, o × tira-a de cima do que tapa
+        if (m.acao != null && !ecraTv(context))
+          Padding(
+            padding: const EdgeInsets.only(left: Tokens.e8),
+            child: InkResponse(
+              key: const Key('fechar-mensagem'),
+              onTap: controlador.fechar,
+              radius: 18,
+              child: Icon(Icons.close_rounded, size: 20, color: Tokens.texto2, semanticLabel: tr('Fechar')),
+            ),
+          ),
       ]),
     );
     return Material(
       type: MaterialType.transparency,
       child: m.aoAcao == null
-          ? corpo
+          // só informa: os toques e os cliques passam para o que está por baixo
+          ? IgnorePointer(child: corpo)
           : GestureDetector(behavior: HitTestBehavior.opaque, onTap: controlador.ativarAcao, child: corpo),
     );
   }

@@ -23,6 +23,7 @@ import '../design/mensagens.dart';
 import '../navegacao_blocos.dart';
 import '../realce_foco.dart';
 import '../verificar/dialogos_gestor.dart';
+import '../escolher_ficheiros.dart';
 import 'calendario_intervalo.dart';
 import 'indicador_atividade.dart';
 import '../../idioma/idioma.dart';
@@ -166,6 +167,8 @@ class _TelaImportarState extends State<TelaImportar> {
     return canais.firstOrNull;
   }
 
+  final _focoNovas = FocusNode(debugLabel: 'Verificar as novas');
+
   /// Os blocos para CIMA/BAIXO: origens, painel da origem, resultado e "Limpar o Gestor".
   final _blocos = [
     for (final b in ['Origens', 'Painel', 'Resultado', 'Limpar'])
@@ -178,6 +181,7 @@ class _TelaImportarState extends State<TelaImportar> {
   @override
   void initState() {
     super.initState();
+    _focoNovas.addListener(_novasSemFoco);
     // o tipo com o foco fica escolhido: os campos dele aparecem logo (sem ter de carregar em OK)
     for (final (i, f) in _focosFormas.indexed) {
       f.addListener(() {
@@ -195,6 +199,7 @@ class _TelaImportarState extends State<TelaImportar> {
     for (final f in _focosFormas) {
       f.dispose();
     }
+    _focoNovas.dispose();
     for (final b in _blocos) {
       b.dispose();
     }
@@ -220,7 +225,9 @@ class _TelaImportarState extends State<TelaImportar> {
   Future<void> _escolherFicheiros() async {
     final List<PlatformFile> ficheiros;
     try {
-      ficheiros = await FilePicker.pickFiles(dialogTitle: tr('Escolher listas'));
+      ficheiros = await escolherFicheiros(tr('Escolher listas'));
+    } on SemEscolhaDeFicheiros {
+      return _aviso(tr('Este aparelho não tem uma app para escolher ficheiros. Em «Adicionar lista» podes escrever ou colar as listas.'));
     } catch (e) {
       return _aviso(tr('Não foi possível abrir os ficheiros: {0}', [descreverErro(e)]));
     }
@@ -603,13 +610,26 @@ class _TelaImportarState extends State<TelaImportar> {
     });
   }
 
+  /// As novas da importação [t] que ainda estão no Gestor e não foram verificadas desde então.
+  List<Lista> _porVerificar(ResumoImportacao r, Tarefa t) => [
+        for (final id in r.idsNovas)
+          if (_g.porId(id) case final l? when !(l.ultima?.data.isAfter(t.inicio) ?? false)) l,
+      ];
+
+  /// O botão "Verificar as n novas" tinha o foco e saiu (já estão todas verificadas): o foco
+  /// passa às origens (senão perdia-se).
+  void _novasSemFoco() {
+    if (_focoNovas.hasFocus || _focoNovas.context != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final atual = FocusManager.instance.primaryFocus;
+      if (mounted && (atual == null || atual is FocusScopeNode)) widget.focoOrigens.requestFocus();
+    });
+  }
+
   /// "Verificar as n novas": só as novas desta importação entram na fila (as que já lá estão ou
   /// que entretanto saíram do Gestor ficam de fora).
-  Future<void> _verificarNovas(ResumoImportacao r) async {
-    final listas = [
-      for (final id in r.idsNovas)
-        if (_g.porId(id) case final l? when !widget.servico.aVerificar(id)) l,
-    ];
+  Future<void> _verificarNovas(List<Lista> novas) async {
+    final listas = [for (final l in novas) if (!widget.servico.aVerificar(l.id)) l];
     if (listas.isEmpty) return _aviso(tr('As listas novas já estão na fila.'));
     if (!await PoupancaDados.atual.autorizar(context, AcaoDados.verificacao, quantas: listas.length) || !mounted) {
       return;
@@ -1082,7 +1102,7 @@ class _TelaImportarState extends State<TelaImportar> {
           corpo = Text(t.resultado ?? '', style: const TextStyle(color: Tokens.texto));
           break;
         }
-        final novas = [for (final id in r.idsNovas) if (_g.porId(id) != null) id];
+        final novas = _porVerificar(r, t);
         corpo = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _numero(tr('Encontradas'), r.encontradas),
           _numero(tr('Novas no Gestor'), r.novas),
@@ -1097,7 +1117,8 @@ class _TelaImportarState extends State<TelaImportar> {
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
-                onPressed: () => _verificarNovas(r),
+                focusNode: _focoNovas,
+                onPressed: () => _verificarNovas(novas),
                 icon: const Icon(Icons.playlist_add_check),
                 label: Text(novas.length == 1 ? tr('Verificar a 1 nova') : tr('Verificar as {0} novas', [novas.length])),
               ),

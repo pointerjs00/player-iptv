@@ -24,6 +24,7 @@ import 'painel_atividade.dart';
 import 'passo_enviar.dart';
 import 'passo_verificar.dart';
 import 'tela_como_verifica.dart';
+import '../avanca_com_o_tempo.dart';
 import 'tela_importar.dart';
 import 'tela_verificacao.dart';
 import '../../idioma/idioma.dart';
@@ -81,7 +82,7 @@ class TelaGestor extends StatefulWidget {
   State<TelaGestor> createState() => _TelaGestorState();
 }
 
-class _TelaGestorState extends State<TelaGestor> {
+class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
   EcraGestor _ecra = EcraGestor.resumo;
 
   /// Os passos, pela ordem da faixa.
@@ -93,6 +94,9 @@ class _TelaGestorState extends State<TelaGestor> {
 
   /// As marcadas do passo 3 (ids): ficam ao mudar de passo; as que saem do Gestor saem daqui.
   final _marcadas = <String>{};
+
+  /// A seleção do passo 2 que já passou para as marcadas do passo 3 (ver [_levarSelecao]).
+  Set<String> _levadas = const {};
 
   /// As importações em curso e o seu resumo (sobrevivem a sair do ecrã de importar).
   final _registo = RegistoImportacoes();
@@ -228,12 +232,22 @@ class _TelaGestorState extends State<TelaGestor> {
     final antes = _ecra;
     if (e == antes) return;
     _ultimoFoco[antes] = focoAntes ?? FocusManager.instance.primaryFocus;
+    if (e == EcraGestor.enviar) _levarSelecao();
     setState(() => _ecra = e);
     // depois do frame: o ecrã novo já pode receber o foco (o antigo deixa de poder)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _ecra != e) return;
       _alvoDoFoco(e, antes, naFaixa).requestFocus();
     });
+  }
+
+  /// As listas selecionadas em Verificar chegam marcadas a Exportar (juntam-se às que lá estão).
+  /// Só quando a seleção mudou: o que se desmarca em Exportar não volta a marcar-se sozinho.
+  void _levarSelecao() {
+    final selecao = _passoVerificar.currentState?.idsSelecionados ?? const <String>{};
+    if (setEquals(selecao, _levadas)) return;
+    _marcadas.addAll(selecao);
+    _levadas = selecao;
   }
 
   FocusNode _alvoDoFoco(EcraGestor e, EcraGestor antes, bool naFaixa) {
@@ -415,6 +429,8 @@ class _TelaGestorState extends State<TelaGestor> {
         return textoResultadoEnvio(n, r, aDecorrer: aDecorrer);
       },
       rotuloAcao: tr('Ir para Ver TV'),
+      // já em Ver TV, a ação não leva a lado nenhum
+      acaoUtil: () => ctx.mounted && ctx.getInheritedWidgetOfExactType<SeccaoAtual>()?.seccao != Seccao.verTv,
       aoAcao: () {
         if (ctx.mounted) TelaPrincipal.irPara(ctx, Seccao.verTv);
       },
@@ -804,6 +820,7 @@ class _TelaGestorState extends State<TelaGestor> {
         builder: (context, _) => LayoutBuilder(builder: (context, caixa) {
           final listas = _g.listas;
           int conta(EstadoLista e) => listas.where((l) => estadoDe(l) == e).length;
+          final inconclusivas = conta(EstadoLista.inconclusiva);
           final vazio = listas.isEmpty;
           final ultima = _registo.ultima;
           final importada = ultima == null ? null : _registo.resumoDe(ultima);
@@ -823,6 +840,7 @@ class _TelaGestorState extends State<TelaGestor> {
               else ...[
                 _numeroGrande(conta(EstadoLista.porVerificar), Tokens.aviso, tr('por verificar')),
                 _linhaCartao(tr('Funcionam'), '${conta(EstadoLista.funciona)}', cor: Tokens.ok),
+                if (inconclusivas > 0) _linhaCartao(tr('Inconclusivas'), '$inconclusivas', cor: Tokens.aviso),
                 _linhaCartao(tr('Não funcionam'), '${conta(EstadoLista.naoFunciona)}', cor: Tokens.mau),
               ],
             ]),
