@@ -120,6 +120,9 @@ class ServicoJogos extends ChangeNotifier {
 
   /// dia → os jogos com os canais (da última carga desse dia).
   final _porDia = <String, List<JogoComCanais>>{};
+
+  /// dia → quando acabou a última carga dele.
+  final _carregadoEm = <String, DateTime>{};
   EstadoJogos _estado = const EstadoJogos();
   EstadoJogos get estado => _estado;
   int _pedido = 0;
@@ -183,6 +186,7 @@ class ServicoJogos extends ChangeNotifier {
         JogoComCanais(j, (porJogo[j.id] ?? [])..sort((a, b) => b.confianca.index - a.confianca.index)),
     ]..sort((a, b) => a.jogo.inicio.compareTo(b.jogo.inicio));
     _porDia[_chaveDia(dia)] = lista;
+    _carregadoEm[_chaveDia(dia)] = cliente.agora();
     _estado = EstadoJogos(carga: Carga.pronto, falhas: falhas, velhoDesde: velhoDesde);
     notifyListeners();
   }
@@ -190,31 +194,35 @@ class ServicoJogos extends ChangeNotifier {
   /// De quanto em quanto tempo o ecrã aberto pede os resultados ao vivo (spec, fase 3).
   static const intervaloAoVivo = Duration(seconds: 60);
 
-  /// Os resultados dos jogos de `dia` que estão a decorrer: pede de novo só as fontes desses
-  /// jogos (a ESPN) e troca o resultado, o minuto e o estado;
-  /// os canais ficam. Sem jogos a decorrer, ou em dados móveis, não pede nada.
+  /// Um jogo ainda «agendado» pede-se com os que estão a decorrer durante este tempo depois da hora
+  /// marcada (é assim que se sabe que começou); passado isso, a fonte já não o vai atualizar.
+  static const _esperaDoInicio = Duration(hours: 4);
+
+  bool _aAcompanhar(Jogo j) {
+    if (j.aDecorrer) return true;
+    final passou = cliente.agora().difference(j.inicio);
+    return j.estado == EstadoJogo.agendado && !passou.isNegative && passou < _esperaDoInicio;
+  }
+
+  /// Os resultados dos jogos de `dia` que estão a decorrer, ou que já deviam ter começado: pede de
+  /// novo só as competições desses jogos (à ESPN) e troca o resultado, o minuto e o estado;
+  /// os canais ficam. Sem nenhum, ou em dados móveis, não pede nada.
   Future<void> atualizarAoVivo(DateTime dia) async {
     final atuais = _porDia[_chaveDia(dia)];
     if (atuais == null) return;
-    final vivos = [for (final j in atuais) if (j.jogo.aDecorrer) j.jogo.id];
+    final vivos = [for (final j in atuais) if (_aAcompanhar(j.jogo) && j.jogo.id.startsWith('espn:')) j.jogo];
     if (vivos.isEmpty || await _emDadosMoveis()) return;
     // um pouco menos do que o intervalo: o pedido seguinte já não vem da cache
     final validade = intervaloAoVivo - const Duration(seconds: 10);
-    final seguidas = preferencias.competicoes;
+    final seguidas = {for (final j in vivos) j.competicaoId};
     final novos = <String, Jogo>{};
-    Future<void> pedir(Future<Lido<List<Jogo>>> Function() f) async {
-      try {
-        for (final j in (await f()).dados) {
-          novos[j.id] = j;
-        }
-      } catch (e) {
-        debugPrint('jogos: ao vivo falhou (${e.runtimeType})');
+    try {
+      for (final j in (await jogosEspn(cliente, dia, seguidas, validade: validade)).dados) {
+        novos[j.id] = j;
       }
+    } catch (e) {
+      debugPrint('jogos: ao vivo falhou (${e.runtimeType})');
     }
-
-    await Future.wait([
-      if (vivos.any((id) => id.startsWith('espn:'))) pedir(() => jogosEspn(cliente, dia, seguidas, validade: validade)),
-    ]);
     final agora = _porDia[_chaveDia(dia)];
     if (novos.isEmpty || agora == null) return;
     _porDia[_chaveDia(dia)] = [
@@ -259,10 +267,17 @@ class ServicoJogos extends ChangeNotifier {
   @visibleForTesting
   void definir(DateTime dia, List<JogoComCanais> jogos, {EstadoJogos estado = const EstadoJogos(carga: Carga.pronto)}) {
     _porDia[_chaveDia(dia)] = jogos;
+    _carregadoEm[_chaveDia(dia)] = cliente.agora();
     _estado = estado;
     notifyListeners();
   }
 
   /// O dia já foi carregado (há o que mostrar, mesmo antes de uma nova carga acabar).
   bool temDia(DateTime dia) => _porDia.containsKey(_chaveDia(dia));
+
+  /// O dia nunca foi carregado, ou foi há mais tempo do que valem os jogos de hoje.
+  bool precisaCarregar(DateTime dia) {
+    final em = _carregadoEm[_chaveDia(dia)];
+    return em == null || cliente.agora().difference(em) >= Validade.espnHoje;
+  }
 }

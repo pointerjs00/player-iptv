@@ -59,24 +59,58 @@ void main() {
     expect(blocos, ['Eredivisie', 'Liga Portugal Betclic', 'Premier League']);
   });
 
-  testWidgets('ao vivo: com o ecrã à vista pede a cada 60 s, só no dia de hoje; sai e pára', (t) async {
+  testWidgets('ao vivo: pede logo ao entrar e a cada 60 s, só no dia de hoje; sai e pára', (t) async {
     await montar(t);
+    expect(m.servico.aoVivo, [hojeJogos], reason: 'logo ao entrar');
     await t.pump(const Duration(seconds: 61));
-    expect(m.servico.aoVivo, [hojeJogos]);
-    await t.pump(const Duration(seconds: 60));
     expect(m.servico.aoVivo, hasLength(2));
+    await t.pump(const Duration(seconds: 60));
+    expect(m.servico.aoVivo, hasLength(3));
     // outro dia: não há ao vivo
     await t.tap(find.byTooltip('Dia seguinte'));
     await t.pump(const Duration(seconds: 61));
-    expect(m.servico.aoVivo, hasLength(2));
-    await t.tap(find.byTooltip('Dia anterior'));
-    await t.pump(const Duration(seconds: 61));
     expect(m.servico.aoVivo, hasLength(3));
-    // sai do ecrã (outra secção da casca à vista)
-    await t.pumpWidget(appTeste(Scaffold(
-        body: SeccaoAtual(seccao: Seccao.verTv, irPara: (_) {}, child: m.tela()))));
+    await t.tap(find.byTooltip('Dia anterior'));
+    await t.pump();
+    expect(m.servico.aoVivo, hasLength(4));
+    // sai do ecrã (outra secção da casca à vista) e volta
+    Widget casca(Seccao s) => appTeste(Scaffold(body: SeccaoAtual(seccao: s, irPara: (_) {}, child: m.tela())));
+    await t.pumpWidget(casca(Seccao.verTv));
+    m.servico.aoVivo.clear();
     await t.pump(const Duration(seconds: 61));
-    expect(m.servico.aoVivo, hasLength(3), reason: 'com o ecrã escondido não pede');
+    expect(m.servico.aoVivo, isEmpty, reason: 'com o ecrã escondido não pede');
+    await t.pumpWidget(casca(Seccao.jogos));
+    await t.pump();
+    expect(m.servico.aoVivo, hasLength(1), reason: 'ao voltar pede logo');
+  });
+
+  testWidgets('depois da meia-noite, «Hoje» passa a ser o dia novo', (t) async {
+    var agora = DateTime(2026, 11, 27, 23, 50);
+    m = (await t.runAsync(prepararJogos))!;
+    Widget casca(Seccao s) => appTeste(Scaffold(
+        body: SeccaoAtual(
+            seccao: s,
+            irPara: (_) {},
+            child: TelaJogos(
+                servico: m.servico, fontes: m.fontes, preferencias: m.prefs, agora: () => agora))));
+    await t.pumpWidget(casca(Seccao.jogos));
+    await t.pump();
+    expect(find.text('Hoje, 27 nov'), findsOneWidget);
+    // com o ecrã aberto
+    agora = DateTime(2026, 11, 28, 0, 5);
+    await t.pump(const Duration(seconds: 61));
+    await t.pump();
+    expect(find.text('Hoje, 28 nov'), findsOneWidget);
+    expect(m.servico.cargas, contains(DateTime(2026, 11, 28)));
+    // e ao voltar a ele, com outro dia escolhido: fica o mesmo dia de calendário
+    await t.tap(find.byTooltip('Dia seguinte'));
+    await t.pump();
+    expect(find.text('Amanhã, 29 nov'), findsOneWidget);
+    await t.pumpWidget(casca(Seccao.verTv));
+    agora = DateTime(2026, 11, 29, 9);
+    await t.pumpWidget(casca(Seccao.jogos));
+    await t.pump();
+    expect(find.text('Hoje, 29 nov'), findsOneWidget);
   });
 
   testWidgets('o detalhe mostra o logótipo de cada canal, tirado das listas (as iniciais sem ele)', (t) async {

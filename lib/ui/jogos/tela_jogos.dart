@@ -87,10 +87,12 @@ class TelaJogos extends StatefulWidget {
 }
 
 class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
-  late final DateTime _hoje = () {
+  late DateTime _hoje = _diaDeHoje();
+
+  DateTime _diaDeHoje() {
     final a = (widget.agora ?? DateTime.now)().toLocal();
     return DateTime(a.year, a.month, a.day);
-  }();
+  }
 
   /// O dia escolhido, em dias a partir de hoje ([primeiroDia] a [ultimoDia]).
   int _dia = 0;
@@ -124,9 +126,14 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
     widget.preferencias.addListener(_mudou);
     _pesquisa.addListener(_mudou);
     FocusManager.instance.addListener(_focoMudou);
-    // o ecrã vive na casca desde que a app abre: carrega-se uma vez (depois, o dia que se
-    // escolher e «Atualizar»)
-    if (!widget.servico.temDia(_diaEscolhido)) unawaited(widget.servico.carregar(_diaEscolhido));
+    // o ecrã vive na casca desde que a app abre: carrega-se logo (a fila «Hoje há jogo» usa os
+    // mesmos dados); depois, ver [_refrescar]
+    if (!widget.servico.temDia(_diaEscolhido)) {
+      // a cache pode ter resultados de há meia hora: com o ecrã à vista, os de agora pedem-se a seguir
+      unawaited(widget.servico.carregar(_diaEscolhido).then((_) {
+        if (mounted && _aoVivo != null) unawaited(_refrescar());
+      }));
+    }
     unawaited(widget.fontes.atualizar());
     WidgetsBinding.instance.addObserver(this);
   }
@@ -152,12 +159,58 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
   }
 
   void _acertarAoVivo() {
+    _acertarHoje();
     final correr = _aVista && _emPrimeiroPlano && _dia == 0;
     if (correr == (_aoVivo != null)) return;
     _aoVivo?.cancel();
-    _aoVivo = correr
-        ? Timer.periodic(ServicoJogos.intervaloAoVivo, (_) => unawaited(widget.servico.atualizarAoVivo(_diaEscolhido)))
-        : null;
+    _aoVivo = correr ? Timer.periodic(ServicoJogos.intervaloAoVivo, (_) => _refrescar()) : null;
+    // ao entrar pede-se logo, sem esperar pelo primeiro minuto (depois do frame: o serviço avisa
+    // os ecrãs e isto pode correr a meio de um build)
+    if (correr) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refrescar();
+      });
+    }
+  }
+
+  /// Passou da meia-noite: «Hoje» é o dia novo. Outro dia que esteja escolhido continua a ser o
+  /// mesmo dia de calendário.
+  void _acertarHoje() {
+    final agora = _diaDeHoje();
+    if (agora == _hoje) return;
+    final antes = _diaEscolhido;
+    _hoje = agora;
+    if (_dia != 0) {
+      // em UTC, para as mudanças de hora não tirarem um dia
+      final d = DateTime.utc(antes.year, antes.month, antes.day)
+          .difference(DateTime.utc(agora.year, agora.month, agora.day))
+          .inDays;
+      _dia = d.clamp(primeiroDia, ultimoDia);
+    }
+    _escolhido = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {});
+      if (widget.servico.precisaCarregar(_diaEscolhido)) unawaited(widget.servico.carregar(_diaEscolhido));
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  bool _aRefrescar = false;
+
+  /// Os jogos de hoje em dia: carrega o dia outra vez se já passou da validade e pede os
+  /// resultados dos jogos a decorrer.
+  Future<void> _refrescar() async {
+    _acertarHoje();
+    if (_aRefrescar || _dia != 0) return;
+    _aRefrescar = true;
+    try {
+      final dia = _diaEscolhido;
+      if (widget.servico.temDia(dia) && widget.servico.precisaCarregar(dia)) await widget.servico.carregar(dia);
+      await widget.servico.atualizarAoVivo(dia);
+    } finally {
+      _aRefrescar = false;
+    }
   }
 
   @override

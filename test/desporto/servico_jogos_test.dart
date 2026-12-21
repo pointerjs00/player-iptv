@@ -106,6 +106,30 @@ void main() {
     expect(pedidos, isEmpty);
   });
 
+  test('ao vivo: um jogo que já devia ter começado também se pede (o primeiro do dia passa a «ao vivo»)', () async {
+    servico.definir(dia27, [
+      for (final (id, casa, hora) in [('1', 'Já começou', 18), ('2', 'Mais logo', 22)])
+        JogoComCanais(Jogo(id: 'espn:por.1:$id', desporto: Desporto.futebol, competicaoId: 'liga-portugal',
+            casa: casa, fora: 'X', inicio: DateTime.utc(2026, 11, 27, hora)), const []),
+    ]);
+    await servico.atualizarAoVivo(dia27);
+    expect(pedidos, isNotEmpty);
+    expect(pedidos.every((u) => u.path.contains('/por.1/')), isTrue, reason: 'só a liga desse jogo: $pedidos');
+    // um que ficou «agendado» muito depois da hora (a fonte não o atualizou) deixa de se pedir
+    pedidos.clear();
+    agora = DateTime.utc(2026, 11, 28, 8);
+    await servico.atualizarAoVivo(dia27);
+    expect(pedidos, isEmpty);
+  });
+
+  test('um dia carregado há mais tempo do que a validade precisa de se carregar outra vez', () async {
+    expect(servico.precisaCarregar(dia27), isTrue, reason: 'nunca carregado');
+    await servico.carregar(dia27);
+    expect(servico.precisaCarregar(dia27), isFalse);
+    agora = agora.add(Validade.espnHoje + const Duration(minutes: 1));
+    expect(servico.precisaCarregar(dia27), isTrue);
+  });
+
   test('vários dias: carrega só os que faltam, e os jogos de uma competição vêm de todos, pela hora', () async {
     await servico.carregar(dia27);
     pedidos.clear();
