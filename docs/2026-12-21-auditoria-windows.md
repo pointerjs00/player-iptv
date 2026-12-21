@@ -86,12 +86,14 @@ Feito (branch `feature/redesenho`, um commit por ponto, suite completa a passar)
   anterior (`_focarLinha` dá um nó novo a cada linha); na TV, canal que falha mudava os botões de sítio e mostrava a imagem
   do anterior por trás do erro; motivos de ligação em inglês do Windows; total de canais com os títulos incluídos.
 
-Por fazer (menores, à espera do João): «Verificar as N novas» continua depois de verificadas; o resumo do Gestor não mostra as
-inconclusivas; as marcadas em Verificar não passam para Exportar; «1 funcionam» na mensagem do fim; etiquetas de estado mais
-altas do que a linha da tabela na TV; numa TV sem gestor de ficheiros, «Escolher ficheiros» só mostra o aviso do Android em
-inglês; o aviso de tarefa tapa botões do canto e oferece «Ir para Ver TV» já em Ver TV; «verificada há N min» não avança com
-o ecrã parado.
+Os oito pontos menores (pedido do João, 21/12: «trata dos pontos pequenos e prepara a 1.0.39») estão feitos (`d764808`) e
+vistos na TV (emulador), menos o × dos avisos, as inconclusivas no resumo e o «1 funciona», que só têm testes. Decisões minhas:
+a seleção de Verificar junta-se às marcadas de Exportar só quando muda (`TelaGestor._levarSelecao`); com inconclusivas os
+cartões do resumo passam de 160 para 180 de altura na TV; os avisos continuam no canto de cima, mas os sem ação deixam
+passar os cliques, os com ação têm × (fora da TV) e «Ir para Ver TV» sai já lá estando (`Tarefa.acaoUtil`); numa TV só com o
+substituto do Android, `escolherFicheiros` explica-se (`temEscolha` no `MainActivity`); `AvancaComOTempo` atualiza os «há N min».
 
 Nota: no emulador o H.264 pára no 12.º fotograma (descodificador `c2.goldfish` do emulador, não da app); com MPEG-4 corre a 25 fps.
 
-Próximo passo: o João decide a versão nova (hoje 1.0.38+39; `novidades.dart` tem de bater com o pubspec), o push e os menores.
+Próximo passo: 1.0.39+40 preparada (commit `chore: 1.0.39`, pacotes das duas edições em `dist/TVIntel-1.0.39/`). Falta o João
+dizer se é para publicar: push de `feature/redesenho` e as releases `v1.0.39` (6 pacotes) e `partilha-v1.0.39` (3).
