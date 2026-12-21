@@ -241,6 +241,18 @@ class _RealceFocoState extends State<RealceFoco> {
     if (mounted && f != _focado) setState(() => _focado = f);
   }
 
+  /// O widget pode ter trocado de FocusNode (uma linha de uma lista que passou a ser outra) sem que
+  /// o foco mudasse: ninguém o avisa, e o realce ficava preso numa linha sem o foco.
+  @override
+  void didUpdateWidget(RealceFoco antigo) {
+    super.didUpdateWidget(antigo);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = FocusManager.instance.primaryFocus?.context;
+      _mudou(ctx != null && ctx.mounted && identical(ctx.findAncestorStateOfType<_RealceFocoState>(), this));
+    });
+  }
+
   @override
   Widget build(BuildContext context) => MolduraFoco(
         focado: _focado,
