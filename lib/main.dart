@@ -33,6 +33,7 @@ import 'ui/design/escala_interface.dart';
 import 'ui/design/mensagens.dart';
 import 'ui/design/revelar_topo.dart';
 import 'ui/gestor/tela_gestor.dart';
+import 'ui/esc_volta.dart';
 import 'ui/inicio/tela_inicio.dart';
 import 'ui/jogos/tela_jogos.dart';
 import 'ui/jogos/fila_hoje.dart';
@@ -240,7 +241,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
         builder: (_, w) => TemaConformeRealce(
             child: FundoCinema(
                 child: EscalaConformePreferencias(
-                    preferencias: Preferencias.atual, child: AnfitriaoMensagens(child: w!)))),
+                    preferencias: Preferencias.atual, child: EscVolta(child: AnfitriaoMensagens(child: w!))))),
         locale: idiomaApp.value.locale,
         supportedLocales: _locales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
