@@ -161,6 +161,9 @@ class _CampoTvState extends State<CampoTv> {
           onTap: _aEscrever ? null : _escrever,
           onChanged: widget.onChanged,
           textInputAction: widget.textInputAction,
+          // por omissão, o ✓ do teclado no ecrã tira o foco ao campo e, com o comando, a seta seguinte
+          // recomeça no topo do ecrã: aqui só se acaba de escrever. («Seguinte» passa ao outro campo.)
+          onEditingComplete: widget.textInputAction == TextInputAction.next ? null : _pararDeEscrever,
           onSubmitted: (v) {
             setState(() => _aEscrever = false);
             widget.onSubmitted?.call(v);
