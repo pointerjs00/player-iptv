@@ -149,7 +149,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   // ao voltar do player: o canal que estava a tocar recebe o foco
   final _scrollCanais = ScrollController();
   final _scrollGrupos = ScrollController();
-  final _focoRegresso = FocusNode();
+  FocusNode _focoRegresso = FocusNode();
   Canal? _canalAFocar;
 
   /// A coluna dos canais (não recebe o foco: diz se o foco está num canal).
@@ -509,9 +509,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     setState(() => _canalAFocar = canais[primeiro]);
     if (_scrollCanais.hasClients) _scrollCanais.jumpTo(0);
     // depois do frame: o primeiro canal já está construído (com o nó de regresso)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focoRegresso.requestFocus();
-    });
+    _focarLinha();
     return KeyEventResult.handled;
   }
 
@@ -873,6 +871,18 @@ class _TelaConteudoState extends State<TelaConteudo> {
     _focarNoCanal(canais, volta);
   }
 
+  /// Dá o foco à linha de [_canalAFocar], depois de construída. Cada linha recebe um nó novo (e a chave
+  /// dela muda): com o mesmo nó a passar de linha em linha, a anterior não sabia que tinha perdido o
+  /// foco e ficava com o fundo do realce preso.
+  void _focarLinha() {
+    final anterior = _focoRegresso;
+    setState(() => _focoRegresso = FocusNode());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focoRegresso.requestFocus();
+      anterior.dispose();
+    });
+  }
+
   /// Rola até ao canal `i` (deixa-o a meio) e dá-lhe o foco.
   void _focarNoCanal(List<Canal> canais, int i) {
     setState(() => _canalAFocar = canais[i]);
@@ -882,9 +892,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
       _scrollCanais.jumpTo((_margemLista + i * h - p.viewportDimension / 2 + h / 2)
           .clamp(0.0, p.maxScrollExtent));
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focoRegresso.requestFocus();
-    });
+    _focarLinha();
   }
 
   /// ↑ (`d` −1) ou ↓ (1) num canal com um separador a seguir: o foco vai ao canal do outro lado dele
@@ -912,9 +920,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
       final alvo = p.pixels > cima ? cima : (p.pixels < baixo ? baixo : p.pixels);
       if (alvo != p.pixels) _scrollCanais.jumpTo(alvo.clamp(0.0, p.maxScrollExtent));
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focoRegresso.requestFocus();
-    });
+    _focarLinha();
     return true;
   }
 
@@ -1845,6 +1851,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                 onSecondaryTap: favorito,
                 child: Stack(children: [
                   RealceFoco(
+                    key: identical(c, _canalAFocar) ? ObjectKey(_focoRegresso) : null,
                     construir: (_, aoMudarFoco) => ListTile(
                       onFocusChange: (f) {
                         aoMudarFoco(f);
@@ -2101,9 +2108,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
       return;
     }
     setState(() => _canalAFocar = restantes[i.clamp(0, restantes.length - 1)]);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focoRegresso.requestFocus();
-    });
+    _focarLinha();
   }
 }
 

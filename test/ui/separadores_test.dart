@@ -150,4 +150,21 @@ void main() {
     await teclaDpad(t, k);
     expect(realces(), hasLength(1));
   });
+
+  testWidgets('saltar títulos de um lado para o outro não deixa o fundo do foco preso na linha anterior', (t) async {
+    await abrir(t, [c('RTP 1'), c('##### Desporto #####'), c('SPORT TV 1'), c('##### Kids #####'), c('PANDA')]);
+    // os fundos do foco (o focusColor do ListTile) que estão a pintar-se
+    int fundos() {
+      final material = Material.of(t.element(find.byKey(const Key('lista-canais')))) as dynamic;
+      return (material.debugInkFeatures as List? ?? const []).whereType<InkHighlight>().where((h) => h.active).length;
+    }
+
+    await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+    expect(fundos(), 1);
+    for (final (tecla, nome) in [(k, 'SPORT TV 1'), (k, 'PANDA'), (cima, 'SPORT TV 1'), (cima, 'RTP 1')]) {
+      await teclaDpad(t, tecla);
+      expect(textosFocados(), contains(nome));
+      expect(fundos(), 1, reason: 'em $nome');
+    }
+  });
 }
