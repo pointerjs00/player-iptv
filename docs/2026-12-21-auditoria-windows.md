@@ -99,3 +99,12 @@ Nota: no emulador o H.264 pára no 12.º fotograma (descodificador `c2.goldfish`
 locais), a partir de `590931a`; `feature/redesenho` com push feito. O `main` ficou em `ac8bcdb` (1.0.38): não foi pedido.
 
 Próximo passo: o João diz se o `main` avança também (fast-forward) e experimenta a atualização na app, no Windows e na TV.
+
+### A seguir: Gestor mais simples (em desenho, sem código)
+
+O João pediu (21/12) um Gestor mais intuitivo. O uso dele: importa de sites e do Telegram e as que já tem em Ver TV, verifica
+tudo e envia as que funcionam e as inconclusivas; com pressa para um jogo, vai a Ver TV mal haja umas 10 a funcionar.
+Proposta minha, por aprovar: um só ecrã com «Atualizar tudo» (fontes guardadas), envio para Ver TV à medida que funcionam e
+verificação em pausa durante o player. Maquete: https://claude.ai/artifact/A7B2nVJpoSeyFGJoZL2XX4 (privada).
+Próximo passo: a reação do João à maquete e o que fazer às listas de Ver TV que deixam de funcionar; depois o documento de
+desenho em `docs/`, a aprovação dele e só então o plano.
