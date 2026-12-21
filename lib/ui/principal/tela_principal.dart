@@ -352,23 +352,27 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
 
   bool _largo(BuildContext context) => MediaQuery.sizeOf(context).width >= larguraBarraLateral;
 
-  /// ESQUERDA (ou CIMA) no conteúdo sem nada nessa direção na secção: a secção na barra.
+  /// ESQUERDA (ou CIMA) no conteúdo sem nada nessa direção na secção: a secção na barra. BAIXO sem nada
+  /// por baixo fica onde está (a procura direcional saltava para a barra, para «Definições»).
   KeyEventResult _teclaConteudo(BuildContext context, KeyEvent e) {
     if (e is KeyUpEvent || !_largo(context)) return KeyEventResult.ignored;
     final esquerda = e.logicalKey == LogicalKeyboardKey.arrowLeft;
-    if (!esquerda && e.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
+    final baixo = e.logicalKey == LogicalKeyboardKey.arrowDown;
+    if (!esquerda && !baixo && e.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
     final atual = FocusManager.instance.primaryFocus;
     final seccao = _focosSeccao[_atual.index];
     if (atual == null || !atual.ancestors.contains(seccao)) return KeyEventResult.ignored;
     final r = atual.rect;
     // como a procura direcional: ESQUERDA na mesma faixa (um controlo noutra linha mais à
-    // esquerda não conta); CIMA em qualquer coluna
+    // esquerda não conta); CIMA e BAIXO em qualquer coluna
     final haMais = seccao.traversalDescendants.any((n) {
       if (n == atual || !n.canRequestFocus || n.skipTraversal || n.context == null) return false;
       final o = n.rect;
+      if (baixo) return o.center.dy >= r.bottom;
       return esquerda ? o.center.dx <= r.left && o.top < r.bottom && o.bottom > r.top : o.center.dy <= r.top;
     });
     if (haMais) return KeyEventResult.ignored;
+    if (baixo) return KeyEventResult.handled;
     _focosBarra[_atual.index].requestFocus();
     return KeyEventResult.handled;
   }

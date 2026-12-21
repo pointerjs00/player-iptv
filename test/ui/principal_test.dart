@@ -166,6 +166,17 @@ void main() {
       } on FileSystemException {/* Windows */}
     });
 
+    testWidgets('D-pad: BAIXO na última lista fica nela (não salta para a barra)', (t) async {
+      ecraTvTeste(t);
+      await t.runAsync(() => bib.adicionar([Importada(contaDeLinha('http://a.com/l.m3u')!)]));
+      await t.pumpWidget(appTeste(_casca(verTv: TelaInicio(biblioteca: bib))));
+      await t.pump();
+      await t.pump();
+      expect(textosFocados(), contains('001A'));
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      expect(textosFocados(), contains('001A'));
+    });
+
     testWidgets('D-pad: ESQUERDA no conteúdo chega à barra; DIREITA volta ao conteúdo', (t) async {
       ecraTvTeste(t);
       await t.runAsync(() => bib.adicionar([
