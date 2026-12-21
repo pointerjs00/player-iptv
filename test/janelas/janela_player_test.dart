@@ -44,6 +44,12 @@ void main() {
   });
   tearDown(() => janela.fechar());
 
+  test('o título da janela é o canal a tocar e a lista dele', () {
+    const canais = [Canal(id: '1', nome: 'RTP 1', grupo: 'g'), Canal(id: '2', nome: 'SIC', grupo: 'g')];
+    expect(tituloJanela(canais, 1, 'Casa'), 'SIC — Casa');
+    expect(tituloJanela(canais, 1, 'Casa', ['A', 'B']), 'SIC — B', reason: 'as fontes de um jogo');
+  });
+
   test('«visto» só quando o canal dá imagem (e é o canal que se abriu)', () async {
     final vistos = <String>[];
     await janela.mostrar(_lista, _canais, 0, aoVer: (c) => vistos.add(c.id));

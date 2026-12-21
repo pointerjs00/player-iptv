@@ -682,8 +682,13 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
       setState(() => _erroAtual = tr('Nenhuma das {0} fontes funcionou', [_canais.length]));
       return;
     }
-    mostrarMensagem(context, tr('{0} não respondeu na lista {1}; a tentar a lista {2}…',
-        [_canais[i].nome, _listaDe(_canais[i]), _listaDe(_canais[seguinte])]));
+    final de = _listaDe(_canais[i]), para = _listaDe(_canais[seguinte]);
+    mostrarMensagem(
+        context,
+        de == para
+            // a mesma lista tem o canal mais do que uma vez: diz-se qual, não «da lista X para a lista X»
+            ? tr('{0} não respondeu; a tentar {1}, também na lista {2}…', [_canais[i].nome, _canais[seguinte].nome, de])
+            : tr('{0} não respondeu na lista {1}; a tentar a lista {2}…', [_canais[i].nome, de, para]));
     _irPara(seguinte);
   }
 

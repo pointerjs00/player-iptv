@@ -322,9 +322,8 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
         _troca = a.troca;
         _tempoVisto = _contadorPara(a);
       });
-      _janela
-        ?..title = '${a.canais[a.i].nome} — ${a.listas?[a.i] ?? a.lista}'
-        ..focus();
+      _porTitulo(a.i);
+      _janela?.focus();
     });
   }
 
@@ -341,6 +340,9 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
     };
   }
 
+  /// O título da janela é o canal a tocar (também depois de mudar de canal no player).
+  void _porTitulo(int i) => _janela?.title = tituloJanela(_canais, i, _lista, _listas);
+
   void _ecraInteiro() {
     final j = _janela;
     if (j != null) j.isFullScreen = !j.isFullScreen;
@@ -351,7 +353,8 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
         title: nomeApp,
         debugShowCheckedModeBanner: false,
         theme: temaApp(),
-        builder: (_, w) => TemaConformeRealce(child: w!),
+        // as mensagens no canto de cima, como na janela principal: em baixo tapavam os controlos
+        builder: (_, w) => TemaConformeRealce(child: AnfitriaoMensagens(child: w!)),
         locale: idiomaApp.value.locale,
         supportedLocales: _locales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -365,6 +368,7 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
                   nomeLista: _lista,
                   listaDe: _listas == null ? null : (c) => _listas![_canais.indexOf(c)],
                   trocaAutomatica: _troca,
+                  aoMudarCanal: _porTitulo,
                   aoFuncionar: (i) => widget.ligacao.funcionou(i, _canais[i].id),
                   resolver: (c, {continuar = false}) => widget.ligacao.fonte(_canais.indexOf(c)),
                   // o guia está na janela principal: pede-se o programa por cada canal

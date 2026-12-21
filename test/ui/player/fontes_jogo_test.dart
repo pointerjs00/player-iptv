@@ -46,7 +46,7 @@ typedef _Montado = ({
 });
 
 Future<_Montado> _montar(WidgetTester t,
-    {required Future<FonteVideo> Function(int i) resolver, bool trocaAutomatica = true}) async {
+    {required Future<FonteVideo> Function(int i) resolver, bool trocaAutomatica = true, List<String> listas = _listas}) async {
   t.view.physicalSize = const Size(1920, 1080);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -64,7 +64,7 @@ Future<_Montado> _montar(WidgetTester t,
           canais: _fontes,
           indice: 0,
           nomeLista: _listas.first,
-          listaDe: (c) => _listas[_fontes.indexOf(c)],
+          listaDe: (c) => listas[_fontes.indexOf(c)],
           trocaAutomatica: trocaAutomatica,
           aoFuncionar: funcionou.add,
           aoTempoVisto: (c, d) => vistos.add((c.id, d)),
@@ -115,6 +115,14 @@ void main() {
     expect(find.byType(CartaoErroCanal), findsNothing);
     await _abrirComImagem(t, m.motor);
     expect(m.funcionou, [2], reason: 'o êxito fica para «funcionou da última vez»');
+    await _sair(t);
+  });
+
+  testWidgets('a fonte seguinte é da mesma lista: a mensagem diz o canal, não «a lista X» duas vezes', (t) async {
+    final m = await _montar(t, resolver: (i) => i < 1 ? _falha(i) : _ok(i), listas: ['Lista A', 'Lista A', 'Lista B']);
+    await t.pump();
+    await t.pump();
+    expect(m.mensagens.textos.single, 'SPORT TV 1 não respondeu; a tentar SPORT TV 1 FHD, também na lista Lista A…');
     await _sair(t);
   });
 

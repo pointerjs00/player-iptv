@@ -451,6 +451,28 @@ void main() {
     expect(e.velocidades.last, 0.5);
   });
 
+  for (final tv in [false, true]) {
+    testWidgets('«Voltar ao direto» e «Canal visto antes» aparecem sem mexer nos outros botões (TV: $tv)', (t) async {
+      final e = await _montar(t, tv: tv, comVolume: true, comProgresso: true);
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.pumpAndSettle();
+      Map<String, Rect> onde() => {
+            for (final d in ['Canal anterior', 'Recuar 10 s', 'Pausa', 'Avançar 10 s', 'Canal seguinte', 'Velocidade',
+              'Definições']) d: t.getRect(find.byTooltip(d)),
+          };
+      final antes = onde();
+      e.reconstruir!(() => e.podeAlternar = true);
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byTooltip('Canal visto antes'), findsOneWidget);
+      expect(onde(), antes);
+      e.atraso = const Duration(minutes: 3);
+      e.reconstruir!(() {});
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byTooltip('Voltar ao direto'), findsOneWidget);
+      expect(onde(), antes);
+    });
+  }
+
   testWidgets('"Em direto" quando não há atraso; atrás do direto mostra o atraso e "Voltar ao direto"', (t) async {
     final e = await _montar(t);
     await _tecla(t, LogicalKeyboardKey.select);
@@ -529,14 +551,21 @@ void main() {
       e.reconstruir!(() => e.atraso = const Duration(seconds: 20));
       await t.pumpAndSettle();
       final vistos = <String?>[];
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 4; i++) {
         await _tecla(t, LogicalKeyboardKey.arrowRight);
         vistos.add(_focado());
       }
-      expect(vistos, ['Avançar 10 s', 'Canal seguinte', 'Velocidade', 'Voltar ao direto', 'Definições']);
-      await _tecla(t, LogicalKeyboardKey.arrowLeft);
+      expect(vistos, ['Avançar 10 s', 'Canal seguinte', 'Velocidade', 'Definições']);
+      await _tecla(t, LogicalKeyboardKey.arrowUp);
+      expect(_focado(), 'Voltar ao direto');
+      await _tecla(t, LogicalKeyboardKey.arrowUp);
+      expect(_focado(), 'Voltar');
+      await _tecla(t, LogicalKeyboardKey.arrowDown);
+      expect(_focado(), 'Pausa');
+      await _tecla(t, LogicalKeyboardKey.arrowUp);
       await _tecla(t, LogicalKeyboardKey.select);
       expect(e.acoes.last, AcaoPlayer.voltarAoDireto);
+      expect(_focado(), 'Pausa', reason: 'o botão vai desaparecer: o foco não se perde');
     });
   }
 
@@ -662,7 +691,8 @@ void main() {
     testWidgets('na barra há um botão (só com um canal anterior), ao alcance das setas', (t) async {
       final e = await _montar(t);
       await _tecla(t, LogicalKeyboardKey.select);
-      expect(find.byTooltip('Canal visto antes'), findsNothing);
+      IconButton alternar() => t.widget(find.widgetWithIcon(IconButton, Icons.swap_horiz_rounded));
+      expect(alternar().onPressed, isNull, reason: 'apagado: ainda não há canal anterior');
       e.reconstruir!(() => e.podeAlternar = true);
       await t.pumpAndSettle();
       for (var i = 0; i < 3; i++) {

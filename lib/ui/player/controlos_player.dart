@@ -142,6 +142,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
   final _play = FocusNode(debugLabel: 'play/pausa');
   final _botaoDefinicoes = FocusNode(debugLabel: 'definições');
   final _botaoVoltar = FocusNode(debugLabel: 'voltar');
+  final _botaoDireto = FocusNode(debugLabel: 'voltar ao direto');
   final _progresso = FocusNode(debugLabel: 'progresso');
   final _painel = FocusNode(debugLabel: 'painel', skipTraversal: true);
   Timer? _esconder;
@@ -193,6 +194,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
     _play.dispose();
     _botaoDefinicoes.dispose();
     _botaoVoltar.dispose();
+    _botaoDireto.dispose();
     _progresso.dispose();
     _painel.dispose();
     super.dispose();
@@ -514,15 +516,18 @@ class ControlosPlayerState extends State<ControlosPlayer> {
     final margem = alto ? Tokens.e16 : Tokens.e24;
     // ao toque, alvos de 48 (o tema é compacto)
     final estiloIcone = alto ? IconButton.styleFrom(minimumSize: const Size.square(48)) : null;
-    Widget botao(IconData i, String dica, AcaoPlayer a, {FocusNode? foco}) => IconButton(
+    Widget botao(IconData i, String dica, AcaoPlayer a, {FocusNode? foco, bool ligado = true}) => IconButton(
         focusNode: foco,
         icon: Icon(i, size: icone),
         tooltip: dica,
         color: Tokens.texto,
         style: estiloIcone,
-        onPressed: () => _botao(a));
-    final alternar =
-        e.podeAlternar ? botao(Icons.swap_horiz_rounded, tr('Canal visto antes'), AcaoPlayer.alternarCanal) : null;
+        onPressed: ligado ? () => _botao(a) : null);
+    // ao lado dos outros, está sempre lá (apagado enquanto não há canal anterior): os botões não
+    // mudam de sítio debaixo do rato ao fazer zapping
+    final alternar = e.podeAlternar || !alto
+        ? botao(Icons.swap_horiz_rounded, tr('Canal visto antes'), AcaoPlayer.alternarCanal, ligado: e.podeAlternar)
+        : null;
     final velocidade = Tooltip(
       message: tr('Velocidade'),
       child: TextButton(
@@ -549,16 +554,41 @@ class ControlosPlayerState extends State<ControlosPlayer> {
             style: estiloIcone,
             onPressed: widget.aoOutrasFontes,
           );
+    // junto do «há quanto tempo», por cima dos botões: aparece e desaparece sem os deslocar
     final voltarAoDireto = emDireto
         ? null
-        : Tooltip(
-            message: tr('Voltar ao direto'),
-            child: TextButton.icon(
-              onPressed: () => _botao(AcaoPlayer.voltarAoDireto),
-              icon: const Icon(Icons.skip_next_rounded, color: Tokens.mau),
-              label: Text(tr('Voltar ao direto'), style: TextStyle(fontSize: tv ? 18 : 15, color: Tokens.texto)),
+        : Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            includeSemantics: false,
+            onKeyEvent: (_, e) {
+              if (e is KeyUpEvent) return KeyEventResult.ignored;
+              switch (e.logicalKey) {
+                case LogicalKeyboardKey.arrowUp:
+                  _botaoVoltar.requestFocus();
+                case LogicalKeyboardKey.arrowDown:
+                  (widget.lerProgresso != null ? _progresso : _play).requestFocus();
+                case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight:
+                  break; // não há nada aos lados
+                default:
+                  return KeyEventResult.ignored;
+              }
+              return KeyEventResult.handled;
+            },
+            child: Tooltip(
+              message: tr('Voltar ao direto'),
+              child: TextButton.icon(
+                focusNode: _botaoDireto,
+                onPressed: () {
+                  _play.requestFocus(); // este botão vai desaparecer
+                  _botao(AcaoPlayer.voltarAoDireto);
+                },
+                icon: const Icon(Icons.skip_next_rounded, color: Tokens.mau),
+                label: Text(tr('Voltar ao direto'), style: TextStyle(fontSize: tv ? 18 : 15, color: Tokens.texto)),
+              ),
             ),
           );
+    void irParaCima() => (emDireto ? _botaoVoltar : _botaoDireto).requestFocus();
     final transporte = [
       botao(Icons.skip_previous_rounded, tr('Canal anterior'), AcaoPlayer.canalAnterior),
       if (widget.comSaltos) botao(Icons.replay_10_rounded, tr('Recuar 10 s'), AcaoPlayer.recuar),
@@ -644,7 +674,15 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         _Titulo(estado: e, linhas: alto ? 2 : 1),
-                        if (alto) Padding(padding: const EdgeInsets.only(top: Tokens.e8), child: indicador),
+                        if (alto)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Tokens.e8),
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: Tokens.e8,
+                              children: [indicador, ?voltarAoDireto],
+                            ),
+                          ),
                         if (widget.lerInfoStream != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
@@ -663,7 +701,13 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                           ),
                       ]),
                     ),
-                    if (!alto) ...[const SizedBox(width: Tokens.e16), indicador],
+                    if (!alto) ...[
+                      const SizedBox(width: Tokens.e16),
+                      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        indicador,
+                        if (voltarAoDireto != null) ...[const SizedBox(height: Tokens.e4), voltarAoDireto],
+                      ]),
+                    ],
                   ]),
                   // sempre lá (mesmo sem nada lido): a barra não muda de altura
                   if (widget.lerProgresso != null) ...[
@@ -674,9 +718,9 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                       janela: _janela,
                       focusNode: _progresso,
                       aoProcurar: _procurar,
-                      // CIMA vai ao "Voltar" de cima e BAIXO ao play/pausa (a procura direcional
+                      // CIMA vai ao "Voltar ao direto" (se houver) ou ao "Voltar" de cima e BAIXO ao play/pausa (a procura direcional
                       // podia escolher outro botão, ou nenhum)
-                      aoCima: _botaoVoltar.requestFocus,
+                      aoCima: irParaCima,
                       aoBaixo: _play.requestFocus,
                       aoPlayPausa: () => _botao(AcaoPlayer.playPausa),
                       aoAtividade: _agendar,
@@ -695,24 +739,34 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                         ],
                       ]),
                     ),
-                    ?voltarAoDireto,
                     if (volume != null) ...[const SizedBox(height: Tokens.e4), volume],
                   ] else
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: Tokens.e8,
-                      runSpacing: Tokens.e8,
-                      children: [
-                        ...transporte,
-                        ?alternar,
-                        const SizedBox(width: Tokens.e16),
-                        ?volume,
-                        velocidade,
-                        ?voltarAoDireto,
-                        ?outras,
-                        definicoes,
-                      ],
+                    // sem a barra de progresso, CIMA nos botões vai ao «Voltar ao direto» (se houver)
+                    Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      includeSemantics: false,
+                      onKeyEvent: (_, e) {
+                        if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
+                        if (emDireto || widget.lerProgresso != null) return KeyEventResult.ignored;
+                        _botaoDireto.requestFocus();
+                        return KeyEventResult.handled;
+                      },
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: Tokens.e8,
+                        runSpacing: Tokens.e8,
+                        children: [
+                          ...transporte,
+                          ?alternar,
+                          const SizedBox(width: Tokens.e16),
+                          ?volume,
+                          velocidade,
+                          ?outras,
+                          definicoes,
+                        ],
+                      ),
                     ),
                 ]),
               ),

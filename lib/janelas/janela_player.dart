@@ -295,6 +295,10 @@ typedef Abertura = ({
   bool troca,
 });
 
+/// O título da janela do player: o canal `i` e a lista dele (no modo «Jogo», a dessa fonte).
+String tituloJanela(List<Canal> canais, int i, String lista, [List<String>? listas]) =>
+    '${canais[i].nome} — ${listas?[i] ?? lista}';
+
 /// Lado da janela do player.
 class LigacaoPrincipal {
   LigacaoPrincipal._(this._sock);

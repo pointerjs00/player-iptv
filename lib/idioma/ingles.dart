@@ -1830,6 +1830,8 @@ const textosIngles = <String, String>{
       'Manager › Import › Telegram lists: channels are saved, with favourites (first in the list) and "All favourites", which searches them all at once.',
   'Nenhuma das {0} fontes funcionou':
       'None of the {0} sources worked',
+  '{0} não respondeu; a tentar {1}, também na lista {2}…':
+      '{0} did not respond; trying {1}, also on list {2}…',
   '{0} não respondeu na lista {1}; a tentar a lista {2}…':
       '{0} did not respond on list {1}; trying list {2}…',
   'Onde ver: {0}':
