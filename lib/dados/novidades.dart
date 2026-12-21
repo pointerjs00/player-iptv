@@ -19,6 +19,19 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.39', '2026-12-21', [
+    'A app já não se fecha sozinha com um leitor de ecrã, ou outro programa de acessibilidade, ligado no Windows.',
+    'Os títulos no meio dos canais (como «##### Portugal #####») já não são canais: aparecem como separadores, não abrem o player e não contam no total.',
+    'No Windows, a tecla Esc volta atrás em todos os ecrãs, como o Voltar do comando.',
+    '«Continuar a ver» e os vistos só guardam canais que deram imagem.',
+    'Ao ver um canal: os botões ficam sempre no mesmo sítio, mesmo num canal que falha, e os avisos passam para o canto de cima.',
+    'Na TV: o realce já não fica preso em linhas sem o foco, BAIXO na última linha já não salta para o menu e o ✓ do teclado já não tira o foco do campo.',
+    'Gestor: o que se marca em Verificar chega marcado a Exportar, o resumo conta as inconclusivas e, ao juntar uma lista, Enter confirma.',
+    'Sem uma app para escolher ficheiros (acontece em muitas TV), a app explica o que fazer.',
+    'Os avisos do canto já não tapam os cliques e podem fechar-se, e «verificada há 5 min» avança sem sair do ecrã.',
+    if (!edicaoPartilha)
+      'Jogos: os resultados aparecem logo atualizados, com a hora de início e o dia certo depois da meia-noite.',
+  ]),
   // só a edição de partilha muda: na completa a versão fica sem novidades (sem aviso)
   Novidades('1.0.38', '2026-12-13', [
     if (!edicaoPartilha) ...[

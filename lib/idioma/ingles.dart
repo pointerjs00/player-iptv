@@ -510,6 +510,26 @@ const textosIngles = <String, String>{
       'leave without changing',
   'Nada a decorrer':
       'Nothing running',
+  'A app já não se fecha sozinha com um leitor de ecrã, ou outro programa de acessibilidade, ligado no Windows.':
+      'The app no longer closes by itself when a screen reader, or another accessibility program, is running on Windows.',
+  'Os títulos no meio dos canais (como «##### Portugal #####») já não são canais: aparecem como separadores, não abrem o player e não contam no total.':
+      'Headings among the channels (such as "##### Portugal #####") are no longer channels: they show as dividers, do not open the player and are not counted in the total.',
+  'No Windows, a tecla Esc volta atrás em todos os ecrãs, como o Voltar do comando.':
+      'On Windows, the Esc key goes back on every screen, like Back on the remote.',
+  '«Continuar a ver» e os vistos só guardam canais que deram imagem.':
+      '"Continue watching" and the watched list only keep channels that actually showed a picture.',
+  'Ao ver um canal: os botões ficam sempre no mesmo sítio, mesmo num canal que falha, e os avisos passam para o canto de cima.':
+      'While watching: the buttons always stay in the same place, even on a channel that fails, and notices move to the top corner.',
+  'Na TV: o realce já não fica preso em linhas sem o foco, BAIXO na última linha já não salta para o menu e o ✓ do teclado já não tira o foco do campo.':
+      'On TV: the highlight no longer sticks to rows without focus, DOWN on the last row no longer jumps to the menu, and the keyboard ✓ no longer takes focus away from the field.',
+  'Gestor: o que se marca em Verificar chega marcado a Exportar, o resumo conta as inconclusivas e, ao juntar uma lista, Enter confirma.':
+      'Manager: what you select in Check arrives already selected in Export, the summary counts the inconclusive ones and, when adding a list, Enter confirms.',
+  'Sem uma app para escolher ficheiros (acontece em muitas TV), a app explica o que fazer.':
+      'Without an app for choosing files (common on many TVs), the app explains what to do.',
+  'Os avisos do canto já não tapam os cliques e podem fechar-se, e «verificada há 5 min» avança sem sair do ecrã.':
+      'Corner notices no longer block clicks and can be closed, and "checked 5 min ago" moves on without leaving the screen.',
+  'Jogos: os resultados aparecem logo atualizados, com a hora de início e o dia certo depois da meia-noite.':
+      'Matches: scores show up to date straight away, with the start time and the right day after midnight.',
   '{0} funcionam, {1} não':
       '{0} work, {1} don\'t',
   '1 funciona, {0} não':
