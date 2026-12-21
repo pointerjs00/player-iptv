@@ -11,6 +11,7 @@ import 'package:player_iptv/direto/gravador.dart';
 import 'package:player_iptv/direto/sessao_direto.dart';
 import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/ui/player/barra_progresso.dart';
+import 'package:player_iptv/ui/player/cartao_erro.dart';
 import 'package:player_iptv/ui/player/configuracao_mpv.dart';
 import 'package:player_iptv/ui/player/motor_na_sessao.dart';
 import 'package:player_iptv/ui/player/motor_reproducao.dart';
@@ -537,6 +538,34 @@ void main() {
     expect(m.motor.aberturas.last.url, startsWith('http://127.0.0.1:4567/codigo2/'));
     // o motor parou antes de a sessão anterior fechar
     expect(m.registo.indexOf('exo1: parou'), lessThan(m.registo.indexOf('sessao1: fechar')));
+    await _sair(t);
+  });
+
+  testWidgets('um canal que falha: os botões não mudam de sítio e a imagem do anterior não fica por trás do erro', (t) async {
+    final m = _Montagem()..falhar = (n) => n == 2;
+    await m.montar(t);
+    await _abrirComImagem(t, m.motor);
+    Rect play() => t.getRect(find.byTooltip('Canal seguinte'));
+    expect(find.byTooltip('Recuar 10 s'), findsOneWidget);
+    expect(find.byKey(const Key('tapar-video-erro')), findsNothing);
+    final antes = play();
+    await t.sendKeyEvent(LogicalKeyboardKey.channelUp);
+    await _reabrir(t);
+    expect(find.byType(CartaoErroCanal), findsOneWidget);
+    expect(find.byTooltip('Recuar 10 s'), findsOneWidget);
+    expect(find.byType(BarraProgresso), findsOneWidget);
+    expect(play(), antes);
+    // o vídeo do ExoPlayer é uma superfície por baixo do Flutter: guarda a última imagem
+    final tapa = t.widget<ColoredBox>(find.byKey(const Key('tapar-video-erro')));
+    expect(tapa.color, Colors.black);
+    await _sair(t);
+  });
+
+  testWidgets('sem direto gravado (recuo Desligado), um canal que falha não mostra saltos que nunca houve', (t) async {
+    final m = _Montagem()..falhar = (n) => n == 1;
+    await m.montar(t, recuo: RecuoDireto.desligado);
+    expect(find.byType(CartaoErroCanal), findsOneWidget);
+    expect(find.byTooltip('Recuar 10 s'), findsNothing);
     await _sair(t);
   });
 

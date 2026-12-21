@@ -1193,6 +1193,12 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
   /// O gravado serve para recuar e pausar (não é a sessão só para coser: [_soCostura]).
   bool get _comRecuo => _gravado && !_soCostura;
 
+  /// A abrir, ou com o canal a falhar, mas com o direto gravado ligado: a barra e os saltos ficam à
+  /// espera (sem fazer nada), senão apareciam e desapareciam em cada canal e os outros botões mudavam
+  /// de sítio.
+  bool get _recuoAEspera =>
+      (_aAbrir || _erro != null) && widget.criarSessao != null && _prefs.recuoDireto != RecuoDireto.desligado;
+
   /// O canal continua na sessão que está aberta (a do mesmo canal, já pronta).
   bool _mesmaSessao(Canal canal) => _gravado && _chaveSessao == _chave(canal) && !_sessaoEsgotada;
 
@@ -2267,13 +2273,13 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
         lerInfoStream: exo ? _infoDoMotor : () => _leitor.ler(propriedadesInfoStream),
         // o direto gravado: a janela gravada (nos dois motores); sem mpv, a janela do motor quando ele
         // procura sozinho (HLS, filmes)
-        lerProgresso: _comRecuo
+        lerProgresso: _comRecuo || (exo && !_exoProcuravel && _recuoAEspera)
             ? () async => _janelaGravada()
             : exo
                 ? (_exoProcuravel ? _janelaDoMotor : null)
                 : () async => janelaDe(await _leitor.ler(propriedadesProgresso)),
         aoProcurar: _procurar,
-        comSaltos: _comRecuo || !exo || _exoProcuravel,
+        comSaltos: _comRecuo || !exo || _exoProcuravel || _recuoAEspera,
         aoAgir: _agir,
         aoMudarVelocidade: _mudarVelocidade,
         definicoes: _definicoes,
@@ -2335,6 +2341,8 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
                 ],
               ),
             ),
+          // o vídeo do ExoPlayer (por baixo da interface) guarda a última imagem do canal anterior
+          if (exo && _erro != null) const ColoredBox(key: Key('tapar-video-erro'), color: Colors.black),
           if (_erro != null)
             CartaoErroCanal(
               texto: '${canal.nome}: $_erro',
