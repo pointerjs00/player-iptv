@@ -165,11 +165,13 @@ class _ControloVolumeState extends State<ControloVolume> with SingleTickerProvid
                               thumbShape: RoundSliderThumbShape(enabledThumbRadius: _aEditar ? 10 : 7),
                               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                             ),
-                            child: Slider(
-                              key: const ValueKey('volumeBarra'),
-                              value: mudo ? 0 : widget.volume.clamp(0, 100),
-                              max: 100,
-                              onChanged: _mudar,
+                            child: CamadaPropria(
+                              child: Slider(
+                                key: const ValueKey('volumeBarra'),
+                                value: mudo ? 0 : widget.volume.clamp(0, 100),
+                                max: 100,
+                                onChanged: _mudar,
+                              ),
                             ),
                           ),
                         ),

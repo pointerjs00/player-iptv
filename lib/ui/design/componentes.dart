@@ -373,6 +373,21 @@ class _CartaoModernoState extends State<CartaoModerno> {
   }
 }
 
+/// Uma `Overlay` só para `child`, à medida dele. Todo o [Slider] tem de estar dentro de uma: ele deixa
+/// sempre aberta a camada do balão do valor, que ia parar à `Overlay` da app. Com o Slider fora da
+/// árvore de acessibilidade (uma secção escondida, `ExcludeSemantics`), essa camada seguia na mesma,
+/// sem pai, e no Windows uma árvore inválida acaba por fechar a app quando há um leitor de ecrã ou
+/// outro cliente de acessibilidade ligado.
+class CamadaPropria extends StatelessWidget {
+  const CamadaPropria({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Overlay.wrap(clipBehavior: Clip.none, alwaysSizeToContent: true, child: child);
+}
+
 /// Um [Slider] para o comando: ESQUERDA/DIREITA mudam o valor e CIMA/BAIXO passam sempre ao
 /// controlo de cima/de baixo. O Slider do Material, no modo de navegação "tradicional" (o que o
 /// Android TV dá), também usa CIMA/BAIXO para mudar o valor e o foco ficava preso nele. Com o foco
@@ -409,13 +424,15 @@ class _DeslizadorTvState extends State<DeslizadorTv> {
           // só o Slider vê a navegação "direcional": não apanha CIMA/BAIXO
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(navigationMode: NavigationMode.directional),
-            child: Slider(
-              value: widget.value,
-              onChanged: widget.onChanged,
-              min: widget.min,
-              max: widget.max,
-              divisions: widget.divisions,
-              label: widget.label,
+            child: CamadaPropria(
+              child: Slider(
+                value: widget.value,
+                onChanged: widget.onChanged,
+                min: widget.min,
+                max: widget.max,
+                divisions: widget.divisions,
+                label: widget.label,
+              ),
             ),
           ),
         ),
