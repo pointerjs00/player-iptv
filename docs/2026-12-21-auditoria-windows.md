@@ -95,5 +95,7 @@ substituto do Android, `escolherFicheiros` explica-se (`temEscolha` no `MainActi
 
 Nota: no emulador o H.264 pára no 12.º fotograma (descodificador `c2.goldfish` do emulador, não da app); com MPEG-4 corre a 25 fps.
 
-Próximo passo: 1.0.39+40 preparada (commit `chore: 1.0.39`, pacotes das duas edições em `dist/TVIntel-1.0.39/`). Falta o João
-dizer se é para publicar: push de `feature/redesenho` e as releases `v1.0.39` (6 pacotes) e `partilha-v1.0.39` (3).
+21/12: 1.0.39 publicada a pedido do João (`v1.0.39`, latest, e `partilha-v1.0.39`, com os SHA-256 iguais aos dos pacotes
+locais), a partir de `590931a`; `feature/redesenho` com push feito. O `main` ficou em `ac8bcdb` (1.0.38): não foi pedido.
+
+Próximo passo: o João diz se o `main` avança também (fast-forward) e experimenta a atualização na app, no Windows e na TV.
