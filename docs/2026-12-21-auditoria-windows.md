@@ -106,5 +106,7 @@ O João pediu (21/12) um Gestor mais intuitivo. O uso dele: importa de sites e d
 tudo e envia as que funcionam e as inconclusivas; com pressa para um jogo, vai a Ver TV mal haja umas 10 a funcionar.
 Proposta minha, por aprovar: um só ecrã com «Atualizar tudo» (fontes guardadas), envio para Ver TV à medida que funcionam e
 verificação em pausa durante o player. Maquete: https://claude.ai/artifact/A7B2nVJpoSeyFGJoZL2XX4 (privada).
+Decisão do João: todas as opções têm de estar à vista e ser intuitivas (nada escondido em «Mais opções»). A maquete passou a
+ter, no mesmo ecrã, «Atualizar tudo», as cinco formas de juntar, os filtros e a lista, e uma barra de ações fixa.
 Próximo passo: a reação do João à maquete e o que fazer às listas de Ver TV que deixam de funcionar; depois o documento de
 desenho em `docs/`, a aprovação dele e só então o plano.
