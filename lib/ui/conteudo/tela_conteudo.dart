@@ -1026,7 +1026,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   Widget _barraTopo(bool largo) {
     final tv = ecraTv(context);
     final l = widget.lista;
-    final total = _conteudo?.canais.length;
+    final total = _conteudo?.totalCanais;
     final carregado = _conteudo != null;
     final tamanho = tv ? 16.0 : 14.0;
     final estilo = TextStyle(fontSize: tamanho);

@@ -68,6 +68,14 @@ const _httpInconclusivos = {
   461: 'servidor recusou temporariamente (461)',
 };
 
+/// Porque é que a ligação falhou, pelo código do sistema (Windows · Linux/Android). O texto do sistema
+/// vem na língua dele e não diz nada a quem usa a app («The semaphore timeout period has expired»).
+String _motivoLigacao(SocketException e) => switch (e.osError?.errorCode) {
+      121 || 10060 || 110 => tr('o servidor não respondeu a tempo'),
+      1225 || 10061 || 111 => tr('o servidor recusou a ligação'),
+      _ => tr('não foi possível ligar ao servidor'),
+    };
+
 ResultadoVerificacao classificarFalha(Object e) {
   if (e is ErroHttp) {
     final d = _httpDefinitivos[e.status];
@@ -82,7 +90,7 @@ ResultadoVerificacao classificarFalha(Object e) {
     return ResultadoVerificacao(EstadoV.inconclusivo, tr('resposta grande demais (mais de {0} MB)', [e.maxBytes ~/ (1024 * 1024)]));
   }
   if (e is SocketException) {
-    return ResultadoVerificacao(EstadoV.inconclusivo, tr('ligação falhou ({0})', [semSegredos(e.osError?.message ?? e.message)]));
+    return ResultadoVerificacao(EstadoV.inconclusivo, _motivoLigacao(e));
   }
   if (e is HttpException) return ResultadoVerificacao(EstadoV.inconclusivo, tr('ligação cortada pelo servidor'));
   return ResultadoVerificacao(EstadoV.inconclusivo, descreverErro(e));

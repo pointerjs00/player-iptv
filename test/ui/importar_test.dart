@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
@@ -212,6 +213,67 @@ void main() {
       final c = area.listas.single.conta;
       expect((c.tipo, c.endereco, c.utilizador, c.password), (Tipo.xtream, 'http://s.com:8080', 'ana', 'pw'));
       expect(find.text('Novas no Gestor'), findsOneWidget);
+    });
+
+    testWidgets('Enter no último campo junta a lista (sem ir ao botão)', (t) async {
+      Future<void> escrever(String rotulo, String texto) async {
+        final f = find.widgetWithText(TextField, rotulo);
+        await t.tap(f);
+        await t.pump();
+        await t.pump();
+        await t.enterText(f, texto);
+      }
+
+      Future<void> enter() async {
+        await t.runAsync(() async {
+          await t.sendKeyEvent(LogicalKeyboardKey.enter);
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+        await t.pump();
+        await t.pump();
+      }
+
+      await abrir(t, base: () => 'http://127.0.0.1:1/');
+      await t.tap(find.text('Adicionar lista'));
+      await t.pump();
+      await t.tap(find.text('Lista M3U'));
+      await t.pump();
+      await escrever('Endereço da lista', 'http://x.com/l.m3u');
+      await enter();
+      expect(area.listas.single.conta.endereco, 'http://x.com/l.m3u');
+      // com vários campos, só o último confirma: nos outros ainda falta preencher
+      await t.tap(find.text('Xtream (servidor e conta)'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1)); // senão, tocar no mesmo sítio conta como toque duplo
+      await escrever('Servidor', 'http://s.com:8080');
+      await enter();
+      expect(area.listas, hasLength(1));
+      expect(find.textContaining('Escreva'), findsNothing, reason: 'não se queixa do que ainda se vai escrever');
+      await escrever('Utilizador', 'ana');
+      await escrever('Palavra-passe', 'pw');
+      await enter();
+      expect(area.listas, hasLength(2));
+    });
+
+    testWidgets('Enter no campo de um site junta-o aos guardados', (t) async {
+      await abrir(t, base: () => 'http://127.0.0.1:1/');
+      await escolherStb(t);
+      final f = find.widgetWithText(TextField, 'Juntar um site');
+      await t.tap(f);
+      await t.pump();
+      await t.pump();
+      await t.enterText(f, 'https://blog.exemplo.pt');
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.pump();
+      expect(t.widget<TextField>(f).controller!.text, isEmpty);
+      expect(find.textContaining('blog.exemplo.pt'), findsWidgets);
+    });
+
+    testWidgets('com uma só lista em Ver TV, o texto vai no singular', (t) async {
+      await abrir(t, base: () => 'http://127.0.0.1:1/');
+      await t.runAsync(() => bib.adicionar([Importada(contaDeLinha('http://a.com/l.m3u')!)]));
+      await t.pump();
+      expect(find.text('A lista que já tens'), findsOneWidget);
     });
 
     testWidgets('Adicionar lista: cria uma tarefa e o resultado mostra os números', (t) async {

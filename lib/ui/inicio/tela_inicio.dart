@@ -317,7 +317,7 @@ class _TelaInicioState extends State<TelaInicio> {
     try {
       final c = await (widget.abrirLista ?? _abrirPeloProtocolo)(l.conta);
       await widget.biblioteca.guardarCanais(l.id, c);
-      avisar(tr('Canais de {0} atualizados · {1}', [nome, c.canais.length]), tipo: MensagemTipo.sucesso);
+      avisar(tr('Canais de {0} atualizados · {1}', [nome, c.totalCanais]), tipo: MensagemTipo.sucesso);
     } catch (e) {
       avisar(tr('Não foi possível atualizar {0}: {1}', [nome, e is ErroLista ? e.mensagem : descreverErro(e)]),
           tipo: MensagemTipo.erro);

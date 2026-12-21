@@ -672,7 +672,11 @@ class _TelaImportarState extends State<TelaImportar> {
               edicaoPartilha ? tr('Blogger, WordPress…') : tr('stbstalker, Blogger, WordPress…')),
           (OrigemImportacao.telegram, Icons.send_outlined, tr('Listas do Telegram'), tr('De um canal público')),
           (OrigemImportacao.doPlayer, Icons.download_for_offline_outlined, tr('De Ver TV'),
-              nPlayer == 0 ? tr('Ainda não há listas em Ver TV') : tr('As {0} listas que já tens', [nPlayer])),
+              switch (nPlayer) {
+                0 => tr('Ainda não há listas em Ver TV'),
+                1 => tr('A lista que já tens'),
+                _ => tr('As {0} listas que já tens', [nPlayer]),
+              }),
         ];
         // todas as origens numa só linha (assim, BAIXO de qualquer uma vai ao painel, não a outra
         // origem); num ecrã estreito (telemóvel) ficam uma por linha
@@ -895,7 +899,7 @@ class _TelaImportarState extends State<TelaImportar> {
         const SizedBox(height: Tokens.e8),
       ],
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _campo(_site, tr('Juntar um site'), 'https://blog.exemplo.pt')),
+        Expanded(child: _campo(_site, tr('Juntar um site'), 'https://blog.exemplo.pt', aoConfirmar: _juntarSite)),
         const SizedBox(width: Tokens.e8),
         Padding(
           padding: const EdgeInsets.only(top: Tokens.e8),
@@ -976,7 +980,7 @@ class _TelaImportarState extends State<TelaImportar> {
         const SizedBox(height: Tokens.e8),
       ],
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _campo(_canalTg, tr('Juntar um canal'), '@nome_do_canal')),
+        Expanded(child: _campo(_canalTg, tr('Juntar um canal'), '@nome_do_canal', aoConfirmar: _juntarCanalTg)),
         const SizedBox(width: Tokens.e8),
         Padding(
           padding: const EdgeInsets.only(top: Tokens.e8),
@@ -992,11 +996,14 @@ class _TelaImportarState extends State<TelaImportar> {
   }
 
   /// Um campo de uma linha com rótulo (o comando da TV só abre o teclado com OK: ver CampoTv).
-  Widget _campo(TextEditingController c, String rotulo, String exemplo) => Padding(
+  /// [aoConfirmar] (Enter) é só do último campo: nos outros, o teclado passa ao campo seguinte.
+  Widget _campo(TextEditingController c, String rotulo, String exemplo, {VoidCallback? aoConfirmar}) => Padding(
         padding: const EdgeInsets.only(bottom: Tokens.e8),
         child: CampoTv(
           controller: c,
           decoration: InputDecoration(labelText: rotulo, hintText: exemplo),
+          textInputAction: aoConfirmar == null ? TextInputAction.next : TextInputAction.done,
+          onSubmitted: aoConfirmar == null ? null : (_) => aoConfirmar(),
         ),
       );
 
@@ -1018,18 +1025,19 @@ class _TelaImportarState extends State<TelaImportar> {
   List<Widget> _campos() => switch (_forma) {
         FormaLista.portalMac => [
             _campo(_endereco, tr('Endereço do portal'), 'http://portal.com:8080/c/'),
-            _campo(_mac, tr('Endereço MAC'), '00:1A:79:12:34:56'),
+            _campo(_mac, tr('Endereço MAC'), '00:1A:79:12:34:56', aoConfirmar: _juntar),
           ],
         FormaLista.xtreamLink => [
-            _campo(_endereco, tr('Link Xtream'), 'http://servidor.com:8080/get.php?username=…&password=…'),
+            _campo(_endereco, tr('Link Xtream'), 'http://servidor.com:8080/get.php?username=…&password=…',
+                aoConfirmar: _juntar),
           ],
         FormaLista.xtreamConta => [
             _campo(_endereco, tr('Servidor'), 'http://servidor.com:8080'),
             _campo(_utilizador, tr('Utilizador'), ''),
-            _campo(_password, tr('Palavra-passe'), ''),
+            _campo(_password, tr('Palavra-passe'), '', aoConfirmar: _juntar),
           ],
         FormaLista.m3u => [
-            _campo(_endereco, tr('Endereço da lista'), 'http://servidor.com/lista.m3u'),
+            _campo(_endereco, tr('Endereço da lista'), 'http://servidor.com/lista.m3u', aoConfirmar: _juntar),
           ],
         FormaLista.varias => [
             _explicacao(tr('Cole as listas, uma por linha (portal e MAC, ligação Xtream ou M3U).')),

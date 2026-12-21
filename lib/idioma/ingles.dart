@@ -824,6 +824,7 @@ const textosIngles = <String, String>{
       'From Watch TV',
   'Ainda não há listas em Ver TV':
       'There are no lists in Watch TV yet',
+  'A lista que já tens': 'The list you already have',
   'As {0} listas que já tens':
       'The {0} lists you already have',
   'Escolha um ou mais ficheiros: Accounts.json, .ini, .m3u ou .txt.':
@@ -1302,8 +1303,7 @@ const textosIngles = <String, String>{
       'timed out',
   'resposta grande demais (mais de {0} MB)':
       'reply too large (more than {0} MB)',
-  'ligação falhou ({0})':
-      'connection failed ({0})',
+  'o servidor recusou a ligação': 'the server refused the connection',
   'ligação cortada pelo servidor':
       'connection cut by the server',
   'na fila':

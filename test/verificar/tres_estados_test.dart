@@ -24,6 +24,23 @@ void main() {
   final v = Verificador(dns: _semDns, espera: Duration.zero, pausaReteste: Duration.zero);
   Future<ResultadoVerificacao> uma(Conta c) => v.verificarUmaVez(c, const ['rtp1']);
 
+  test('uma ligação falhada diz o motivo em português, nunca o texto do sistema', () {
+    String motivo(int codigo) {
+      final r = classificarFalha(SocketException('Connection failed', osError: OSError('The semaphore timeout', codigo)));
+      expect(r.estado, EstadoV.inconclusivo);
+      return r.motivo;
+    }
+
+    // Windows e Linux/Android têm códigos diferentes para o mesmo
+    for (final c in [121, 10060, 110]) {
+      expect(motivo(c), 'o servidor não respondeu a tempo', reason: '$c');
+    }
+    for (final c in [1225, 10061, 111]) {
+      expect(motivo(c), 'o servidor recusou a ligação', reason: '$c');
+    }
+    expect(motivo(9999), 'não foi possível ligar ao servidor');
+  });
+
   group('C1: Xtream', () {
     Conta conta() => Conta('x', Tipo.xtream, srv.url, utilizador: 'u', password: 'p');
     Resposta painel(HttpRequest p,

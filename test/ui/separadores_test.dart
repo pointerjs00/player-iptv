@@ -68,6 +68,7 @@ void main() {
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
     expect(textosFocados(), contains('RTP 1'));
     expect(find.text('1 de 2'), findsOneWidget, reason: 'o contador é só dos canais');
+    expect(find.text('2 canais'), findsOneWidget, reason: 'e o total do topo também');
     await teclaDpad(t, k);
     expect(textosFocados(), contains('SPORT TV 1'));
     expect(find.text('2 de 2'), findsOneWidget);
