@@ -35,6 +35,9 @@ class Canal {
   /// O id do canal no guia (Xtream `epg_channel_id`); '' = sem (no Stalker o guia usa o [id]).
   final String epg;
 
+  /// Uma linha de título no meio dos canais («##### Portugal #####»): não se abre nem conta.
+  bool get separador => eSeparador(nome);
+
   Map<String, dynamic> paraJson() => {
         'id': id, 'nome': nome, 'grupo': grupo, 'url': url, 'logo': logo, 'cmd': cmd,
         if (userAgent != null) 'ua': userAgent,
@@ -72,9 +75,13 @@ class ConteudoLista {
 
   List<Canal> doGrupo(String g) => [for (final c in canais) if (c.grupo == g) c];
 
+  /// Quantos canais tem, sem os separadores.
+  late final int totalCanais = canais.where((c) => !c.separador).length;
+
   Map<String, int> contagens() {
     final m = <String, int>{};
     for (final c in canais) {
+      if (c.separador) continue;
       m[c.grupo] = (m[c.grupo] ?? 0) + 1;
     }
     return m;
@@ -118,3 +125,76 @@ final Map<int, int> _semAcento = () {
   const para = 'aaaaaaceeeeiiiinooooouuuuyy';
   return {for (var i = 0; i < de.length; i++) de.codeUnitAt(i): para.codeUnitAt(i)};
 }();
+
+/// Um nome que é só um título no meio dos canais («##### Portugal #####»): ver [Canal.separador].
+bool eSeparador(String nome) => _corte(nome) != null;
+
+/// O título de um separador sem os símbolos à volta («Portugal»); '' se só tiver símbolos.
+String tituloSeparador(String nome) {
+  final c = _corte(nome);
+  return c == null ? nome : nome.substring(c.$1, c.$2).trim();
+}
+
+/// Os símbolos com que as listas enfeitam os títulos (setas, linhas, blocos, formas e estrelas
+/// incluídos). Ficam de fora os que fazem parte de nomes de canais: + & | ( [ . !
+bool _enfeite(int u) =>
+    const {0x23, 0x2A, 0x2D, 0x3C, 0x3D, 0x3E, 0x5E, 0x5F, 0x7E, 0xAB, 0xB7, 0xBB, 0x2013, 0x2014, 0x2022}.contains(u) ||
+    (u >= 0x2190 && u <= 0x21FF) ||
+    (u >= 0x2500 && u <= 0x27BF) ||
+    (u >= 0x2B00 && u <= 0x2BFF);
+
+const _barra = 0x7C, _asterisco = 0x2A;
+
+bool _vazio(int u) => u == 0x20 || u == 0x09 || u == 0xA0 || u == 0xFE0F;
+
+/// null: não é um separador. Senão, onde começa e acaba o título em `nome`. É separador o que tem
+/// símbolos repetidos dos dois lados (pode vir depois do país: «TR| ----- HABER -----»), só
+/// símbolos, ou pelo menos quatro à cabeça.
+(int, int)? _corte(String nome) {
+  final n = nome.length;
+  var i = 0;
+  while (i < n && _vazio(nome.codeUnitAt(i))) {
+    i++;
+  }
+  if (i == n) return null;
+  if (!_enfeite(nome.codeUnitAt(i))) {
+    // só com um país curto antes («TR|», «SOM:»)
+    var j = i;
+    while (j < n && j - i <= 4 && nome.codeUnitAt(j) != _barra && nome.codeUnitAt(j) != 0x3A) {
+      j++;
+    }
+    if (j == i || j - i > 4 || j >= n) return null;
+    i = j + 1;
+    while (i < n && _vazio(nome.codeUnitAt(i))) {
+      i++;
+    }
+    if (i == n || !_enfeite(nome.codeUnitAt(i))) return null;
+  }
+  // de um lado: quantos símbolos (e quantos são asteriscos), e onde param
+  (int, int, int) lado(int de, int passo) {
+    var simbolos = 0, asteriscos = 0, k = de, fim = de;
+    while (k >= i && k < n) {
+      final u = nome.codeUnitAt(k);
+      if (_enfeite(u)) {
+        simbolos++;
+        if (u == _asterisco) asteriscos++;
+        fim = k + passo;
+      } else if (!_vazio(u) && u != _barra) {
+        break;
+      }
+      k += passo;
+    }
+    return (simbolos, asteriscos, fim);
+  }
+
+  final (antes, asteriscosAntes, inicio) = lado(i, 1);
+  if (inicio >= n || nome.substring(inicio).trim().isEmpty) return antes >= 3 ? (n, n) : null;
+  if (antes >= 4) {
+    final (_, _, f) = lado(n - 1, -1);
+    return (inicio, f + 1);
+  }
+  final (depois, asteriscosDepois, fim) = lado(n - 1, -1);
+  // «**RTP 1**» é uma marca de alguns canais: só com asteriscos são precisos três
+  bool chega(int s, int a) => s >= 2 && (a < s || s >= 3);
+  return chega(antes, asteriscosAntes) && chega(depois, asteriscosDepois) ? (inicio, fim + 1) : null;
+}

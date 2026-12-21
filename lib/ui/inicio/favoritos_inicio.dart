@@ -38,9 +38,9 @@ ResumoLista _resumir(Lista l, ConteudoLista c, String? canalVisto) {
   }
   final favoritos = l.favoritos.toSet();
   return ResumoLista(
-    canais: c.canais.length,
+    canais: c.totalCanais,
     grupos: c.grupos.length,
-    favoritos: [for (final x in c.canais) if (favoritos.contains(x.id)) x],
+    favoritos: [for (final x in c.canais) if (favoritos.contains(x.id) && !x.separador) x],
     numeroVisto: numero,
   );
 }

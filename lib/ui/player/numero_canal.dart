@@ -26,15 +26,26 @@ final _algarismos = {
 /// O algarismo de uma tecla (0–9 em cima ou no teclado numérico); null = não é algarismo.
 int? algarismoDe(LogicalKeyboardKey k) => _algarismos[k];
 
+/// O canal a seguir a `i` (`delta` 1) ou antes dele (−1), à volta da lista e por cima dos
+/// separadores. null = não há outro.
+int? canalVizinho(List<Canal> canais, int i, int delta) {
+  final n = canais.length;
+  for (var k = 1; k < n; k++) {
+    final j = (i + k * delta) % n;
+    if (!canais[j].separador) return j;
+  }
+  return null;
+}
+
 /// O índice do canal número `n` em `canais`: o número do portal ([Canal.numero]) quando a lista
-/// os tem; senão a posição na lista (1 = o primeiro). null = não existe.
+/// os tem; senão a posição na lista (1 = o primeiro). null = não existe (ou é um separador).
 int? indicePorNumero(List<Canal> canais, int n) {
   if (n < 1) return null;
   if (canais.any((c) => c.numero != null)) {
-    final i = canais.indexWhere((c) => c.numero == n);
+    final i = canais.indexWhere((c) => c.numero == n && !c.separador);
     return i < 0 ? null : i;
   }
-  return n <= canais.length ? n - 1 : null;
+  return n <= canais.length && !canais[n - 1].separador ? n - 1 : null;
 }
 
 /// O número a mostrar do canal `i` (o que se escreve para lá ir: ver [indicePorNumero]): o do

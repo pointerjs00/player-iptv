@@ -83,6 +83,14 @@ void main() {
     expect(r.listas.single.vistos, b.listas.single.vistos);
   });
 
+  test('um separador («##### PT #####») não fica nos vistos nem no «Continuar a ver»', () async {
+    final b = await Biblioteca.abrir(pasta);
+    await b.adicionar([Importada(contaDeLinha('http://x.com/l.m3u')!)]);
+    await b.registarVisto(b.listas.single.id, const Canal(id: 's', nome: '##### PT #####', grupo: 'G'));
+    expect(b.listas.single.vistos, isEmpty);
+    expect(b.ultimoVisto, isNull);
+  });
+
   test('JSON antigo sem "vistos" abre com a lista vazia', () {
     final l = Lista.deJson({
       'id': 'x', 'ordem': 1, 'conta': contaDeLinha('http://a.com/c/ 00:1A:79:00:00:01')!.paraJson(),

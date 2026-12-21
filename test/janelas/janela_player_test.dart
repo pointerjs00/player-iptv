@@ -44,6 +44,21 @@ void main() {
   });
   tearDown(() => janela.fechar());
 
+  test('«visto» só quando o canal dá imagem (e é o canal que se abriu)', () async {
+    final vistos = <String>[];
+    await janela.mostrar(_lista, _canais, 0, aoVer: (c) => vistos.add(c.id));
+    final l = await LigacaoPrincipal.ligar(porta!, token: token!, aoFechar: () {});
+    await l.aberturas.stream.first.timeout(const Duration(seconds: 5));
+    await l.fonte(0);
+    expect(vistos, isEmpty, reason: 'pedir o link não é ver');
+    l.funcionou(0, 'de outra lista');
+    l.funcionou(0, '1');
+    for (var k = 0; k < 50 && vistos.isEmpty; k++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(vistos, ['1']);
+  });
+
   test('I2: o player recebe um token aleatório (não vai no argv)', () {
     expect(token, isNotNull);
     expect(base64Url.decode(token!), hasLength(32));

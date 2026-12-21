@@ -18,10 +18,11 @@ import '../design/mensagens.dart';
 
 /// Abre o canal: no Windows numa janela separada; no Android em ecrã inteiro. No Android
 /// devolve, ao sair do player, o índice do canal que estava a tocar (pode ter mudado).
-/// `aoVer` é chamado com cada canal que o player abre (o primeiro e os do zapping); com
+/// `aoVer` é chamado com cada canal que dá imagem (o primeiro e os do zapping); com
 /// `programasDe` (o guia da lista), a barra do player mostra o programa a dar e o seguinte.
 Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, int i,
     {ValueChanged<Canal>? aoVer, ProgramasDoCanal? programasDe}) async {
+  if (canais[i].separador) return null; // um título no meio dos canais não se abre
   if (Platform.isWindows) {
     final dizer = mensageiroDe(context);
     void avisar(String m) => dizer(m);
@@ -42,11 +43,8 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
       canais: canais,
       indice: i,
       nomeLista: lista.nomeMostrado,
-      resolver: (c, {continuar = false}) {
-        // um corte do servidor não é ver o canal outra vez
-        if (!continuar) aoVer?.call(c);
-        return Protocolo.para(conta).fonte(conta, c);
-      },
+      resolver: (c, {continuar = false}) => Protocolo.para(conta).fonte(conta, c),
+      aoFuncionar: aoVer == null ? null : (i) => aoVer(canais[i]),
       aoSair: aoSair,
       aoMudarCanal: (i) => atual.value = i,
       // o direto gravado (2 GB na cache da app); a preferência vem depois

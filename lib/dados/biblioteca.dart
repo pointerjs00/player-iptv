@@ -330,7 +330,8 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
   /// O último canal visto ("Continuar a ver"); null se não há ou se a lista já não existe.
   UltimoVisto? get ultimoVisto {
     final u = _ultimoVisto;
-    return u != null && porId(u.lista) != null ? u : null;
+    // um separador guardado por uma versão antiga não é um canal
+    return u != null && porId(u.lista) != null && !eSeparador(u.nome) ? u : null;
   }
 
   @override
@@ -624,10 +625,10 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     await guardar();
   }
 
-  /// Regista o canal que abriu no player (para o "Continuar a ver"). Sem gravar se for o mesmo.
+  /// Regista um canal que deu imagem no player (para o "Continuar a ver"). Sem gravar se for o mesmo.
   Future<void> registarVisto(String listaId, Canal canal) async {
     final l = porId(listaId);
-    if (l == null) return;
+    if (l == null || canal.separador) return;
     var mudou = false;
     if (l.vistos.isEmpty || l.vistos.first != canal.id) {
       l.vistos

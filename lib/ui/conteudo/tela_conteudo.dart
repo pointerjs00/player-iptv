@@ -274,7 +274,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     }
     setState(() {
       _conteudo = c;
-      _contagens = {for (final e in porGrupo.entries) e.key: e.value.length};
+      _contagens = c.contagens();
       _porGrupo = porGrupo;
       _posicoesPorGrupo = posicoes;
       _gruposSemAcentos = {for (final g in c.grupos) g: semAcentos(g)};
@@ -299,7 +299,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// "Continuar a ver": abre o player nesse canal, com os canais do grupo dele.
   void _continuarA(String id) {
     final canal = _conteudo?.canais.where((c) => c.id == id).firstOrNull;
-    if (canal == null) {
+    if (canal == null || canal.separador) {
       mostrarMensagem(context, tr('O último canal visto já não está nesta lista.'));
       return;
     }
@@ -425,8 +425,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final canais = _canaisVisiveis();
-      if (canais.isNotEmpty) {
-        _focarNoCanal(canais, 0);
+      final primeiro = _primeiroCanal(canais);
+      if (primeiro >= 0) {
+        _focarNoCanal(canais, primeiro);
       } else if (_focoPesquisa.context != null) {
         _focoPesquisa.requestFocus();
       }
@@ -448,8 +449,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final canais = _canaisVisiveis();
-      if (canais.isNotEmpty) {
-        _focarNoCanal(canais, 0);
+      final primeiro = _primeiroCanal(canais);
+      if (primeiro >= 0) {
+        _focarNoCanal(canais, primeiro);
       } else {
         final g = _focoEscolhido;
         if (g != null && g.context != null && g.canRequestFocus) g.requestFocus();
@@ -498,8 +500,13 @@ class _TelaConteudoState extends State<TelaConteudo> {
   KeyEventResult _teclaGrupos(KeyEvent e) {
     if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.arrowRight) return KeyEventResult.ignored;
     final canais = _canaisVisiveis();
-    if (canais.isEmpty || _focoColunaCanais.context == null) return KeyEventResult.ignored;
-    setState(() => _canalAFocar = canais.first);
+    final primeiro = _primeiroCanal(canais);
+    if (primeiro < 0 || _focoColunaCanais.context == null) return KeyEventResult.ignored;
+    if (primeiro > 2) {
+      _focarNoCanal(canais, primeiro); // muitos títulos antes dele: com a lista no topo não se via
+      return KeyEventResult.handled;
+    }
+    setState(() => _canalAFocar = canais[primeiro]);
     if (_scrollCanais.hasClients) _scrollCanais.jumpTo(0);
     // depois do frame: o primeiro canal já está construído (com o nó de regresso)
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -718,7 +725,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final vistos = widget.lista.vistos;
     if (vistos.isEmpty) return const [];
     final porId = {for (final x in c.canais) x.id: x};
-    return [for (final id in vistos) if (porId[id] != null) porId[id]!];
+    return [for (final id in vistos) if (porId[id] case final x? when !x.separador) x];
   }
 
   List<Canal> _canaisVisiveis() {
@@ -757,7 +764,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final az = ordem == OrdemCanais.az;
     if (q.isEmpty && !az) {
       // pela ordem da lista: as listas já feitas, sem copiar
-      if (_grupo == grupoFavoritos) return _visiveis = [for (final x in c.canais) if (favoritos.contains(x.id)) x];
+      if (_grupo == grupoFavoritos) {
+        return _visiveis = [for (final x in c.canais) if (favoritos.contains(x.id) && !x.separador) x];
+      }
       if (_grupo != null) return _visiveis = _porGrupo[_grupo] ?? const [];
       return _visiveis = semEscondidos ? c.canais : [for (final x in c.canais) if (!escondidos.contains(x.grupo)) x];
     }
@@ -816,31 +825,48 @@ class _TelaConteudoState extends State<TelaConteudo> {
       }
       _pelPrograma = {for (final i in extra) c.canais[i].id: achados[c.canais[i].id]!};
     }
-    return _visiveis = [for (final i in pos) c.canais[i], for (final i in extra) c.canais[i]];
+    // fora da ordem da lista, um separador já não separa nada (nem é um resultado da pesquisa)
+    return _visiveis = [
+      for (final i in pos) if (!c.canais[i].separador) c.canais[i],
+      for (final i in extra) if (!c.canais[i].separador) c.canais[i],
+    ];
   }
 
   /// Quantos canais tem "Todos os canais" (sem os dos grupos escondidos, se não estão à vista).
   int _totalTodos(ConteudoLista c) {
     final escondidos = widget.lista.gruposEscondidos;
-    if (_verEscondidos || escondidos.isEmpty) return c.canais.length;
-    var n = c.canais.length;
+    if (_verEscondidos || escondidos.isEmpty) return c.totalCanais;
+    var n = c.totalCanais;
     for (final g in escondidos) {
       n -= _contagens[g] ?? 0;
     }
     return n;
   }
 
-  /// Guarda o canal para o "Continuar a ver" (em segundo plano; uma falha não incomoda).
+  /// Os lugares dos separadores em `canais`, por ordem (guardados para a mesma lista: com 100 mil
+  /// canais não se refazem a cada build).
+  List<int> _separadores(List<Canal> canais) {
+    if (identical(canais, _separadoresDe)) return _lugaresSeparadores;
+    _separadoresDe = canais;
+    return _lugaresSeparadores = [for (var i = 0; i < canais.length; i++) if (canais[i].separador) i];
+  }
+
+  List<Canal>? _separadoresDe;
+  List<int> _lugaresSeparadores = const [];
+
+  /// O primeiro que é mesmo um canal (−1 = não há nenhum).
+  int _primeiroCanal(List<Canal> canais) => canais.indexWhere((c) => !c.separador);
+
+  /// Guarda o canal para o "Continuar a ver", quando dá imagem (em segundo plano; uma falha não incomoda).
   void _registarVisto(Canal c) =>
       unawaited(widget.biblioteca.registarVisto(widget.lista.id, c).catchError((Object _) {}));
 
   Future<void> _abrirCanal(List<Canal> canais, int i) async {
-    _registarVisto(canais[i]);
+    if (canais[i].separador) return;
     final volta = widget.abrir != null
         ? await widget.abrir!(canais, i)
         : await abrirCanal(context, widget.lista, canais, i, aoVer: _registarVisto, programasDe: _guia?.programasAgora);
     if (volta == null || volta < 0 || volta >= canais.length) return;
-    _registarVisto(canais[volta]);
     if (!mounted) return;
     // a lista visível ainda é a mesma que foi para o player? Então foca o canal que tocava.
     if (!identical(canais, _canaisVisiveis())) return;
@@ -859,6 +885,37 @@ class _TelaConteudoState extends State<TelaConteudo> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focoRegresso.requestFocus();
     });
+  }
+
+  /// ↑ (`d` −1) ou ↓ (1) num canal com um separador a seguir: o foco vai ao canal do outro lado dele
+  /// (que pode nem estar construído), rolando só o preciso para o ver; ao subir, com o título dele.
+  /// Devolve false se a seguir está um canal (a procura do costume chega lá).
+  bool _saltarSeparadores(int d) {
+    final canais = _canaisVisiveis();
+    var j = _indice + d;
+    if (j < 0 || j >= canais.length || !canais[j].separador) return false;
+    while (j >= 0 && j < canais.length && canais[j].separador) {
+      j += d;
+    }
+    if (j < 0) return false; // só títulos por cima: trata-se como o primeiro canal
+    if (j >= canais.length) return true; // só títulos por baixo: fica onde está
+    setState(() {
+      _canalAFocar = canais[j];
+      _indice = j;
+      _canalDetalhe = canais[j];
+    });
+    if (_scrollCanais.hasClients) {
+      final p = _scrollCanais.position;
+      final h = _alturaCanal();
+      final comTitulo = j > 0 && canais[j - 1].separador ? j - 1 : j;
+      final cima = comTitulo * h, baixo = 2 * _margemLista + (j + 1) * h - p.viewportDimension;
+      final alvo = p.pixels > cima ? cima : (p.pixels < baixo ? baixo : p.pixels);
+      if (alvo != p.pixels) _scrollCanais.jumpTo(alvo.clamp(0.0, p.maxScrollExtent));
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focoRegresso.requestFocus();
+    });
+    return true;
   }
 
   void _atualizar() {
@@ -1204,7 +1261,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
             child: SuperficieVidro(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _campoPesquisaCanais(),
-                _cabecalhoCanais(canais.length, pesquisa),
+                _cabecalhoCanais(canais, pesquisa),
                 ?_notaGuiaPesquisa(),
                 Expanded(child: lista),
               ]),
@@ -1223,7 +1280,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     }
     final corpoCanais = [
       _campoPesquisaCanais(),
-      _cabecalhoCanais(canais.length, pesquisa),
+      _cabecalhoCanais(canais, pesquisa),
       ?_notaGuiaPesquisa(),
       Expanded(
         child: Padding(
@@ -1273,7 +1330,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
   Widget _painelDetalhe(List<Canal> canais) {
     if (canais.isEmpty) return const SizedBox.shrink();
     final noFoco = _focoColunaCanais.hasFocus && _indice < canais.length ? canais[_indice] : null;
-    final c = noFoco ?? _canalDetalhe ?? canais.first;
+    final primeiro = _primeiroCanal(canais);
+    if (primeiro < 0) return const SizedBox.shrink();
+    final c = noFoco ?? _canalDetalhe ?? canais[primeiro];
     return PainelCanal(
       canal: c,
       numero: '${c.numero ?? canais.indexOf(c) + 1}',
@@ -1610,7 +1669,11 @@ class _TelaConteudoState extends State<TelaConteudo> {
 
   /// Por cima dos canais: o grupo (com pesquisa, "Desporto · n", ou sem grupo "Canais · n") à
   /// esquerda e `i de n` à direita (i = o canal com o foco).
-  Widget _cabecalhoCanais(int n, bool pesquisa) {
+  Widget _cabecalhoCanais(List<Canal> canais, bool pesquisa) {
+    // os títulos no meio dos canais não contam
+    final separadores = _separadores(canais);
+    final n = canais.length - separadores.length;
+    final i = _indice - separadores.where((s) => s < _indice).length;
     final estilo = _estiloCabecalho();
     return Padding(
       padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e12, Tokens.e16, Tokens.e4),
@@ -1638,7 +1701,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
         // o «i de n» é para o comando: no telemóvel é só ruído
         if (n > 0 && !ecraTelemovel(context)) ...[
           const SizedBox(width: Tokens.e12),
-          Text(tr('{0} de {1}', [_indice.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo),
+          Text(tr('{0} de {1}', [i.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo),
         ],
       ]),
     );
@@ -1751,7 +1814,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
             ? medido
             : math.max(52.0, medido);
     // no ecrã estreito (sem coluna de grupos) o foco começa no 1.º canal
-    final focarPrimeiro = MediaQuery.sizeOf(context).width < 720;
+    final focarPrimeiro = MediaQuery.sizeOf(context).width < 720 ? _primeiroCanal(canais) : -1;
     return Focus(
       focusNode: _focoColunaCanais,
       includeSemantics: false,
@@ -1766,6 +1829,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
           itemExtent: _alturaCanal(),
           itemBuilder: (_, i) {
             final c = canais[i];
+            if (c.separador) return _linhaSeparador(c, tv);
             final fav = widget.lista.favoritos.contains(c.id);
             void abrir() => _abrirCanal(canais, i);
             void favorito() => _alternarFavorito(canais, i);
@@ -1788,7 +1852,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                         if (f) _destacar(c);
                       },
                       focusNode: identical(c, _canalAFocar) ? _focoRegresso : null,
-                      autofocus: focarPrimeiro && i == 0,
+                      autofocus: i == focarPrimeiro,
                       contentPadding: EdgeInsets.only(
                           left: (telemovel ? Tokens.e8 : Tokens.e16) + larguraNumero, right: telemovel ? 0 : Tokens.e8),
                       leading: LogoCanal(c.logo, c.nome, tamanho: tv ? 52 : 40),
@@ -1841,6 +1905,31 @@ class _TelaConteudoState extends State<TelaConteudo> {
           },
         ),
       ),
+    );
+  }
+
+  /// Um título que a lista traz no meio dos canais («##### Portugal #####»), sem os símbolos: não
+  /// recebe o foco nem se abre.
+  Widget _linhaSeparador(Canal c, bool tv) {
+    final titulo = tituloSeparador(c.nome);
+    const linha = Expanded(child: Divider(height: 1, thickness: 1, color: Tokens.bordaCartao));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Tokens.e16),
+      child: Row(children: [
+        if (titulo.isNotEmpty) ...[
+          Flexible(
+            flex: 4,
+            child: Semantics(
+              header: true,
+              child: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: tv ? 17 : 14, fontWeight: FontWeight.w700,
+                      color: Tokens.texto2)),
+            ),
+          ),
+          const SizedBox(width: Tokens.e12),
+        ],
+        linha,
+      ]),
     );
   }
 
@@ -1929,9 +2018,11 @@ class _TelaConteudoState extends State<TelaConteudo> {
     int? procurar(String t) {
       final n = int.tryParse(t);
       if (n == null) return null;
-      final porNumero = canais.indexWhere((c) => c.numero == n);
+      final porNumero = canais.indexWhere((c) => c.numero == n && !c.separador);
       if (porNumero >= 0) return porNumero;
-      return !canais.any((c) => c.numero != null) && n >= 1 && n <= canais.length ? n - 1 : null;
+      return !canais.any((c) => c.numero != null) && n >= 1 && n <= canais.length && !canais[n - 1].separador
+          ? n - 1
+          : null;
     }
 
     var i = procurar('$_digitos$d');
@@ -1956,7 +2047,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
       return KeyEventResult.handled;
     }
     if (e.logicalKey == LogicalKeyboardKey.arrowRight) return KeyEventResult.handled;
-    if (_subirParaCampo(e, _indice == 0, _focoPesquisa)) return KeyEventResult.handled;
+    if (e.logicalKey == LogicalKeyboardKey.arrowDown && _saltarSeparadores(1)) return KeyEventResult.handled;
+    if (e.logicalKey == LogicalKeyboardKey.arrowUp && _saltarSeparadores(-1)) return KeyEventResult.handled;
+    if (_subirParaCampo(e, _indice <= _primeiroCanal(_canaisVisiveis()), _focoPesquisa)) return KeyEventResult.handled;
     if (e.logicalKey == LogicalKeyboardKey.arrowLeft) {
       final g = _focoEscolhido;
       if (g != null && (g.context?.mounted ?? false) && g.canRequestFocus) {

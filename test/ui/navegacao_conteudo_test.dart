@@ -323,16 +323,6 @@ void main() {
     expect(find.text('Canais · 0'), findsOneWidget);
   });
 
-  testWidgets('abrir um canal regista-o como "último visto" (e o que tocava ao sair)', (t) async {
-    final l = await preparar(t);
-    await mostrar(t, l, abrir: (c, i) => 1);
-    await t.tap(find.text('SIC'));
-    await t.pumpAndSettle();
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    expect(bib.ultimoVisto!.canal, '2', reason: 'saiu do player no RTP 1');
-    expect(bib.ultimoVisto!.lista, l.id);
-  });
-
   testWidgets('o grupo "Vistos há pouco" mostra os vistos que ainda existem, o mais recente primeiro', (t) async {
     final l = await preparar(t);
     l.vistos.addAll(['5', 'fantasma', '1']);

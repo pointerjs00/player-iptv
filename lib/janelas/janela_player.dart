@@ -4,7 +4,7 @@
 ///   (modo «Jogo», as fontes de um canal em várias listas: também "listas" e "listaIds", um por
 ///   canal, e "troca": true)
 ///   player → principal: {"tipo":"fonte","pedido":7,"i":4}
-///   player → principal: {"tipo":"funcionou","i":4} (modo «Jogo»: a fonte que deu imagem)
+///   player → principal: {"tipo":"funcionou","i":4,"id":"…"} (o canal que deu imagem)
 ///   principal → player: {"tipo":"fonte","pedido":7,"url":"…","headers":{…}} ou {"…","erro":"…"}
 ///   player → principal: {"tipo":"programas","pedido":8,"i":4} (o programa a dar e o seguinte)
 ///   principal → player: {"tipo":"programas","pedido":8,"atual":[…]|null,"seguinte":[…]|null}
@@ -70,13 +70,13 @@ class JanelaPlayer {
       {'id': c.id, 'nome': c.nome, 'grupo': c.grupo, if (c.numero != null) 'num': c.numero, if (c.logo.isNotEmpty) 'logo': c.logo};
 
   /// Mostra `canais[i]` na janela do player (abre-a se não estiver aberta).
-  /// `aoVer` é chamado com cada canal que o player pede para abrir (o primeiro e os do zapping).
+  /// `aoVer` é chamado com cada canal que dá imagem no player (o primeiro e os do zapping).
   Future<void> mostrar(Lista lista, List<Canal> canais, int i,
       {void Function(String motivo)? aoFalhar, void Function(Canal canal)? aoVer, ProgramasDoCanal? programasDe}) {
     _listaDe = (_) => lista;
     _canais = canais;
-    _aoVer = aoVer;
-    _aoFuncionar = null;
+    _aoVer = null;
+    _aoFuncionar = aoVer == null ? null : (i) => aoVer(canais[i]);
     _programasDe = programasDe;
     return _mostrar({
       'tipo': 'abrir', 'lista': lista.nomeMostrado, 'listaId': lista.id, 'i': i,
@@ -220,7 +220,9 @@ class JanelaPlayer {
     }
     final i = m['i'] as int? ?? -1;
     if (m['tipo'] == 'funcionou') {
-      if (i >= 0 && i < _canais.length) _aoFuncionar?.call(i);
+      // com o id: se entretanto se mandou abrir outra lista, o índice já é de outro canal
+      final id = m['id'];
+      if (i >= 0 && i < _canais.length && (id == null || id == _canais[i].id)) _aoFuncionar?.call(i);
       return;
     }
     if (m['tipo'] == 'programas') {
@@ -357,8 +359,9 @@ class LigacaoPrincipal {
     }
   }
 
-  /// Modo «Jogo»: a fonte `i` deu imagem (a principal guarda «funcionou da última vez»).
-  void funcionou(int i) => _sock.write('${jsonEncode({'tipo': 'funcionou', 'i': i})}\n');
+  /// O canal `i` (com o identificador `id`) deu imagem: a principal guarda-o nos vistos ou, no modo
+  /// «Jogo», como a fonte que «funcionou da última vez».
+  void funcionou(int i, [String? id]) => _sock.write('${jsonEncode({'tipo': 'funcionou', 'i': i, 'id': ?id})}\n');
 
   /// O programa a dar e o seguinte do canal `i` (o guia está na principal); (null, null) se não
   /// houver ou se a principal não responder em 10 s.

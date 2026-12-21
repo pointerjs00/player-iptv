@@ -365,7 +365,7 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
                   nomeLista: _lista,
                   listaDe: _listas == null ? null : (c) => _listas![_canais.indexOf(c)],
                   trocaAutomatica: _troca,
-                  aoFuncionar: _troca ? widget.ligacao.funcionou : null,
+                  aoFuncionar: (i) => widget.ligacao.funcionou(i, _canais[i].id),
                   resolver: (c, {continuar = false}) => widget.ligacao.fonte(_canais.indexOf(c)),
                   // o guia está na janela principal: pede-se o programa por cada canal
                   programasDe: (c) => widget.ligacao.programas(_canais.indexOf(c)),

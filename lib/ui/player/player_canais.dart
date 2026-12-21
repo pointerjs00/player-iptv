@@ -1769,9 +1769,8 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
   void alternarEstatisticas() => setState(() => _estatisticas = !_estatisticas);
 
   void _mudar(int delta) {
-    if (_canais.length < 2) return;
-    final i = (_i + delta) % _canais.length;
-    _irPara(i < 0 ? i + _canais.length : i);
+    final i = canalVizinho(_canais, _i, delta);
+    if (i != null) _irPara(i);
   }
 
   /// Abre o canal `i` da lista (o atual fica como "canal visto antes").

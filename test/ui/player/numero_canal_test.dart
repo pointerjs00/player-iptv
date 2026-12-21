@@ -41,6 +41,30 @@ void main() {
     });
   });
 
+  group('separadores («##### PT #####»)', () {
+    const canais = [
+      Canal(id: 's1', nome: '##### PT #####', grupo: 'G'),
+      Canal(id: 'a', nome: 'A', grupo: 'G'),
+      Canal(id: 's2', nome: '===== UK =====', grupo: 'G'),
+      Canal(id: 's3', nome: '===== UK 2 =====', grupo: 'G'),
+      Canal(id: 'b', nome: 'B', grupo: 'G'),
+    ];
+
+    test('o canal seguinte e o anterior passam por cima deles, à volta da lista', () {
+      expect(canalVizinho(canais, 1, 1), 4);
+      expect(canalVizinho(canais, 4, 1), 1);
+      expect(canalVizinho(canais, 1, -1), 4);
+      expect(canalVizinho(canais, 4, -1), 1);
+      expect(canalVizinho([canais[0], canais[1]], 1, 1), isNull, reason: 'não há outro canal');
+    });
+
+    test('o número de um separador não existe', () {
+      expect(indicePorNumero(canais, 1), isNull);
+      expect(indicePorNumero(canais, 2), 1);
+      expect(indicePorNumero(const [Canal(id: 's', nome: '#### X ####', grupo: 'G', numero: 7)], 7), isNull);
+    });
+  });
+
   group('HistoricoCanais (alternar entre os dois últimos)', () {
     test('ir para outro guarda o anterior; alternar troca os dois', () {
       final h = HistoricoCanais(5);

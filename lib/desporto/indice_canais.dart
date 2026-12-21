@@ -143,6 +143,7 @@ class IndiceCanais extends ChangeNotifier implements FontesDosCanais {
     for (final l in biblioteca.listas) {
       for (final e in indice[l.id]?.porCanal[canalTv] ?? const <_Entrada>[]) {
         final canal = Canal.deJson(e.canal);
+        if (canal.separador) continue; // «##### SPORT TV #####» é um título
         final a = preferencias.associacao(l.id, canal.id);
         if (a != null && a.canalTv != canalTv) continue; // «não é este» ou associado a outro
         vistos.add((l.id, canal.id));
