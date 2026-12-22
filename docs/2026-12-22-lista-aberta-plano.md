@@ -263,6 +263,17 @@ Maquete: `docs/maquetes/2026-12-22-gestor-espera/`. Tarefas:
   que já leu em `AmostraVideo` (zona), `servico.aoDarImagem` → `Rotina.imagemDe` (até 20, uma de cada vez, em memória) → `tirar_imagem.dart`
   (mpv sobre um ficheiro temporário apagado a seguir). Medido no PC em profile: cerca de 0,1 s por imagem, sem prender o ecrã; H.264, HEVC e
   MPEG-2, com vídeos feitos por mim. Aparelhos fracos ficam com o logótipo. Por provar com canais verdadeiros e em Android.
-- [ ] T4 lista por servidor, motivos curtos, filtro por motivo.
-- [ ] T5 Detalhes.
-- [ ] T6 imagens nos três formatos, fluidez, simulação com 1000 listas, suite. Depois perguntar pela 1.0.45.
+- [x] T4 (`b006b61`) lista por servidor (`linha_gestor.dart`, `_itens`/`_abrirOuFechar` em `tela_gestor.dart`), «Por servidor» ou «Uma a uma»
+  (`gestorPorServidor`), motivos curtos (`lib/gestor/motivos.dart`), filtro por motivo. Decisões: a ordem dos servidores não muda durante a
+  verificação e no fim os bons sobem; o «há X min» passou para o menu da lista; no telemóvel a barra de ações só aparece com listas marcadas.
+- [x] T5 (`b006b61`) Detalhes (`painel_atividade.dart`): motivos, servidores e fontes também se escolhem e levam à lista. A imagem do canal passou
+  a ser feita no processador e desiste à terceira demora seguida (numa corrida da prova no Windows todas esgotaram o tempo; causa por provar).
+- [x] T6 imagens vistas nos três formatos; suite 2184 de 2184. Fluidez no PC em profile, 1000 listas a verificar: cartão, rolar e Detalhes sem
+  frames acima de 16,7 ms. Abrir um servidor construía ~60 linhas num frame (35 ms); com `aos_poucos.dart` (uma fila por frame) o pior é 15 ms
+  de build e 14 de raster (somados, 6 frames passam de 16,7 ms na janela do PC a verificar; nenhum nos formatos TV e telemóvel).
+  Simulação de 1008 listas (tempos modelados, não é real), 8 com a ordem antiga → 16 com a ordem nova: 100 a funcionar 132 → 59 s; «pronto»
+  929 → 506 s; fim 2118 → 990 s. Com as listas concentradas em poucos servidores: 123 → 61 s; 1446 → 1411 s; 3276 → 3059 s.
+
+**Estado (22/12):** tudo feito e com commit em `feature/redesenho`, sem push. Próximo passo: perguntar ao João se publica a 1.0.45 (novidades em
+`lib/dados/novidades.dart` + inglês + `pubspec.yaml` `1.0.45+46`, `pac.sh`, etc.). Por provar: uma ronda verdadeira, a imagem com canais
+verdadeiros, e fluidez e imagem num telemóvel e numa TV Android.
