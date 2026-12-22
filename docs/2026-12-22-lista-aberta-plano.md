@@ -1,4 +1,4 @@
-# Plano: lista aberta com o destaque em cima
+# Plano: lista aberta com o destaque em cima e animações fluidas em toda a app
 
 > **Para quem executa:** superpowers:executing-plans, tarefa a tarefa, com o teste a falhar primeiro.
 
@@ -12,8 +12,9 @@ a encolher, «esta animação tem de ser muito fluida».
 
 ## Regras para todas as tarefas
 
-- **Fluidez (condição de aceitação):** em modo profile, a manter BAIXO premido 5 s numa lista de 5000 canais e a rodar a roda do rato,
-  99% das imagens dentro do tempo do ecrã (16,6 ms a 60 Hz) e nenhuma acima de 33 ms, com o vídeo do destaque a dar.
+- **Todas as animações da app têm de ser muito fluidas, em todas as plataformas** (João, 22/12).
+- **Fluidez (condição de aceitação):** em modo profile, com 5000 canais, 99% das imagens dentro do tempo do ecrã. O ecrã do João é de
+  240 Hz: 4,2 ms por imagem no Windows; 16,6 ms nos emuladores. Medido com `ferramentas/fluidez`.
 - Durante o movimento: zero `setState` em `_TelaConteudoState`, zero linhas de canais reconstruídas, zero `ShaderMask` novos por cima do vídeo.
 - Medidas da maquete: destaque 184 → 78 na TV (`curso` 106), 170 → 68 no Windows (102); linhas de 60 e 52; cabeçalho da lista 40.
 - Os títulos no meio dos canais ficam com a altura das linhas (na maquete são mais baixos): `itemExtent` fixo é o que mantém rápidas as
@@ -33,7 +34,39 @@ a encolher, «esta animação tem de ser muito fluida».
 4. Letra do sistema a 200%: o destaque não corta o título nem tapa a lista.
 5. Lista sem programação, sem logótipos ou vazia: o destaque continua a fazer sentido.
 
+## O que a verificação de 22/12 encontrou
+
+App verdadeira com dados inventados, em profile (`docs/medicoes/2026-12-22-antes-*.txt`; ms na construção: mediana/99%/pior).
+
+| Onde | Medido | Causa | Tarefa |
+|---|---|---|---|
+| Roda do rato, em todos os ecrãs | 50 imagens sem movimento em 160 | o Flutter salta 100 px por entalhe | A |
+| Comando a descer uma página, em todos os ecrãs | nenhuma imagem entre passos | o foco leva a página num salto | A |
+| Lista aberta, tecla presa | 0,4/5,0/6,2 no PC; 1,0/5,4/6,5 no emulador de TV | cada passo refaz o ecrã inteiro | 1 |
+| Abrir uma lista | 5,7 a 18 no PC; 3 a 7 imagens perdidas em 22 no Android | trabalho pesado a meio da entrada | B |
+| Voltar de uma lista e Ver TV a rolar | desenho 5 a 11 ms no PC, o dobro dos outros ecrãs | máscaras e sombras do destaque por imagem | B |
+| Lista por cima do canal, a andar | 73 perdidas em 650 | cada passo pára e recomeça a animação | A |
+| Secções, menus, folhas, marcar, dedo no telemóvel | dentro do tempo a 60 Hz | (nada a corrigir) | |
+
+O desenho nos emuladores inclui a espera pelo ecrã do PC e não serve para comparar; a construção serve.
+
 ## Tarefas
+
+### A. Andar com mola em toda a app (faz a tarefa 3 para todos os ecrãs)
+
+**Ficheiros:** criar `lib/ui/design/andar_suave.dart`; `lib/main.dart` (`scrollBehavior` e política do foco), os sítios com
+`defaultTraversalRequestFocusCallback`, `FocusTraversalGroup` e `animateTo`; teste `test/ui/andar_suave_test.dart`.
+**Dá:** `void andarSuave(ScrollPosition p, double alvo)`, `double destinoDe(ScrollPosition p)`, `class RolarSuave extends MaterialScrollBehavior`,
+`class PoliticaSuave extends ReadingOrderTraversalPolicy`, `pedirFocoSuave(FocusNode, …)`.
+
+- Mola sem ressalto que aproveita a velocidade que já leva; mais rija quanto mais longe está o destino, para o foco nunca se afastar.
+- `RolarSuave` apanha a roda em qualquer área que role, uma só vez, sem mexer no touchpad nem no dedo; roda dentro de roda: a de dentro
+  primeiro, e a de fora quando a de dentro acabou.
+
+### B. Abrir e voltar de uma lista, e o desenho de Ver TV
+
+- Encontrar com o perfil o que corre a meio da entrada; o que não é preciso para a primeira imagem fica para depois dela.
+- O destaque de Ver TV deixa de refazer máscaras enquanto se rola.
 
 ### 1. Uma mudança de canal deixa de refazer o ecrã
 
@@ -68,7 +101,7 @@ class MedidasLista {
 - [ ] Testes de `folgaFinal`: 0 se tudo cabe; senão, o total que a lista anda é ≥ `curso`. De `pousar`: 0, 39%, 41% e 100%.
 - [ ] Escrever, passar, commit.
 
-### 3. Andar com mola: comando, roda e largada
+### 3. (feita na tarefa A) Andar com mola: comando, roda e largada
 
 **Ficheiros:** criar `lib/ui/design/andar_suave.dart`; teste `test/ui/andar_suave_test.dart`.
 **Dá:** `class AndarSuave extends ScrollController { void ir(double alvo); }`
@@ -132,4 +165,5 @@ class MedidasLista {
 
 - 22/12: maquete refeita com o movimento descrito aqui. Medida em tempo real no Edge: 60 imagens por segundo constantes (pior 16,8 ms), maior
   passo 19 px, altura da lista constante, foco à vista no fim da descida. Mede a maquete, não a app.
-- A app ainda não foi alterada. Próximo: o João aprova este plano; depois tarefa 1.
+- O João aprovou o plano e alargou-o: verificar todas as animações da app e corrigir as que não são fluidas, em todas as plataformas.
+- Medidor feito (`ferramentas/fluidez/`: `servidor.py` e `main.dart`, corre a app verdadeira sozinha). Ordem: A, 1, 2, 4, 5, 6, B, 7.

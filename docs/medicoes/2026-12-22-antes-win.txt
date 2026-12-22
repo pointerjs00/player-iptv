@@ -1,0 +1,37 @@
+ecrã Instance of 'Size' 59 Hz Windows
+ver tv: descer                     n= 117 fora=  0 perdidas=  8 construir=0.1/0.7/2.4 desenhar=5.2/7.1/9.0
+ver tv: subir                      n= 251 fora=  0 perdidas= 14 construir=0.1/0.3/0.4 desenhar=4.1/6.9/10.4
+ver tv: vídeo do destaque: sem imagens
+secção Jogos (1.ª)                 n=  57 fora=  0 perdidas=  0 construir=0.2/3.1/3.8 desenhar=2.2/2.7/6.4
+secção Gestor (1.ª)                n=  58 fora=  0 perdidas=  0 construir=0.2/1.8/3.4 desenhar=2.3/2.6/5.5
+secção Definições (1.ª)            n=  58 fora=  0 perdidas=  0 construir=0.3/1.6/3.0 desenhar=1.7/2.1/4.9
+secção Ver TV (1.ª)                n=  58 fora=  0 perdidas=  0 construir=0.3/0.9/3.1 desenhar=4.0/4.6/4.6
+secção Jogos (2.ª)                 n=  58 fora=  0 perdidas=  0 construir=0.2/1.2/2.8 desenhar=2.1/2.8/2.8
+secção Gestor (2.ª)                n=  58 fora=  0 perdidas=  0 construir=0.2/0.7/3.4 desenhar=2.4/2.8/3.1
+secção Definições (2.ª)            n=  58 fora=  0 perdidas=  0 construir=0.3/0.7/2.7 desenhar=1.7/2.0/2.2
+secção Ver TV (2.ª)                n=  58 fora=  0 perdidas=  0 construir=0.3/0.6/2.8 desenhar=3.9/4.5/5.6
+jogos: descer                      n= 727 fora=  0 perdidas=  0 construir=0.1/0.7/4.9 desenhar=2.1/2.8/3.0
+jogos: subir                       n= 722 fora=  0 perdidas=  0 construir=0.1/0.3/0.9 desenhar=2.1/2.8/3.1
+jogos: outro dia                   n= 237 fora=  0 perdidas=  0 construir=0.1/0.2/0.3 desenhar=2.1/2.6/2.7
+gestor: descer                     n= 160 fora=  0 perdidas= 50 construir=0.1/1.8/10.2 desenhar=1.9/2.4/2.8
+gestor: subir                      n= 159 fora=  0 perdidas= 50 construir=0.1/1.2/1.5 desenhar=2.2/2.8/3.1
+gestor: marcar                     n=  89 fora=  0 perdidas=  0 construir=0.1/0.3/4.5 desenhar=2.4/3.0/3.2
+gestor: desmarcar                  n=  89 fora=  0 perdidas=  0 construir=0.1/0.3/4.4 desenhar=2.4/2.8/2.9
+gestor: abrir menu                 n=  89 fora=  0 perdidas=  0 construir=0.1/0.6/4.6 desenhar=2.5/4.6/4.8
+gestor: fechar menu                n=  29 fora=  0 perdidas=  0 construir=0.1/0.3/3.7 desenhar=2.9/4.4/4.7
+definições: descer: sem imagens
+definições: subir: sem imagens
+lista: abrir                       n= 369 fora=  1 perdidas=  0 construir=0.2/5.7/18.3 desenhar=2.1/8.3/13.6
+lista: descer                      n= 159 fora=  0 perdidas= 50 construir=0.1/1.6/1.7 desenhar=2.1/2.6/2.7
+lista: subir                       n= 159 fora=  0 perdidas= 51 construir=0.1/1.6/1.7 desenhar=2.1/2.7/3.1
+lista: BAIXO preso                 n=1354 fora=  0 perdidas=  0 construir=0.4/5.0/6.2 desenhar=2.7/3.9/4.6
+lista: CIMA preso                  n=1375 fora=  0 perdidas=  0 construir=0.4/5.0/6.2 desenhar=2.7/3.9/4.3
+lista: 8 passos                    n= 455 fora=  0 perdidas=  0 construir=0.2/4.1/5.3 desenhar=2.4/3.1/3.6
+lista: outro grupo                 n=  95 fora=  0 perdidas=  0 construir=0.5/6.5/11.4 desenhar=2.1/3.1/3.2
+lista: voltar                      n= 120 fora=  0 perdidas=  5 construir=0.1/0.6/9.9 desenhar=3.7/8.5/11.2
+ver canal: abrir                   n= 819 fora=  0 perdidas=  0 construir=0.1/0.7/9.6 desenhar=0.6/4.3/5.3
+ver canal: mostrar controlos       n=  58 fora=  0 perdidas=  0 construir=0.5/1.4/7.8 desenhar=1.0/1.5/2.8
+ver canal: outro canal             n= 293 fora=  0 perdidas=  0 construir=0.1/0.8/1.4 desenhar=0.6/1.4/3.1
+ver canal: lista por cima          n=  60 fora=  0 perdidas=  2 construir=0.1/1.6/5.0 desenhar=1.2/1.5/1.9
+ver canal: andar na lista          n= 651 fora=  0 perdidas= 10 construir=0.1/1.4/1.7 desenhar=1.0/1.2/1.4
+FIM
