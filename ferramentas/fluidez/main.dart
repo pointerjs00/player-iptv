@@ -429,7 +429,8 @@ Future<void> _guiao(Biblioteca bib) async {
   } else if (linha() != null) {
     await _medir('lista: detalhes', () => _tocar(linha(), manter: 700));
     await _medir('lista: fechar detalhes', voltar);
-    await _medir('lista: outro grupo', () => _tocar(_texto('Grupo:') ?? _texto('Grupos')));
+    await _medir('lista: outro grupo', () => _tocar(_texto('Grupo 2')));
+    await _medir('lista: abrir grupos', () => _tocar(_chave('botao-grupo')));
     await voltar();
   }
   await _medir('lista: voltar', voltar);
