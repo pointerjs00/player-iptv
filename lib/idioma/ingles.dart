@@ -2369,4 +2369,14 @@ const textosIngles = <String, String>{
       '{0} sources for this channel. Pick another without leaving the video.',
   '{0} fontes. Se a que escolheres falhar, passa à seguinte.':
       '{0} sources. If the one you pick fails, the next one is tried.',
+  'Avisos novos: uma pílula em cima, ao centro, com o botão ao lado do texto. «A verificar…» transforma-se no resultado, em vez de aparecer outro aviso.':
+      'New notices: a pill at the top centre, with the button next to the text. “Checking…” turns into the result instead of another notice showing up.',
+  'Um aviso novo já não apaga o «Desfazer» que ainda está à vista, e os avisos compridos e os erros ficam mais tempo.':
+      'A new notice no longer removes an “Undo” that is still showing, and long notices and errors stay for longer.',
+  'Ver TV: depois de remover uma lista, há «Desfazer».':
+      'Watch TV: after removing a list, you can undo it.',
+  'Todas as janelas têm o mesmo aspeto e textos mais claros. As que apagam dizem no botão o que fazem e começam em «Cancelar».':
+      'All windows share the same look and clearer texts. The ones that delete say what they do on the button and start on “Cancel”.',
+  'Telemóvel: as janelas sobem de baixo, e os avisos com botão atiram-se para cima com o dedo.':
+      'Phone: windows slide up from the bottom, and notices with a button can be flicked away upwards.',
 };

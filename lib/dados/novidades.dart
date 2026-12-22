@@ -19,6 +19,13 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.43', '2026-12-22', [
+    'Avisos novos: uma pílula em cima, ao centro, com o botão ao lado do texto. «A verificar…» transforma-se no resultado, em vez de aparecer outro aviso.',
+    'Um aviso novo já não apaga o «Desfazer» que ainda está à vista, e os avisos compridos e os erros ficam mais tempo.',
+    'Ver TV: depois de remover uma lista, há «Desfazer».',
+    'Todas as janelas têm o mesmo aspeto e textos mais claros. As que apagam dizem no botão o que fazem e começam em «Cancelar».',
+    'Telemóvel: as janelas sobem de baixo, e os avisos com botão atiram-se para cima com o dedo.',
+  ]),
   Novidades('1.0.42', '2026-12-22', [
     'Ver TV: o vídeo do destaque volta a tentar quando o servidor falha à primeira. Em alguns canais ficava só o logótipo.',
   ]),
