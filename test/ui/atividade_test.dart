@@ -117,7 +117,8 @@ void main() {
     final painel = find.byType(PainelAtividade);
     expect(find.descendant(of: painel, matching: find.text('Detalhes')), findsOneWidget);
     expect(find.text('2 a decorrer · 0 terminadas'), findsOneWidget);
-    expect(find.text('Verificação das listas'), findsOneWidget);
+    expect(find.descendant(of: painel, matching: find.text('Agora')), findsOneWidget);
+    expect(find.descendant(of: painel, matching: find.text('A ligar ao servidor')), findsOneWidget);
     expect(find.descendant(of: painel, matching: find.text('Pesquisa no stbstalker · hoje')), findsOneWidget);
     expect(find.descendant(of: painel, matching: find.text('Parar')), findsNWidgets(2));
     expect(find.textContaining('Podes fechar isto'), findsOneWidget);

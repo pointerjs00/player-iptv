@@ -2505,4 +2505,104 @@ const textosIngles = <String, String>{
       '{0}, only the difficult ones left',
   'À espera que feches o canal':
       'Waiting for you to close the channel',
+  'A ler os canais':
+      'Reading the channels',
+  'A ligar ao servidor':
+      'Connecting to the server',
+  'A lista não tem canais':
+      'The playlist has no channels',
+  'A ver se dá imagem':
+      'Checking for a picture',
+  'A verificar':
+      'Checking',
+  'Acesso recusado':
+      'Access refused',
+  'Ainda nenhuma':
+      'None yet',
+  'Antes disto':
+      'Before this',
+  'Cancelar estas verificações':
+      'Cancel these checks',
+  'Erro do servidor':
+      'Server error',
+  'Escolhe um motivo para ver essas listas.':
+      'Choose a reason to see those playlists.',
+  'Falta o canal de teste':
+      'The test channel is missing',
+  'Fechar detalhe':
+      'Hide details',
+  'Fontes':
+      'Sources',
+  'Ligações a mais ao mesmo tempo':
+      'Too many connections at once',
+  'MAC em uso noutro aparelho':
+      'MAC in use on another device',
+  'Mais {0} pelo meio':
+      '{0} more in between',
+  'Marcar a lista de {0}':
+      'Select the playlist from {0}',
+  'Marcar as {0} listas de {1}':
+      'Select the {0} playlists from {1}',
+  'Na fila':
+      'In the queue',
+  'Nenhuma funciona':
+      'None work',
+  'O endereço já não existe':
+      'The address no longer exists',
+  'O servidor não atende':
+      'The server is not answering',
+  'Os canais não dão imagem':
+      'The channels show no picture',
+  'Outro motivo':
+      'Another reason',
+  'Por servidor':
+      'By server',
+  'Porque não deram':
+      'Why they failed',
+  'Sem resposta a tempo':
+      'No reply in time',
+  'Servidores':
+      'Servers',
+  'Também a decorrer':
+      'Also in progress',
+  'Tirar este filtro':
+      'Remove this filter',
+  'Uma a uma':
+      'One by one',
+  'de {0} verificadas funciona':
+      'of {0} checked works',
+  'de {0} verificadas funcionam':
+      'of {0} checked work',
+  '{0} com erro do servidor':
+      '{0} with a server error',
+  '{0} com ligações a mais':
+      '{0} with too many connections',
+  '{0} com o MAC em uso':
+      '{0} with the MAC in use',
+  '{0} com o acesso recusado':
+      '{0} with access refused',
+  '{0} por outro motivo':
+      '{0} for another reason',
+  '{0} sem canais':
+      '{0} without channels',
+  '{0} sem endereço':
+      '{0} without an address',
+  '{0} sem imagem':
+      '{0} without a picture',
+  '{0} sem ligação':
+      '{0} without a connection',
+  '{0} sem o canal de teste':
+      '{0} without the test channel',
+  '{0} sem resposta a tempo':
+      '{0} without a reply in time',
+  'abrir ou marcar':
+      'open or select',
+  'marcar o servidor':
+      'select the server',
+  'ações desta lista':
+      'actions for this playlist',
+  'subir':
+      'go up',
+  'Procurar':
+      'Search',
 };

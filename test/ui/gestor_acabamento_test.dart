@@ -18,6 +18,8 @@ void main() {
     testWidgets('«Remover» fica afastado das outras ações, $nome', (t) async {
       final a = await ApoioGestor.criar(t, gestor: {'boa1': 'funciona'});
       await a.abrir(t, largura: largura, altura: 900);
+      // no telemóvel, a barra só aparece com listas marcadas
+      await tocar(t, find.byKey(const Key('marcar-todas')));
       final entreOutras = t.getRect(_barra('guardar')).left - t.getRect(_barra('enviar')).right;
       final ateRemover = t.getRect(_barra('remover')).left - t.getRect(_barra('guardar')).right;
       expect(ateRemover, greaterThanOrEqualTo(entreOutras + 16));

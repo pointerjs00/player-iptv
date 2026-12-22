@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../idioma/idioma.dart';
@@ -274,4 +275,83 @@ class LegendaPontos extends StatelessWidget {
       if (k > 1) item(tr('Cada ponto são {0} listas', [k])),
     ]);
   }
+}
+
+/// Os resultados de um grupo de listas numa barra: verde as que funcionam, amarelo as inconclusivas,
+/// vermelho as que não, azul as que se estão a ver e, em neutro, o que falta. Cada troço cresce até ao
+/// novo valor.
+class BarraEstados extends StatelessWidget {
+  const BarraEstados({super.key, required this.funcionam, required this.inconclusivas, required this.falharam,
+      required this.total, this.aVer = 0, this.altura = 8});
+
+  final int funcionam, inconclusivas, falharam, aVer, total;
+  final double altura;
+
+  @override
+  Widget build(BuildContext context) {
+    final fim = _Trocos([funcionam, inconclusivas, falharam, aVer], total);
+    return Semantics(
+      label: tr('{0} de {1} verificadas: {2} funcionam, {3} inconclusivas, {4} não funcionam',
+          [funcionam + inconclusivas + falharam, total, funcionam, inconclusivas, falharam]),
+      child: TweenAnimationBuilder<_Trocos>(
+        tween: _TweenTrocos(end: fim),
+        duration: duracaoAnimada(context, Tokens.duracaoLenta),
+        curve: Tokens.curva,
+        builder: (_, v, _) => CustomPaint(size: Size(double.infinity, altura), painter: _PintorTrocos(v)),
+      ),
+    );
+  }
+}
+
+/// A parte de cada estado (0 a 1), pela ordem em que se desenham.
+@immutable
+class _Trocos {
+  _Trocos(List<int> n, int total) : partes = [for (final x in n) total == 0 ? 0 : x / total];
+  const _Trocos.de(this.partes);
+  final List<double> partes;
+
+  @override
+  bool operator ==(Object o) => o is _Trocos && listEquals(o.partes, partes);
+  @override
+  int get hashCode => Object.hashAll(partes);
+}
+
+class _TweenTrocos extends Tween<_Trocos> {
+  _TweenTrocos({super.end});
+
+  @override
+  _Trocos lerp(double t) => _Trocos.de(
+      [for (var i = 0; i < end!.partes.length; i++) begin!.partes[i] + (end!.partes[i] - begin!.partes[i]) * t]);
+}
+
+class _PintorTrocos extends CustomPainter {
+  _PintorTrocos(this.t);
+  final _Trocos t;
+
+  static const _cores = [Tokens.ok, Tokens.aviso, Tokens.mau, Tokens.anelFoco];
+  static const _espaco = 3.0;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final resto = (1 - t.partes.fold(0.0, (a, b) => a + b)).clamp(0.0, 1.0);
+    final trocos = [
+      for (final (i, p) in t.partes.indexed) if (p > .001) (p, _cores[i].withValues(alpha: const [1.0, .85, .6, .5][i])),
+      if (resto > .001) (resto, Tokens.vidroForte),
+    ];
+    if (trocos.isEmpty) return;
+    final largura = s.width - _espaco * (trocos.length - 1);
+    // um só numa barra de centenas também se vê
+    final minimo = s.height.clamp(0.0, largura / trocos.length);
+    final soma = trocos.fold(0.0, (a, x) => a + (x.$1 * largura).clamp(minimo, double.infinity));
+    var x = 0.0;
+    for (final (p, cor) in trocos) {
+      final w = (p * largura).clamp(minimo, double.infinity) * largura / soma;
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, 0, w, s.height), Radius.circular(s.height / 2)),
+          Paint()..color = cor);
+      x += w + _espaco;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PintorTrocos a) => a.t != t;
 }

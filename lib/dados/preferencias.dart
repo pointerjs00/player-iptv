@@ -223,6 +223,7 @@ class Preferencias extends ChangeNotifier {
   bool _retestarInconclusivas = true;
   int _metaListas = padraoMetaListas;
   bool _saltarFalhadas = true;
+  bool _gestorPorServidor = true;
   int _timeoutVerificacao = padraoTimeoutVerificacao;
   int _listasEmSimultaneo = padraoListasEmSimultaneo;
   int _tempoLimiteLista = padraoTempoLimiteLista;
@@ -420,6 +421,10 @@ class Preferencias extends ChangeNotifier {
   bool get saltarFalhadas => _saltarFalhadas;
   set saltarFalhadas(bool v) => _mudar('saltarFalhadas', _saltarFalhadas != v, () => _saltarFalhadas = v);
 
+  /// No Gestor, as listas juntas por servidor (false: uma a uma).
+  bool get gestorPorServidor => _gestorPorServidor;
+  set gestorPorServidor(bool v) => _mudar('gestorPorServidor', _gestorPorServidor != v, () => _gestorPorServidor = v);
+
   /// Contar o tempo de visualização (as estatísticas do Início; ficam só no aparelho).
   bool get contarTempo => _contarTempo;
   set contarTempo(bool v) => _mudar('contarTempo', _contarTempo != v, () => _contarTempo = v);
@@ -589,6 +594,7 @@ class Preferencias extends ChangeNotifier {
     final meta = campo<num>('metaListas')?.toInt();
     if (metasListas.contains(meta)) _metaListas = meta!;
     _saltarFalhadas = campo<bool>('saltarFalhadas') ?? _saltarFalhadas;
+    _gestorPorServidor = campo<bool>('gestorPorServidor') ?? _gestorPorServidor;
     final tempo = campo<num>('timeoutVerificacao');
     if (tempo != null) {
       _timeoutVerificacao = tempo.toInt().clamp(minTimeoutVerificacao, maxTimeoutVerificacao);
@@ -642,6 +648,7 @@ class Preferencias extends ChangeNotifier {
         'retestarInconclusivas': _retestarInconclusivas,
         'metaListas': _metaListas,
         'saltarFalhadas': _saltarFalhadas,
+        'gestorPorServidor': _gestorPorServidor,
         'timeoutVerificacao': _timeoutVerificacao,
         'listasEmSimultaneo': _listasEmSimultaneo,
         'tempoLimiteLista': _tempoLimiteLista,
@@ -702,6 +709,7 @@ class Preferencias extends ChangeNotifier {
     if (lidas.contains('retestarInconclusivas')) retestarInconclusivas = outro._retestarInconclusivas;
     if (lidas.contains('metaListas')) metaListas = outro._metaListas;
     if (lidas.contains('saltarFalhadas')) saltarFalhadas = outro._saltarFalhadas;
+    if (lidas.contains('gestorPorServidor')) gestorPorServidor = outro._gestorPorServidor;
     if (lidas.contains('timeoutVerificacao')) timeoutVerificacao = outro._timeoutVerificacao;
     if (lidas.contains('listasEmSimultaneo')) listasEmSimultaneo = outro._listasEmSimultaneo;
     if (lidas.contains('tempoLimiteLista')) tempoLimiteLista = outro._tempoLimiteLista;

@@ -46,6 +46,8 @@ void main() {
     await abrir(t);
     noEcra(t, find.byKey(const ValueKey(AcaoRotina.atualizar)), ecra);
     alvo48(t, find.byKey(const ValueKey(AcaoRotina.atualizar)));
+    expect(find.byKey(const ValueKey('acao-verificar')), findsNothing, reason: 'sem marcadas, não ocupa espaço');
+    await tocar(t, find.byKey(const Key('marcar-todas')));
     for (final a in ['verificar', 'enviar', 'guardar', 'remover']) {
       noEcra(t, find.byKey(ValueKey('acao-$a')), ecra, motivo: a);
       alvo48(t, find.byKey(ValueKey('acao-$a')), motivo: a);
@@ -98,6 +100,7 @@ void main() {
       await ver(find.byKey(ValueKey(o)));
     }
     await ver(find.byKey(const Key('como-verificar')));
+    await tocar(t, find.byKey(const Key('marcar-todas')));
     for (final a in ['enviar', 'guardar', 'remover']) {
       await ver(find.byKey(ValueKey('acao-$a')));
     }

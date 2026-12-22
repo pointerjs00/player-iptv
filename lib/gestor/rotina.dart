@@ -515,7 +515,7 @@ class Rotina extends ChangeNotifier {
   (Canal, int)? canalDe(Lista l) => _canais[chave(l.conta)];
   final _canais = <String, (Canal, int)>{};
 
-  /// Uma imagem (PNG) do canal que a verificação abriu nesta lista de Ver TV (null = não há).
+  /// Uma imagem do canal que a verificação abriu nesta lista de Ver TV (null = não há).
   Uint8List? imagemDe(Lista l) => _imagens[chave(l.conta)];
   final _imagens = <String, Uint8List>{};
   final _videos = <String, Uint8List>{};
@@ -537,17 +537,17 @@ class Rotina extends ChangeNotifier {
     try {
       while (_videos.isNotEmpty && !_fechada) {
         final k = _videos.keys.first, video = _videos[k]!;
-        Uint8List? png;
+        Uint8List? imagem;
         try {
-          png = await tirarImagem!(video);
+          imagem = await tirarImagem!(video);
         } catch (_) {
           // fica o logótipo
         }
         // outra rotina entretanto: o vídeo já não é desta
         if (!identical(_videos[k], video)) continue;
         _videos.remove(k);
-        if (png == null) continue;
-        _imagens[k] = png;
+        if (imagem == null) continue;
+        _imagens[k] = imagem;
         notifyListeners();
       }
     } finally {

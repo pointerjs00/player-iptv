@@ -225,7 +225,7 @@ void main() {
     await tocar(t, find.byKey(const ValueKey(AcaoRotina.detalhes)));
     final painel = find.byType(PainelAtividade);
     Finder no(String s) => find.descendant(of: painel, matching: find.text(s));
-    expect(no('A testar canal 2 de 3 · a abrir o stream'), findsNWidgets(2));
+    expect(no('A ver se dá imagem'), findsNWidgets(2));
     expect(no('Mais 1 à espera'), findsOneWidget);
     await t.tap(no('Parar'));
     a.verificador.soltar();

@@ -72,7 +72,7 @@ class VerificadorFalso extends Verificador {
     final h = Uri.parse(conta.endereco).host;
     (Zone.current[amostraZona] as AmostraVideo?)?.bytes = Uint8List.fromList(h.codeUnits);
     if (h.startsWith('presa')) {
-      aviso?.call('canal 2/3 · a abrir o stream');
+      aviso?.call('canal 2/3 · RTP 1 · variante 1/2 · RTP 1 HD');
       await _porta.future;
       cancelamento?.verificar();
       return const ResultadoVerificacao(EstadoV.funciona, 'ok');
@@ -111,6 +111,7 @@ class ApoioGestor {
       Map<String, String> verTv = const {},
       Map<String, List<String>?> fontes = const {siteA: [], siteB: []},
       int muitas = 200,
+      bool porServidor = false,
       Future<Uint8List?> Function(Uint8List)? tirarImagem}) async {
     final a = ApoioGestor();
     Importada nova(MapEntry<String, String> e) => Importada(
@@ -122,7 +123,7 @@ class ApoioGestor {
       if (gestor.isNotEmpty) await a.area.adicionar([for (final e in gestor.entries) nova(e)]);
       if (verTv.isNotEmpty) await a.bib.adicionar([for (final e in verTv.entries) nova(e)]);
     });
-    a.prefs = Preferencias.omissao();
+    a.prefs = Preferencias.omissao()..gestorPorServidor = porServidor;
     for (final s in [...a.prefs.sitesListas]) {
       a.prefs.removerSiteListas(s);
     }

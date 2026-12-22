@@ -13,6 +13,8 @@ const _excecoes = <String, String>{
   'lib/ui/player/motor_mpv.dart': 'tipo Player do media_kit',
   // `MotorForaDaUi.doPlayer(Player player)`: o mesmo tipo
   'lib/ui/player/mpv_fora_da_ui.dart': 'tipo Player do media_kit',
+  // `Player(configuration: ...)`: o mesmo tipo, para tirar a imagem do canal
+  'lib/ui/gestor/tirar_imagem.dart': 'tipo Player do media_kit',
 };
 
 /// Tira os comentários (`//` até ao fim da linha e blocos `/* */`) sem olhar para os literais:

@@ -568,47 +568,6 @@ class CartaoRotinaState extends State<CartaoRotina> {
   int _funcionamDaRonda() => _daRonda(EstadoLista.funciona);
 }
 
-/// O progresso às cores: verde as que funcionam, amarelo as inconclusivas, vermelho as que não, e o
-/// que falta em neutro. Cada troço cresce até ao novo valor.
-class BarraEstados extends StatelessWidget {
-  const BarraEstados({super.key, required this.funcionam, required this.inconclusivas, required this.falharam,
-      required this.total});
-
-  final int funcionam, inconclusivas, falharam, total;
-
-  @override
-  Widget build(BuildContext context) {
-    final feitas = funcionam + inconclusivas + falharam;
-    return Semantics(
-      label: tr('{0} de {1} verificadas: {2} funcionam, {3} inconclusivas, {4} não funcionam',
-          [feitas, total, funcionam, inconclusivas, falharam]),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Tokens.raioPilula),
-        child: SizedBox(
-          height: 10,
-          child: ColoredBox(
-            color: Tokens.fundoNeutro,
-            child: LayoutBuilder(builder: (context, caixa) {
-              // uns por cima dos outros, do mais comprido para o mais curto
-              Widget troco(int n, Color cor) => AnimatedContainer(
-                    duration: duracaoAnimada(context, Tokens.duracaoLenta),
-                    curve: Tokens.curva,
-                    width: total == 0 ? 0 : caixa.maxWidth * (n / total).clamp(0.0, 1.0),
-                    color: cor,
-                  );
-              return Stack(children: [
-                troco(feitas, Tokens.mau),
-                troco(funcionam + inconclusivas, Tokens.aviso),
-                troco(funcionam, Tokens.ok),
-              ]);
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// O que se está a passar, com uma troca suave quando muda. Ocupa sempre pelo menos duas linhas no
 /// telemóvel, para o cartão não mudar de altura a cada frase.
 class _Frase extends StatelessWidget {

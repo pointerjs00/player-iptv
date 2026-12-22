@@ -13,9 +13,20 @@ String nListas(int n) => n == 1 ? tr('1 lista') : tr('{0} listas', [n]);
 /// «012 · exemplo.net» (ou o nome que se lhe deu). O nome guardado e o exportado não mudam.
 String nomeNoGestor(Lista l) {
   if (l.nomeProprio.trim().isNotEmpty) return l.nomeProprio.trim();
-  var host = hostDe(l.conta.endereco).toLowerCase();
-  if (host.startsWith('www.')) host = host.substring(4);
-  return '${l.ordem.toString().padLeft(3, '0')} · ${host.isEmpty ? l.conta.nome : host}';
+  return '${numeroNoGestor(l)} · ${servidorDe(l)}';
+}
+
+/// «012».
+String numeroNoGestor(Lista l) => l.ordem.toString().padLeft(3, '0');
+
+final _servidores = <String, String>{};
+
+/// «exemplo.net», como se mostra; sem servidor, o nome da conta.
+String servidorDe(Lista l) {
+  final e = l.conta.endereco;
+  if (_servidores.length > 5000) _servidores.clear();
+  final h = _servidores[e] ??= hostDe(e).toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+  return h.isEmpty ? l.conta.nome : h;
 }
 
 /// «agora», «há 5 min», «há 2 h», «ontem», «há 3 dias» ou a data.
@@ -33,14 +44,7 @@ String haQuanto(DateTime d, DateTime agora) {
 /// «@canal, hoje», «blog.pt, ontem», «Ficheiro, há 3 dias»; '' sem origem conhecida.
 String textoOrigem(Origem? o, DateTime agora) {
   if (o == null) return '';
-  final onde = switch (o.tipo) {
-    TipoOrigem.verTv => tr('Ver TV'),
-    _ when o.nome.isNotEmpty => o.nome,
-    TipoOrigem.ficheiro => tr('Ficheiro'),
-    TipoOrigem.texto => tr('Escrita à mão'),
-    TipoOrigem.site => tr('Site'),
-    TipoOrigem.telegram => 'Telegram',
-  };
+  final onde = nomeOrigem(o);
   final dias = _dias(o.data, agora);
   final quando = dias <= 0
       ? tr('hoje')
@@ -101,6 +105,28 @@ String textoPasso(String passo) {
   final t = tr(passo);
   return t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
 }
+
+/// Em que etapa vai uma verificação: 0 a ligar, 1 a ler os canais, 2 a ver se dá imagem. O texto do
+/// passo pode vir em português ou em inglês.
+int etapaDoPasso(String passo) {
+  final p = passo.toLowerCase();
+  if (p.contains(' · variante ') || p.contains(' · variant ')) return 2;
+  return RegExp('os canais|lista de canais|categorias|descarregar|channels|channel list|categories|download').hasMatch(p) ? 1 : 0;
+}
+
+String textoEtapa(int e) =>
+    switch (e) { 0 => tr('A ligar ao servidor'), 1 => tr('A ler os canais'), _ => tr('A ver se dá imagem') };
+
+/// De onde veio, sem a data: «@canal», «blog.pt», «Ficheiro»… ('' = não se sabe).
+String nomeOrigem(Origem? o) => switch (o?.tipo) {
+      null => '',
+      TipoOrigem.verTv => tr('Ver TV'),
+      _ when o!.nome.isNotEmpty => o.nome,
+      TipoOrigem.ficheiro => tr('Ficheiro'),
+      TipoOrigem.texto => tr('Escrita à mão'),
+      TipoOrigem.site => tr('Site'),
+      TipoOrigem.telegram => 'Telegram',
+    };
 
 /// O detalhe do passo (depois de «canal i/n · »).
 String detalhePasso(String passo) {

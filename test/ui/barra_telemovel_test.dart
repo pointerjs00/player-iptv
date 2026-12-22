@@ -143,6 +143,9 @@ void main() {
     testWidgets('Gestor: as ações ficam por cima da barra', (t) async {
       final a = await ApoioGestor.criar(t, gestor: {for (var i = 0; i < 12; i++) 'boa$i': 'funciona'});
       await a.abrir(t, largura: 360, altura: 740);
+      // no telemóvel as ações só aparecem com listas marcadas
+      await tocar(t, find.byKey(const Key('marcar-todas')));
+      await assentar(t);
       expect(t.getRect(find.byKey(const ValueKey('acao-verificar'))).bottom, lessThanOrEqualTo(topo(t)));
     });
 
