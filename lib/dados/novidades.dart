@@ -19,6 +19,14 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.41', '2026-12-22', [
+    'Lista aberta: ecrã novo, com um destaque em cima (o canal, o programa e a hora) que encolhe ao descer e deixa ver mais canais.',
+    'Lista aberta: «Atualizar canais» passou para o menu ⋮ (no computador, também F5) e «Programação» está no menu de cada canal. Na TV, a ordem da lista também está no ⋮.',
+    'Telemóvel: na lista aberta, os grupos estão numa fila que desliza, e o botão «Grupos» mostra-os todos, com pesquisa.',
+    'Animações mais fluidas: abrir e voltar de uma lista, mudar de canal na lista e andar com o comando, as setas ou a roda do rato.',
+    'O vídeo do destaque espera enquanto a lista anda e continua quando ela pára.',
+    'Android: a app já não abre com um clarão branco.',
+  ]),
   Novidades('1.0.40', '2026-12-22', [
     'Ver TV: um destaque grande com o canal a dar sem som (desliga-se em Definições › Imagem e som), «Ver» direto no player, «Abrir a lista» e favorito. Na TV, segue o favorito em foco.',
     'Ver TV: a pesquisa encontra canais em todas as listas.',

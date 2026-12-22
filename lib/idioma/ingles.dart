@@ -2338,4 +2338,16 @@ const textosIngles = <String, String>{
       'Matches: larger scores, swipe to change day, and "Hide scores" if you would rather not know the result.',
   'Programação': 'Programme guide',
   'Grupos': 'Groups',
+  'Lista aberta: ecrã novo, com um destaque em cima (o canal, o programa e a hora) que encolhe ao descer e deixa ver mais canais.':
+      'Open list: a new screen, with a highlight on top (the channel, the programme and the time) that shrinks as you scroll down, leaving room for more channels.',
+  'Lista aberta: «Atualizar canais» passou para o menu ⋮ (no computador, também F5) e «Programação» está no menu de cada canal. Na TV, a ordem da lista também está no ⋮.':
+      'Open list: "Update channels" moved to the ⋮ menu (F5 also works on a computer) and "Programme guide" is in each channel\'s menu. On TV, the list order is also in ⋮.',
+  'Telemóvel: na lista aberta, os grupos estão numa fila que desliza, e o botão «Grupos» mostra-os todos, com pesquisa.':
+      'Phone: in an open list, the groups are in a row you can swipe, and the "Groups" button shows them all, with search.',
+  'Animações mais fluidas: abrir e voltar de uma lista, mudar de canal na lista e andar com o comando, as setas ou a roda do rato.':
+      'Smoother animations: opening and leaving a list, moving between channels in the list, and scrolling with the remote, the arrow keys or the mouse wheel.',
+  'O vídeo do destaque espera enquanto a lista anda e continua quando ela pára.':
+      'The highlight video waits while the list is moving and carries on when it stops.',
+  'Android: a app já não abre com um clarão branco.':
+      'Android: the app no longer opens with a white flash.',
 };
