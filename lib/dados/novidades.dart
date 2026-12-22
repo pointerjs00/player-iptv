@@ -19,6 +19,19 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.40', '2026-12-22', [
+    'Ver TV: um destaque grande com o canal a dar sem som (desliga-se em Definições › Imagem e som), «Ver» direto no player, «Abrir a lista» e favorito. Na TV, segue o favorito em foco.',
+    'Ver TV: a pesquisa encontra canais em todas as listas.',
+    'Player: a lista de canais abre por cima do vídeo (botão ou tecla L). No telemóvel ao alto, os canais ficam por baixo do vídeo, com um botão para rodar.',
+    'Gestor: tudo num só ecrã. «Atualizar tudo» procura listas, verifica-as e envia as que funcionam para Ver TV.',
+    'Gestor: a verificação começa pelas listas que já funcionavam e faz pausa enquanto se vê um canal.',
+    'Gestor: cada lista tem um menu com todas as ações e «Remover» fica à parte, para não se carregar por engano.',
+    'Telemóvel: barra de navegação nova, em cápsula, e janelas que se fecham a arrastar para baixo.',
+    'Windows: os menus abrem junto do rato, há mais atalhos de teclado (Ctrl+1 a Ctrl+4, Ctrl+F) e a janela abre onde ficou.',
+    'Animações mais fluidas, letra mais leve e mensagens mais claras em toda a app.',
+    if (!edicaoPartilha)
+      'Jogos: resultados maiores, deslizar para mudar de dia e «Esconder resultados», para não saber como ficou.',
+  ]),
   Novidades('1.0.39', '2026-12-21', [
     'A app já não se fecha sozinha com um leitor de ecrã, ou outro programa de acessibilidade, ligado no Windows.',
     'Os títulos no meio dos canais (como «##### Portugal #####») já não são canais: aparecem como separadores, não abrem o player e não contam no total.',

@@ -2320,4 +2320,24 @@ const textosIngles = <String, String>{
       'More actions',
   'Nenhuma lista aqui. Muda de filtro ou marca listas para usar estas ações.':
       'No lists here. Change the filter or tick some lists to use these actions.',
+  'Ver TV: um destaque grande com o canal a dar sem som (desliga-se em Definições › Imagem e som), «Ver» direto no player, «Abrir a lista» e favorito. Na TV, segue o favorito em foco.':
+      'Watch TV: a large highlight with the channel playing muted (turn it off in Settings › Picture and sound), "Watch" straight into the player, "Open list" and favourite. On TV, it follows the favourite in focus.',
+  'Ver TV: a pesquisa encontra canais em todas as listas.':
+      'Watch TV: search finds channels in all your lists.',
+  'Player: a lista de canais abre por cima do vídeo (botão ou tecla L). No telemóvel ao alto, os canais ficam por baixo do vídeo, com um botão para rodar.':
+      'Player: the channel list opens over the video (button or L key). On a phone held upright, the channels sit below the video, with a button to rotate.',
+  'Gestor: tudo num só ecrã. «Atualizar tudo» procura listas, verifica-as e envia as que funcionam para Ver TV.':
+      'Manager: everything on one screen. "Update everything" looks for lists, checks them and sends the working ones to Watch TV.',
+  'Gestor: a verificação começa pelas listas que já funcionavam e faz pausa enquanto se vê um canal.':
+      'Manager: checking starts with the lists that already worked and pauses while you watch a channel.',
+  'Gestor: cada lista tem um menu com todas as ações e «Remover» fica à parte, para não se carregar por engano.':
+      'Manager: each list has a menu with every action, and "Remove" is set apart so it is not pressed by mistake.',
+  'Telemóvel: barra de navegação nova, em cápsula, e janelas que se fecham a arrastar para baixo.':
+      'Phone: a new capsule navigation bar, and panels that close by dragging them down.',
+  'Windows: os menus abrem junto do rato, há mais atalhos de teclado (Ctrl+1 a Ctrl+4, Ctrl+F) e a janela abre onde ficou.':
+      'Windows: menus open next to the mouse, there are more keyboard shortcuts (Ctrl+1 to Ctrl+4, Ctrl+F) and the window opens where you left it.',
+  'Animações mais fluidas, letra mais leve e mensagens mais claras em toda a app.':
+      'Smoother animations, lighter type and clearer messages across the app.',
+  'Jogos: resultados maiores, deslizar para mudar de dia e «Esconder resultados», para não saber como ficou.':
+      'Matches: larger scores, swipe to change day, and "Hide scores" if you would rather not know the result.',
 };
