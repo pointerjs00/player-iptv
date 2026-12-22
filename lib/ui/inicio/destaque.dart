@@ -96,7 +96,7 @@ class Destaque extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: aoVer,
               // a imagem apaga-se para o fundo do ecrã por baixo do texto
-              child: _Esbater(
+              child: ClipRect(clipper: const _SemABorda(), child: _Esbater(
                 inicio: Alignment.bottomCenter,
                 fim: Alignment.topCenter,
                 alfas: const [0, .38, 1],
@@ -110,7 +110,7 @@ class Destaque extends StatelessWidget {
                         paragens: const [0, .28, .58],
                         child: RepaintBoundary(key: chaveImagem, child: figura),
                       ),
-              ),
+              )),
             ),
           ),
         ),
@@ -290,6 +290,16 @@ class Destaque extends StatelessWidget {
 }
 
 /// Apaga [child] ao longo de um gradiente (0 = não se vê, 1 = inteiro).
+/// Tira o último píxel de baixo: a máscara acaba num píxel inteiro e o vídeo podia passar uma fração
+/// dela, o que se via como uma risca às cores.
+class _SemABorda extends CustomClipper<Rect> {
+  const _SemABorda();
+  @override
+  Rect getClip(Size s) => Rect.fromLTRB(0, 0, s.width, s.height - 1.5);
+  @override
+  bool shouldReclip(_SemABorda _) => false;
+}
+
 class _Esbater extends StatelessWidget {
   const _Esbater({required this.inicio, required this.fim, required this.alfas, required this.paragens,
       required this.child});

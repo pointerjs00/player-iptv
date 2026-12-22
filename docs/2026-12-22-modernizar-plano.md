@@ -79,5 +79,9 @@ origem. O vídeo no destaque fica ligado de origem.
   Corrigido de caminho: a barra e o cabeçalho do Gestor transbordavam em janelas estreitas (600 a 770 px).
 - Tarefa 8 feita: folha que se arrasta (`_FolhaArrastavel`), saídas 30% mais curtas, `Abanar`, `Estrela`, dicas do rato, raios por
   tokens, avisos 20×12, «Nome da equipa» por cima do campo. O ▶ redondo do «Continuar a ver» já não existe (é um botão com texto).
-- Próximo: tarefa 9. Emuladores (telemóvel: player ao alto e rodar, crescer/encolher, vídeo do destaque, arrastar folha; TV: L/guia e
-  painel de canais), Windows com cópia, revisão do ramo, apagar `test_fotos/`. Depois a 1.0.40, só com confirmação do João.
+- Tarefa 9 feita: visto a funcionar no Windows (cópia isolada), no emulador de telemóvel (Pixel 8) e no de Android TV, com um servidor
+  de teste. Corrigido pelo caminho: roda dentada numa segunda linha com o player deitado (velocidade, canais e definições passaram para
+  cima), risca às cores no fundo do destaque, dias cortados em «A tua semana», texto dos botões em azul claro. Revisão do ramo: própria.
+- Emulador de TV: o vídeo do ExoPlayer pára ao fotograma 13 também na 1.0.39 publicada (é do descodificador do emulador), e a tecla do
+  guia vai para o sistema. Falta ver numa box a sério: o vídeo do destaque, a tecla do guia e a fluidez.
+- Próximo: a 1.0.40 (novidades, versão, push, publicar), só com confirmação do João.

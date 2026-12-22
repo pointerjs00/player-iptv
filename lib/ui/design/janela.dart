@@ -282,7 +282,7 @@ Future<T?> escolherAcao<T>(BuildContext context,
   ));
 }
 
-const _larguraMenu = 300.0;
+const _larguraMenu = 340.0;
 
 /// O menu com um canto no ponto pedido, sempre inteiro dentro do ecrã.
 class _LugarMenu extends SingleChildLayoutDelegate {
