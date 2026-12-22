@@ -58,7 +58,11 @@ class Rotina extends ChangeNotifier {
 
   FaseRotina _fase = FaseRotina.parada;
   FaseRotina get fase => _fase;
-  bool get aCorrer => _fase == FaseRotina.aProcurar || _fase == FaseRotina.aVerificar;
+  bool get aCorrer => aLerFontes || _fase == FaseRotina.aVerificar;
+
+  /// Está a ler fontes e mais nada (a repetição das que falharam também pode ser a meio da
+  /// verificação: aí conta como verificação).
+  bool get aLerFontes => _fase == FaseRotina.aProcurar || (aRepetir && _fase != FaseRotina.aVerificar);
 
   /// Os sites e canais onde vai procurar.
   List<Fonte> get fontes => [
@@ -193,13 +197,18 @@ class Rotina extends ChangeNotifier {
       erroEnvio = descreverErro(e);
     }
     if (minha != _corrida) return;
+    // parada antes de repetir uma fonte: as que faltavam continuam com as novas
+    final faltavam = [
+      if (_fase == FaseRotina.interrompida)
+        for (final l in area.listas) if (_ids.contains(l.id) && !_resultados.containsKey(l.id)) l,
+    ];
     final listas = [
       for (final l in area.listas)
         if (chaves.contains(chave(l.conta)) && !_resultados.containsKey(l.id) && !_ids.contains(l.id)) l,
     ];
     _ids.addAll([for (final l in listas) l.id]);
     _fase = FaseRotina.aVerificar;
-    _porNaFila(listas);
+    _porNaFila([...faltavam, ...listas]);
   }
 
   void _porNaFila(List<Lista> listas) {
@@ -271,6 +280,10 @@ class Rotina extends ChangeNotifier {
     if (_fase == FaseRotina.aProcurar) {
       _corrida++;
       _acabarSemListas();
+    } else if (aLerFontes) {
+      _corrida++; // fica com o que já havia, e com as fontes por repetir
+      aRepetir = false;
+      notifyListeners();
     } else {
       servico.parar();
     }

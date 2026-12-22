@@ -32,7 +32,7 @@ enum MomentoRotina {
 }
 
 MomentoRotina momentoDe(Rotina r, ServicoVerificacao s) {
-  if (r.fase == FaseRotina.aProcurar) return MomentoRotina.aProcurar;
+  if (r.aLerFontes) return MomentoRotina.aProcurar;
   if (s.ocupado && s.emPausa) return MomentoRotina.emPausa;
   if (r.fase == FaseRotina.aVerificar) return MomentoRotina.aVerificar;
   // depois de Parar, as que estavam a meio ainda demoram um instante a sair

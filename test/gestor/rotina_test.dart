@@ -13,6 +13,7 @@ import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/protocolos/protocolo.dart';
 import 'package:player_iptv/rede/http.dart';
 import 'package:player_iptv/verificar/estado.dart';
+import 'package:player_iptv/ui/gestor/cartao_rotina.dart' show MomentoRotina, momentoDe;
 import 'package:player_iptv/verificar/servico.dart';
 import 'package:player_iptv/verificar/verificador.dart';
 
@@ -201,6 +202,37 @@ void main() {
     await _ate(() => r.fase == FaseRotina.fim);
     expect(falso.comecadas.toSet(), {'presa1.tv', 'presa2.tv'});
     expect(verTv().toSet(), {'boa1', 'presa1', 'presa2'});
+  });
+
+  test('repetir uma fonte depois do fim: vê-se que está a ler, e Parar fica com o que já havia', () async {
+    criar({_sa: null, _sb: ['boa1']});
+    await r.atualizarTudo();
+    await _ate(() => r.fase == FaseRotina.fim);
+    fontes.dao[_sa] = ['boa2'];
+    fontes.porta = Completer();
+    final f = r.repetirFalhadas();
+    expect(momentoDe(r, servico), MomentoRotina.aProcurar);
+    r.parar();
+    expect((r.aRepetir, momentoDe(r, servico)), (false, MomentoRotina.fim));
+    fontes.porta!.complete();
+    await f;
+    expect(verTv(), ['boa1']);
+    expect(r.fontesFalhadas, hasLength(1), reason: 'ainda se pode tentar outra vez');
+  });
+
+  test('repetir uma fonte depois de Parar verifica também as que faltavam', () async {
+    criar({_sa: null, _sb: ['boa1', 'presa1']});
+    unawaited(r.atualizarTudo());
+    await _ate(() => r.feitas == 1);
+    r.parar();
+    await _ate(() => !servico.ocupado);
+    expect((r.fase, r.porVerificar), (FaseRotina.interrompida, 1));
+    fontes.dao[_sa] = ['boa2'];
+    falso.porta.complete();
+    await r.repetirFalhadas();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(verTv().toSet(), {'boa1', 'presa1', 'boa2'});
+    expect((r.total, r.feitas), (3, 3));
   });
 
   test('parar noutro sítio (o serviço) também pára a rotina', () async {
