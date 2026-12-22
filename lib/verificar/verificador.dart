@@ -27,11 +27,45 @@ const maxCandidatos = 3;
 /// canais (se a lista veio inteira) nem testa outra vez os canais de teste que já deram resposta.
 class ProgressoVerificacao {
   /// Os canais da lista, se uma volta os chegou a ler.
-  ConteudoLista? conteudo;
+  ConteudoLista? get conteudo => _conteudo;
+  set conteudo(ConteudoLista? c) {
+    _conteudo = c;
+    _reduzidoA = null;
+  }
+
+  ConteudoLista? _conteudo;
+
+  /// Os perfis para que [soCandidatos] escolheu os canais (null: a lista está inteira).
+  Set<String>? _reduzidoA;
+
+  /// Os canais lidos chegam para testar estes canais de teste, sem os pedir outra vez?
+  bool serve(List<String> canaisTeste) {
+    final c = _conteudo;
+    if (c == null || !c.completa || c.canais.isEmpty) return false;
+    return _reduzidoA?.containsAll(perfisDe(canaisTeste).map((p) => p.id)) ?? true;
+  }
+
+  /// Larga a lista (pode ter 100 mil canais) e fica só com os canais que a 2.ª volta vai testar:
+  /// podem esperar muitas ao mesmo tempo, e a memória de uma TV é pouca.
+  void soCandidatos(List<String> canaisTeste) {
+    final c = _conteudo;
+    if (c == null) return;
+    if (!serve(canaisTeste)) return conteudo = null;
+    final perfis = perfisDe(canaisTeste);
+    _conteudo = ConteudoLista(const [], {for (final p in perfis) ..._candidatosDe(p, c)}.toList(),
+        validade: c.validade, limiteLigacoes: c.limiteLigacoes);
+    _reduzidoA = {for (final p in perfis) p.id};
+  }
 
   /// O resultado de cada canal de teste já testado (pelo id do perfil: "rtp1"...).
   final perfis = <String, ResultadoVerificacao>{};
 }
+
+/// Os canais da lista a testar para este perfil, os melhores primeiro.
+List<Canal> _candidatosDe(PerfilCanal p, ConteudoLista c) =>
+    candidatos(p, c.canais.where((c) => !c.separador), (c) => c.nome, (c) => c.id, (c) => c.grupo)
+        .take(maxCandidatos)
+        .toList();
 
 /// Chave da zona com o [ProgressoVerificacao] da lista em verificação (o serviço dá um por
 /// lista; sem ele, cada volta começa do zero).
@@ -194,8 +228,9 @@ class Verificador {
       {Duration timeout = const Duration(seconds: 8), Cancelamento? cancelamento, Aviso? aviso}) async {
     final progresso = _progresso;
     final proto = Protocolo.para(conta);
-    var conteudo = progresso?.conteudo;
-    if (conteudo != null && conteudo.completa && conteudo.canais.isNotEmpty) {
+    ConteudoLista conteudo;
+    if (progresso != null && progresso.serve(canaisTeste)) {
+      conteudo = progresso.conteudo!;
       // 2.ª volta: a lista de canais não muda em minutos; só se testam os canais outra vez
       aviso?.call('a usar os canais lidos na 1.ª volta');
     } else {
@@ -266,7 +301,7 @@ class Verificador {
 
   Future<ResultadoVerificacao> _testarPerfil(Conta conta, Protocolo proto, ConteudoLista conteudo, PerfilCanal p,
       Duration timeout, Cancelamento? can, Aviso? aviso) async {
-    final cands = candidatos(p, conteudo.canais.where((c) => !c.separador), (c) => c.nome, (c) => c.id, (c) => c.grupo).take(maxCandidatos).toList();
+    final cands = _candidatosDe(p, conteudo);
     if (cands.isEmpty) {
       if (!conteudo.completa) {
         return ResultadoVerificacao(EstadoV.inconclusivo, tr('{0} não encontrada (lista de canais incompleta)', [p.nome]));

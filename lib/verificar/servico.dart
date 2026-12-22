@@ -165,7 +165,8 @@ class ServicoVerificacao extends ChangeNotifier {
     if (emPausa) return;
     _inicioPausa = _agora();
     for (final t in _emCurso) {
-      if (t.aGravar) continue;
+      // as que Parar já cancelou e ainda estão a sair não voltam
+      if (t.aGravar || t.cancelamento!.cancelado) continue;
       t.interrompida = true;
       passos[t.id] = t.r1 == null ? _passoNaFila : _passoReteste;
       t.cancelamento?.cancelar();
@@ -362,6 +363,7 @@ class ServicoVerificacao extends ChangeNotifier {
             !t.cancelamento!.cancelado) {
           passos[t.id] = _passoReteste;
           t.r1 = r;
+          t.progresso.soCandidatos(biblioteca.canaisTeste);
           _reteste.add(t);
         } else {
           _concluir(t);

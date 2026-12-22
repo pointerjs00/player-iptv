@@ -779,8 +779,18 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
 /// Escreve `texto` em `f` de forma atómica (ficheiro temporário + rename).
 Future<void> escreverAtomico(File f, String texto) async {
   final tmp = File(Biblioteca.nomeTemporario(f));
-  await tmp.writeAsString(texto, flush: true);
-  await tmp.rename(f.path);
+  try {
+    await tmp.writeAsString(texto, flush: true);
+    await tmp.rename(f.path);
+  } catch (_) {
+    // com o disco cheio, os restos ocupavam o pouco que falta
+    try {
+      await tmp.delete();
+    } on FileSystemException {
+      // não chegou a existir, ou sai na próxima arrumação
+    }
+    rethrow;
+  }
 }
 
 final _rnd = Random.secure();

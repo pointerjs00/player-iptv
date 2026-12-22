@@ -165,13 +165,53 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
   /// Quanto tempo se guardam os canais de uma lista que não chegou a ser enviada.
   static const validadeCanais = Duration(days: 7);
 
+  /// Quanto podem ocupar todos juntos (uma lista de 100 mil canais tem uns 17 MB): encher o disco
+  /// de uma TV impedia de gravar os resultados e as listas.
+  @visibleForTesting
+  int limiteCanais = 200 * 1024 * 1024;
+
+  /// Uma escrita de cada vez: várias listas grandes a acabar juntas não se codificam ao mesmo tempo.
+  Future<void> _escritasCanais = Future.value();
+
   /// Guarda os canais lidos ao verificar `lista`. Se ela já não estiver no Gestor (ou sair a meio
   /// da escrita), não fica nada.
-  Future<void> guardarCanais(Lista lista, ConteudoLista c) async {
+  Future<void> guardarCanais(Lista lista, ConteudoLista c) {
+    final r = _escritasCanais.then((_) => _guardarCanais(lista, c));
+    _escritasCanais = r.catchError((_) {});
+    return r;
+  }
+
+  Future<void> _guardarCanais(Lista lista, ConteudoLista c) async {
     if (porId(lista.id) == null) return;
+    final texto = await textoCanais(c);
+    if (texto.length > limiteCanais) return;
     await _pastaCanais.create(recursive: true);
-    await escreverAtomico(_ficheiroCanais(lista.id), await textoCanais(c));
+    await escreverAtomico(_ficheiroCanais(lista.id), texto);
     if (porId(lista.id) == null) await _apagarCanais([lista.id]);
+    await _caberNoLimite();
+  }
+
+  /// Acima de [limiteCanais] saem primeiro os das que não funcionam bem e depois os mais antigos
+  /// (só se perde a poupança: pedem-se ao abrir a lista).
+  Future<void> _caberNoLimite() async {
+    try {
+      final fs = <({String id, bool funciona, DateTime data, int tamanho})>[];
+      var total = 0;
+      for (final l in List.of(_listas)) {
+        final s = await _ficheiroCanais(l.id).stat();
+        if (s.type != FileSystemEntityType.file) continue;
+        total += s.size;
+        fs.add((id: l.id, funciona: l.ultima?.estado == 'funciona', data: s.modified, tamanho: s.size));
+      }
+      fs.sort((a, b) => a.funciona != b.funciona ? (a.funciona ? 1 : -1) : a.data.compareTo(b.data));
+      for (final f in fs) {
+        if (total <= limiteCanais) break;
+        await _apagarCanais([f.id]);
+        total -= f.tamanho;
+      }
+    } on FileSystemException {
+      // tenta outra vez na próxima escrita
+    }
   }
 
   /// O ficheiro com os canais guardados desta lista (null = não há).

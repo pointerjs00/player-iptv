@@ -261,6 +261,37 @@ void main() {
         expect(await g.canaisGuardados(y.id), isNull);
       });
 
+      test('acima do limite saem primeiro as que não funcionam bem, depois as mais antigas', () async {
+        await g.adicionar([
+          _imp('http://f.com/x.m3u', _u('inconclusivo', 9)),
+          _imp('http://h.com/x.m3u', _u('funciona', 9)),
+          _imp('http://i.com/x.m3u', _u('funciona', 9)),
+        ]);
+        final [_, e, f, h, i] = g.listas;
+        Future<List<bool>> ha() async => [for (final l in [e, f, h, i]) await g.canaisGuardados(l.id) != null];
+        await g.guardarCanais(e, canais);
+        final um = await (await g.canaisGuardados(e.id))!.length();
+        (await g.canaisGuardados(e.id))!.setLastModifiedSync(DateTime(2026, 1, 1));
+        g.limiteCanais = um * 2;
+        await g.guardarCanais(h, canais);
+        await g.guardarCanais(f, canais);
+        expect(await ha(), [true, false, true, false], reason: 'uma inconclusiva não tira lugar às que funcionam');
+        await g.guardarCanais(i, canais);
+        expect(await ha(), [false, false, true, true], reason: 'a mais antiga');
+        g.limiteCanais = um - 1;
+        await g.guardarCanais(e, canais);
+        expect(await ha(), [false, false, true, true], reason: 'uma maior do que o limite não se guarda');
+      });
+
+      test('uma escrita que falha não deixa o ficheiro temporário', () async {
+        final l = g.listas.first;
+        await g.guardarCanais(l, canais);
+        final f = (await g.canaisGuardados(l.id))!..deleteSync();
+        Directory(f.path).createSync(); // o rename falha
+        await expectLater(g.guardarCanais(l, canais), throwsA(isA<FileSystemException>()));
+        expect(f.parent.listSync().map((x) => x.path), [f.path]);
+      });
+
       test('um restauro sem a lista apaga-os', () async {
         await g.guardarCanais(g.listas.first, canais);
         final id = g.listas.first.id;

@@ -496,6 +496,41 @@ void main() {
       expect(await entregues(ConteudoLista(const [], const []), [ok]), isEmpty);
       expect(await entregues(null, [ok]), isEmpty);
     });
+    test('à espera da 2.ª volta não fica a lista inteira em memória, só os canais a testar', () async {
+      final l = (await juntar(1)).single;
+      final muitos = ConteudoLista(const ['PT'], [
+        for (var i = 0; i < 5000; i++) Canal(id: '$i', nome: 'Canal $i', grupo: 'PT'),
+        const Canal(id: 'rtp', nome: 'PT: RTP 1', grupo: 'PT'),
+      ], validade: '2027-01-01', limiteLigacoes: '1/1');
+      ConteudoLista? na2;
+      final s = ServicoVerificacao(bib,
+          verificador: _Funcao((c, volta, can) async {
+            final p = Zone.current[progressoZona] as ProgressoVerificacao;
+            if (volta == 1) {
+              p.conteudo = muitos;
+              return inc;
+            }
+            na2 = p.conteudo;
+            return ok;
+          }),
+          ritmo: RitmoHost(intervalo: Duration.zero));
+      await s.verificar(l).timeout(const Duration(seconds: 5));
+      expect(na2!.canais.map((c) => c.id), ['rtp']);
+      expect((na2!.validade, na2!.limiteLigacoes, na2!.completa), ('2027-01-01', '1/1', true));
+    });
+    test('os canais reduzidos só servem os canais de teste para que foram escolhidos', () {
+      final p = ProgressoVerificacao()
+        ..conteudo = ConteudoLista(const [], const [
+          Canal(id: 'r', nome: 'PT: RTP 1', grupo: 'PT'),
+          Canal(id: 's', nome: 'PT: DAZN 1', grupo: 'PT'),
+        ]);
+      expect(p.serve(const ['rtp1', 'dazn1']), isTrue);
+      p.soCandidatos(const ['rtp1']);
+      expect(p.serve(const ['rtp1']), isTrue);
+      expect(p.serve(const ['rtp1', 'dazn1']), isFalse, reason: 'mudou nas Definições: pede-se a lista outra vez');
+      p.conteudo = ConteudoLista(const [], const [Canal(id: 's', nome: 'PT: DAZN 1', grupo: 'PT')]);
+      expect(p.serve(const ['dazn1']), isTrue, reason: 'uma lista lida de novo está inteira');
+    });
     test('se guardar os canais falhar, o resultado conta na mesma', () async {
       await entregues(canais, [ok], ao: () async => throw const FileSystemException('disco cheio'));
       expect(bib.listas.single.ultima?.estado, 'funciona');
@@ -615,6 +650,30 @@ void main() {
       expect(daBib(ls[0])!.ultima?.motivo, 'abriu na 2.ª volta');
     });
 
+    test('parar e abrir logo um canal: as paradas que ainda estão a sair não voltam', () async {
+      final ls = await juntar(1);
+      for (final volta2 in [false, true]) {
+        final porta = Completer<void>();
+        var voltas = 0;
+        final s = servico(_Funcao((c, volta, can) async {
+          voltas++;
+          if (volta2 && volta == 1) return const ResultadoVerificacao(EstadoV.inconclusivo, 'x');
+          await porta.future; // demora a sair, como uma consulta de DNS
+          can?.verificar();
+          return const ResultadoVerificacao(EstadoV.funciona, 'ok');
+        }));
+        final fim = s.verificar(ls.single);
+        await _ate(() => voltas == (volta2 ? 2 : 1));
+        s.parar();
+        s.pausar();
+        porta.complete();
+        await fim.timeout(const Duration(seconds: 5));
+        s.retomar();
+        await _dar();
+        expect(s.ocupado, isFalse, reason: '2.ª volta: $volta2');
+        expect(voltas, volta2 ? 2 : 1);
+      }
+    });
     test('parar em pausa: as interrompidas não voltam', () async {
       final ls = await juntar(3);
       final f = _Falso();
