@@ -456,6 +456,220 @@ void main() {
     expect(daBib(x)!.ultima, isNull);
     expect(daBib(y)!.ultima?.estado, 'funciona');
   });
+
+  group('pausa', () {
+    test('pausar interrompe as que correm e não começa mais nenhuma; retomar acaba todas', () async {
+      final ls = await juntar(4);
+      final f = _Falso();
+      final s = servico(f, workers: 2);
+      final todas = s.verificarVarias(ls);
+      await _ate(() => f.comecadas.length == 2);
+      s.pausar();
+      s.pausar();
+      await _dar(60);
+      expect(f.comecadas, hasLength(2));
+      expect((s.emPausa, s.ocupado, s.feitas, s.total), (true, true, 0, 4));
+      expect(s.passos.values.toSet(), {'na fila'});
+      expect(s.estimativaRestante, isNull);
+      for (final l in ls) {
+        f.soltar(l.conta.endereco);
+      }
+      s.retomar();
+      expect(s.emPausa, isFalse);
+      await todas.timeout(const Duration(seconds: 5));
+      // as interrompidas primeiro, pela ordem que tinham
+      expect(f.comecadas.skip(2).take(2), [ls[0].conta.endereco, ls[1].conta.endereco]);
+      expect(ls.every((l) => daBib(l)!.ultima?.estado == 'funciona'), isTrue);
+    });
+
+    test('uma nova com melhor resultado não passa à frente das interrompidas', () async {
+      final ls = await juntar(2);
+      await bib.registarVerificacao(ls[1].id, UltimaVerificacao(estado: 'funciona', data: DateTime(2026)));
+      final f = _Falso();
+      final s = servico(f, workers: 1);
+      final a = s.verificar(ls[0]);
+      await _ate(() => f.comecadas.length == 1);
+      s.pausar();
+      await _dar();
+      final b = s.verificar(ls[1]);
+      for (final l in ls) {
+        f.soltar(l.conta.endereco);
+      }
+      s.retomar();
+      await Future.wait([a, b]).timeout(const Duration(seconds: 5));
+      expect(f.comecadas, [ls[0], ls[0], ls[1]].map((l) => l.conta.endereco));
+    });
+
+    test('pausar e retomar logo a seguir não corre a mesma lista duas vezes ao mesmo tempo', () async {
+      final ls = await juntar(1);
+      var aCorrer = 0, pico = 0, vezes = 0;
+      final s = servico(_Funcao((c, volta, can) async {
+        vezes++;
+        aCorrer++;
+        if (aCorrer > pico) pico = aCorrer;
+        try {
+          if (vezes > 1) return const ResultadoVerificacao(EstadoV.funciona, 'ok');
+          await _quandoCancelado(can);
+          await _dar(50); // demora a sair depois de cancelada
+          throw Cancelado();
+        } finally {
+          aCorrer--;
+        }
+      }));
+      final fim = s.verificar(ls[0]);
+      await _ate(() => vezes == 1);
+      s.pausar();
+      s.retomar();
+      await fim.timeout(const Duration(seconds: 5));
+      expect((vezes, pico), (2, 1));
+      expect(daBib(ls[0])!.ultima?.estado, 'funciona');
+    });
+
+    test('a interrompida continua com o que já tinha conseguido', () async {
+      final ls = await juntar(1);
+      final progressos = <Object?>[];
+      final s = servico(_Funcao((c, volta, can) async {
+        progressos.add(Zone.current[progressoZona]);
+        if (progressos.length == 1) {
+          await _quandoCancelado(can);
+          throw Cancelado();
+        }
+        return const ResultadoVerificacao(EstadoV.funciona, 'ok');
+      }));
+      final fim = s.verificar(ls[0]);
+      await _ate(() => progressos.length == 1);
+      s.pausar();
+      s.retomar();
+      await fim.timeout(const Duration(seconds: 5));
+      expect(progressos, hasLength(2));
+      expect(progressos.first, isNotNull);
+      expect(identical(progressos[0], progressos[1]), isTrue);
+    });
+
+    test('pausar a meio da 2.ª volta: volta à espera da 2.ª e fica com o resultado dela', () async {
+      final ls = await juntar(1);
+      final voltas = <int>[];
+      final s = servico(_Funcao((c, volta, can) async {
+        voltas.add(volta);
+        if (volta == 1) return const ResultadoVerificacao(EstadoV.inconclusivo, 'tempo esgotado');
+        if (voltas.length == 2) {
+          await _quandoCancelado(can);
+          throw Cancelado();
+        }
+        return const ResultadoVerificacao(EstadoV.funciona, 'abriu na 2.ª volta');
+      }));
+      final fim = s.verificar(ls[0]);
+      await _ate(() => voltas.length == 2);
+      s.pausar();
+      await _dar();
+      expect(s.passos[ls[0].id], 'inconclusiva: à espera da 2.ª volta');
+      expect((s.feitas, s.total), (0, 1));
+      s.retomar();
+      await fim.timeout(const Duration(seconds: 5));
+      expect(voltas, [1, 2, 2]);
+      expect(daBib(ls[0])!.ultima?.motivo, 'abriu na 2.ª volta');
+    });
+
+    test('parar em pausa: as interrompidas não voltam', () async {
+      final ls = await juntar(3);
+      final f = _Falso();
+      final s = servico(f, workers: 2);
+      final todas = s.verificarVarias(ls);
+      await _ate(() => f.comecadas.length == 2);
+      s.pausar();
+      s.parar();
+      await todas.timeout(const Duration(seconds: 5));
+      expect(s.passos, isEmpty);
+      expect((s.emPausa, s.ocupado, s.parada), (true, false, true));
+      expect(ls.every((l) => daBib(l)!.ultima == null), isTrue);
+      s.retomar();
+      await _dar(60);
+      expect(f.comecadas, hasLength(2));
+    });
+
+    test('cancelar uma em pausa: sai de total e as outras acabam', () async {
+      final ls = await juntar(3);
+      final f = _Falso();
+      final s = servico(f, workers: 2);
+      final todas = s.verificarVarias(ls);
+      await _ate(() => f.comecadas.length == 2);
+      s.pausar();
+      s.cancelar(ls[0].id); // ainda a sair
+      await _dar(60);
+      s.cancelar(ls[1].id); // já de volta à fila
+      expect((s.feitas, s.total), (0, 1));
+      f.soltar(ls[2].conta.endereco);
+      s.retomar();
+      await todas.timeout(const Duration(seconds: 5));
+      expect(ls.map((l) => daBib(l)!.ultima?.estado), [null, null, 'funciona']);
+    });
+
+    test('verificar em pausa espera pelo retomar', () async {
+      final ls = await juntar(1);
+      final f = _Falso()..soltar(ls[0].conta.endereco);
+      final s = servico(f)..pausar();
+      final fim = s.verificar(ls[0]);
+      await _dar(60);
+      expect(f.comecadas, isEmpty);
+      expect(s.passos[ls[0].id], 'na fila');
+      s.retomar();
+      await fim.timeout(const Duration(seconds: 5));
+      expect(daBib(ls[0])!.ultima?.estado, 'funciona');
+    });
+
+    test('uma que está a gravar quando se pausa acaba', () async {
+      final ls = await juntar(1);
+      final g = _Gravacao(bib)..prender = true;
+      final s = ServicoVerificacao(bib,
+          colecao: g,
+          verificador: _Funcao((c, v, can) async => const ResultadoVerificacao(EstadoV.funciona, 'ok')),
+          ritmo: RitmoHost(intervalo: Duration.zero));
+      final fim = s.verificar(ls[0]);
+      await _ate(() => g.aGravar == 1);
+      s.pausar();
+      g.soltar();
+      await fim.timeout(const Duration(seconds: 5));
+      expect(s.concluidas, [ls[0].id]);
+      expect(daBib(ls[0])!.ultima?.estado, 'funciona');
+    });
+
+    test('o tempo em pausa não conta na estimativa', () async {
+      final ls = await juntar(4);
+      var agora = DateTime(2026, 11, 19, 10);
+      final f = _Falso();
+      final s = servico(f, workers: 1, agora: () => agora);
+      final todas = s.verificarVarias(ls);
+      f.soltar(ls[0].conta.endereco);
+      agora = agora.add(const Duration(seconds: 10));
+      f.soltar(ls[1].conta.endereco);
+      await _ate(() => s.feitas == 2 && f.comecadas.length == 3);
+      expect(s.estimativaRestante, const Duration(seconds: 10));
+      s.pausar();
+      agora = agora.add(const Duration(minutes: 1));
+      expect(s.estimativaRestante, isNull);
+      s.retomar();
+      expect(s.estimativaRestante, const Duration(seconds: 10));
+      s.parar();
+      await todas.timeout(const Duration(seconds: 5));
+    });
+
+    test('uma ronda pedida já em pausa só conta o tempo depois de retomar', () async {
+      final ls = await juntar(2);
+      var agora = DateTime(2026, 11, 19, 10);
+      final f = _Falso();
+      final s = servico(f, workers: 1, agora: () => agora)..pausar();
+      agora = agora.add(const Duration(minutes: 5));
+      final todas = s.verificarVarias(ls);
+      agora = agora.add(const Duration(minutes: 1));
+      s.retomar();
+      agora = agora.add(const Duration(seconds: 10));
+      f.soltar(ls[0].conta.endereco);
+      await _ate(() => s.feitas == 1);
+      expect(s.estimativaRestante, const Duration(seconds: 10));
+      s.parar();
+      await todas.timeout(const Duration(seconds: 5));
+    });
+  });
 }
 
 /// Coleção que grava na biblioteca, mas pode prender a gravação até `soltar`.

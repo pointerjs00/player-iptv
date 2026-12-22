@@ -18,7 +18,9 @@ import 'verificador.dart';
 ///   não há primeiras voltas para começar; a 2.ª volta continua onde a 1.ª ficou
 ///   ([ProgressoVerificacao]) e só espera uma pausa se o servidor recusou por limite;
 /// - cada volta de uma conta tem um limite de tempo;
-/// - pode-se juntar listas à fila a meio e cancelar uma só sem parar as outras.
+/// - pode-se juntar listas à fila a meio e cancelar uma só sem parar as outras;
+/// - em pausa não corre nada: as que estavam a meio voltam ao início da fila e continuam depois
+///   de onde ficaram.
 class ServicoVerificacao extends ChangeNotifier {
   ServicoVerificacao(this.biblioteca,
       {ColecaoListas? colecao, Verificador? verificador, int? workers, RitmoHost? ritmo,
@@ -82,15 +84,23 @@ class ServicoVerificacao extends ChangeNotifier {
   /// A ronda acabou porque o utilizador carregou em Parar (não merece o aviso de "terminada").
   bool parada = false;
 
+  /// Em pausa não começa nenhuma lista (as pedidas entretanto esperam na fila).
+  bool get emPausa => _inicioPausa != null;
+  DateTime? _inicioPausa;
+
+  /// Quantas voltas já começaram (as interrompidas voltam à fila pela ordem em que começaram).
+  int _nComecadas = 0;
+
   bool aVerificar(String id) => passos.containsKey(id);
   bool get ocupado => passos.isNotEmpty;
 
   /// O tempo que falta, ao ritmo real da ronda: (tempo desde que a ronda começou ÷ 1.as
   /// voltas terminadas nela) × as que faltam acabar (`null` antes da primeira). Assim conta o
-  /// paralelismo dos `workers`; as 2.as voltas não contam como terminadas.
+  /// paralelismo dos `workers`; as 2.as voltas não contam como terminadas. Em pausa não há
+  /// estimativa, e o tempo parado não conta.
   Duration? get estimativaRestante {
     final inicio = _inicioRonda;
-    if (inicio == null || _nTerminadas == 0) return null;
+    if (inicio == null || _nTerminadas == 0 || emPausa) return null;
     final porFazer = total - feitas;
     return _agora().difference(inicio) ~/ _nTerminadas * (porFazer < 0 ? 0 : porFazer);
   }
@@ -108,7 +118,7 @@ class ServicoVerificacao extends ChangeNotifier {
       total--;
     }
     if (passos.isEmpty) parada = false;
-    passos[l.id] = 'na fila';
+    passos[l.id] = _passoNaFila;
     total++;
     _porNaFila(t);
     notifyListeners();
@@ -137,10 +147,47 @@ class ServicoVerificacao extends ChangeNotifier {
     return 1;
   }
 
-  /// Entra depois das que têm a mesma prioridade (ou melhor).
+  /// Entra depois das que têm a mesma prioridade (ou melhor) e das interrompidas pela pausa.
   void _porNaFila(_Tarefa t) {
-    final i = _fila.indexWhere((x) => x.prioridade > t.prioridade);
+    final i = _fila.indexWhere((x) => !x.interrompida && x.prioridade > t.prioridade);
     _fila.insert(i < 0 ? _fila.length : i, t);
+  }
+
+  /// Interrompe as que estão a correr e não começa mais nenhuma até [retomar]. As interrompidas
+  /// voltam à fila quando o pedido delas acabar de sair (nunca correm duas vezes ao mesmo tempo);
+  /// uma que já está a gravar o resultado acaba normalmente.
+  void pausar() {
+    if (emPausa) return;
+    _inicioPausa = _agora();
+    for (final t in _emCurso) {
+      if (t.aGravar) continue;
+      t.interrompida = true;
+      passos[t.id] = t.r1 == null ? _passoNaFila : _passoReteste;
+      t.cancelamento?.cancelar();
+    }
+    notifyListeners();
+  }
+
+  void retomar() {
+    final desde = _inicioPausa;
+    if (desde == null) return;
+    _inicioPausa = null;
+    final inicio = _inicioRonda;
+    if (inicio != null) {
+      // a ronda pode ter sido pedida já em pausa
+      _inicioRonda = inicio.add(_agora().difference(inicio.isAfter(desde) ? inicio : desde));
+    }
+    notifyListeners();
+    _servir();
+  }
+
+  static const _passoNaFila = 'na fila';
+  static const _passoReteste = 'inconclusiva: à espera da 2.ª volta';
+
+  /// Uma interrompida volta ao início, à frente das que ainda não tinham começado.
+  static void _porNoInicio(List<_Tarefa> fila, _Tarefa t) {
+    final i = fila.indexWhere((x) => !x.interrompida || x.nComeco > t.nComeco);
+    fila.insert(i < 0 ? fila.length : i, t);
   }
 
   /// Pára tudo: as que estão a meio ficam com o resultado que tinham (as que esperavam a
@@ -149,6 +196,9 @@ class ServicoVerificacao extends ChangeNotifier {
     parada = true;
     _cancelamento.cancelar();
     _cancelamento = Cancelamento();
+    for (final t in _emCurso) {
+      t.interrompida = false; // as que a pausa interrompeu e ainda estão a sair não voltam
+    }
     for (final t in _fila) {
       passos.remove(t.id);
       t.acabar();
@@ -215,6 +265,8 @@ class ServicoVerificacao extends ChangeNotifier {
     t
       ..largada = false
       ..aGravar = false
+      ..interrompida = false
+      ..nComeco = _nComecadas++
       ..cancelamento = _cancelamento.filho();
     _emCurso.add(t);
   }
@@ -264,7 +316,7 @@ class ServicoVerificacao extends ChangeNotifier {
   }
 
   void _servir() {
-    while (_aCorrer < workers) {
+    while (!emPausa && _aCorrer < workers) {
       final i = _proxima();
       if (i == null) {
         // sem primeiras para começar (nenhuma, ou à espera de um MAC): uma 2.ª volta
@@ -274,7 +326,13 @@ class ServicoVerificacao extends ChangeNotifier {
         _ocupar(t);
         _segundaVolta(t).whenComplete(() {
           _largar(t);
-          if (!t.cancelada) _concluir(t);
+          if (t.cancelada) {
+            // já saiu das contas ao cancelar
+          } else if (t.interrompida) {
+            _porNoInicio(_reteste, t);
+          } else {
+            _concluir(t);
+          }
           notifyListeners();
           _servir();
         });
@@ -286,6 +344,8 @@ class ServicoVerificacao extends ChangeNotifier {
         _largar(t);
         if (t.cancelada) {
           // já saiu das contas ao cancelar
+        } else if (t.interrompida) {
+          _porNoInicio(_fila, t);
         } else if (r == null && t.cancelamento!.cancelado) {
           // parada a meio da 1.ª volta: fica como estava e não entra no relatório
           passos.remove(t.id);
@@ -295,7 +355,7 @@ class ServicoVerificacao extends ChangeNotifier {
             r.estado == EstadoV.inconclusivo &&
             r.repeticao != Repeticao.inutil &&
             !t.cancelamento!.cancelado) {
-          passos[t.id] = 'inconclusiva: à espera da 2.ª volta';
+          passos[t.id] = _passoReteste;
           t.r1 = r;
           _reteste.add(t);
         } else {
@@ -316,7 +376,7 @@ class ServicoVerificacao extends ChangeNotifier {
   }
 
   void Function(String) _aviso(_Tarefa t) => (texto) {
-        if (!t.cancelada && passos.containsKey(t.id)) {
+        if (!t.cancelada && !t.interrompida && passos.containsKey(t.id)) {
           passos[t.id] = texto;
           notifyListeners();
         }
@@ -404,6 +464,12 @@ class _Tarefa {
   Cancelamento? cancelamento;
   ResultadoVerificacao? r1;
   bool largada = true, cancelada = false;
+
+  /// A pausa interrompeu-a: volta ao início da fila (e continua marcada até recomeçar).
+  bool interrompida = false;
+
+  /// A ordem por que começou a última volta.
+  int nComeco = 0;
 
   /// O lugar na fila, pelo último resultado (o menor primeiro).
   final int prioridade;
