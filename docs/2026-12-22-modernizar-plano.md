@@ -84,4 +84,7 @@ origem. O vídeo no destaque fica ligado de origem.
   cima), risca às cores no fundo do destaque, dias cortados em «A tua semana», texto dos botões em azul claro. Revisão do ramo: própria.
 - Emulador de TV: o vídeo do ExoPlayer pára ao fotograma 13 também na 1.0.39 publicada (é do descodificador do emulador), e a tecla do
   guia vai para o sistema. Falta ver numa box a sério: o vídeo do destaque, a tecla do guia e a fluidez.
-- Próximo: a 1.0.40 (novidades, versão, push, publicar), só com confirmação do João.
+- 22/12: 1.0.40 publicada a pedido do João (`v1.0.40`, latest, e `partilha-v1.0.40`, SHA-256 iguais aos dos pacotes locais em
+  `dist/TVIntel-1.0.40/`), a partir de `8319181`; `feature/redesenho` com push feito. O `main` ficou em `ac8bcdb` (1.0.38): não foi pedido.
+- Próximo: o João experimenta a atualização no Windows, no telemóvel e numa box a sério (vídeo do destaque, tecla do guia, fluidez) e
+  diz se o `main` avança também (fast-forward).
