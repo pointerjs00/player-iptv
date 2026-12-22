@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../dados/biblioteca.dart' show Lista;
 import '../../gestor/rotina.dart';
 import '../../idioma/idioma.dart';
+import '../../modelo/conta.dart' show chave;
 import '../../tarefas/servico_tarefas.dart';
 import '../../verificar/servico.dart';
 import '../design/design.dart';
@@ -18,6 +20,9 @@ enum MomentoRotina {
 
   /// Uma verificação pedida à mão, sem a rotina.
   aMao,
+
+  /// Acabou a que se pediu à mão e há listas boas que ainda não estão em Ver TV.
+  aMaoFeita,
   emPausa,
   interrompida,
   fim,
@@ -36,10 +41,20 @@ MomentoRotina momentoDe(Rotina r, ServicoVerificacao s) {
   if (r.fase == FaseRotina.fim) {
     return r.boasEmVerTv + r.inconclusivasEmVerTv == 0 ? MomentoRotina.semNada : MomentoRotina.fim;
   }
+  if (boasPorEnviar(r, s).isNotEmpty) return MomentoRotina.aMaoFeita;
   return r.semFontes ? MomentoRotina.semFontes : MomentoRotina.parada;
 }
 
-enum AcaoRotina { fontes, detalhes, parar, atualizar, continuar, continuarJa, tirarFalhadas, verTv }
+/// As que funcionaram na última verificação pedida à mão e não estão em Ver TV.
+List<Lista> boasPorEnviar(Rotina r, ServicoVerificacao s) {
+  final la = {for (final l in r.biblioteca.listas) chave(l.conta)};
+  return [
+    for (final id in s.concluidas)
+      if (s.colecao.porId(id) case final l? when estadoDe(l) == EstadoLista.funciona && !la.contains(chave(l.conta))) l,
+  ];
+}
+
+enum AcaoRotina { fontes, detalhes, parar, atualizar, continuar, continuarJa, tirarFalhadas, enviarBoas, verTv }
 
 /// O cartão no topo do Gestor: «Atualizar tudo» com um OK e, a partir daí, o que se passa e o que se
 /// pode fazer a cada momento. O último botão é o principal; se o que tem o foco sair, o foco passa
@@ -88,6 +103,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
           MomentoRotina.semFontes => [if (_temDetalhes) AcaoRotina.detalhes, AcaoRotina.fontes],
           // «Parar» nunca é o principal: dois OK seguidos em «Atualizar tudo» paravam-na
           MomentoRotina.aProcurar || MomentoRotina.aMao => [AcaoRotina.parar, AcaoRotina.detalhes],
+          MomentoRotina.aMaoFeita => [AcaoRotina.detalhes, AcaoRotina.atualizar, AcaoRotina.enviarBoas],
           MomentoRotina.aVerificar => _r.boasEmVerTv > 0
               ? [AcaoRotina.detalhes, AcaoRotina.parar, AcaoRotina.verTv]
               : [AcaoRotina.parar, AcaoRotina.detalhes],
@@ -114,6 +130,8 @@ class CartaoRotinaState extends State<CartaoRotina> {
             _r.deixaramDeFuncionar.length == 1
                 ? tr('Tirar a que falhou')
                 : tr('Tirar as {0} que falharam', [_r.deixaramDeFuncionar.length])),
+        AcaoRotina.enviarBoas => (
+            Icons.live_tv_rounded, tr('Enviar {0} para Ver TV', [nListas(boasPorEnviar(_r, _s).length)])),
         AcaoRotina.verTv => (Icons.live_tv_rounded, m == MomentoRotina.aVerificar ? tr('Ver TV já') : tr('Ver TV')),
       };
 
@@ -200,10 +218,24 @@ class CartaoRotinaState extends State<CartaoRotina> {
       return Wrap(spacing: Tokens.e12, runSpacing: Tokens.e8, children: [for (final a in acoes) botao(a)]);
     }
     Widget alto(Widget b) => SizedBox(height: Tokens.alvoToque, child: b);
-    // ao toque: o principal à largura toda e os outros por baixo, um por linha (nomes inteiros)
+    // ao toque: o principal à largura toda e os outros por baixo; dois de nome curto cabem lado a lado
+    final outros = acoes.reversed.skip(1).toList();
+    if (outros.length == 2 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.1 &&
+        outros.every((a) => _rotulo(a, m).$2.length <= 14)) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        alto(botao(acoes.last)),
+        const SizedBox(height: Tokens.e8),
+        Row(children: [
+          Expanded(child: alto(botao(outros[0]))),
+          const SizedBox(width: Tokens.e8),
+          Expanded(child: alto(botao(outros[1]))),
+        ]),
+      ]);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       alto(botao(acoes.last)),
-      for (final a in acoes.reversed.skip(1)) ...[const SizedBox(height: Tokens.e8), alto(botao(a))],
+      for (final a in outros) ...[const SizedBox(height: Tokens.e8), alto(botao(a))],
     ]);
   }
 
@@ -222,6 +254,11 @@ class CartaoRotinaState extends State<CartaoRotina> {
             _progresso(_s.feitas, _s.total),
             tr('No fim podes enviar para Ver TV as que funcionam.'),
           ]),
+      MomentoRotina.aMaoFeita => (
+          _funcionamDaRonda() == 1
+              ? tr('1 de {0} funciona', [_s.concluidas.length])
+              : tr('{0} de {1} funcionam', [_funcionamDaRonda(), _s.concluidas.length]),
+          [tr('Envia para Ver TV as que funcionam e já as podes ver.')]),
       MomentoRotina.emPausa => (
           tr('Em pausa enquanto vês'),
           [
@@ -336,20 +373,22 @@ class CartaoRotinaState extends State<CartaoRotina> {
         MomentoRotina.emPausa when _r.fase == FaseRotina.aVerificar => BarraEstados(
             funcionam: _r.funcionam, inconclusivas: _r.inconclusivas, falharam: _r.falharam, total: _r.total),
         MomentoRotina.aMao || MomentoRotina.emPausa => _barraDaRonda(),
+        MomentoRotina.aMaoFeita => _barraDaRonda(total: _s.concluidas.length),
         _ => null,
       };
 
-  Widget _barraDaRonda() {
-    int n(EstadoLista e) => _s.concluidas.where((id) {
-          final l = _s.colecao.porId(id);
-          return l != null && estadoDe(l) == e;
-        }).length;
-    return BarraEstados(
-        funcionam: n(EstadoLista.funciona),
-        inconclusivas: n(EstadoLista.inconclusiva),
-        falharam: n(EstadoLista.naoFunciona),
-        total: _s.total);
-  }
+  int _daRonda(EstadoLista e) => _s.concluidas.where((id) {
+        final l = _s.colecao.porId(id);
+        return l != null && estadoDe(l) == e;
+      }).length;
+
+  int _funcionamDaRonda() => _daRonda(EstadoLista.funciona);
+
+  Widget _barraDaRonda({int? total}) => BarraEstados(
+      funcionam: _funcionamDaRonda(),
+      inconclusivas: _daRonda(EstadoLista.inconclusiva),
+      falharam: _daRonda(EstadoLista.naoFunciona),
+      total: total ?? _s.total);
 }
 
 /// O progresso às cores: verde as que funcionam, amarelo as inconclusivas, vermelho as que não, e o

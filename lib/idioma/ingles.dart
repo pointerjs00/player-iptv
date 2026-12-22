@@ -2263,6 +2263,12 @@ const textosIngles = <String, String>{
       'remove',
   'Dados guardados':
       'Saved data',
+  '1 de {0} funciona':
+      '1 of {0} works',
+  '{0} de {1} funcionam':
+      '{0} of {1} work',
+  'Envia para Ver TV as que funcionam e já as podes ver.':
+      'Send the working ones to Watch TV and start watching.',
   if (!edicaoPartilha) ...{
     'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
         'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',

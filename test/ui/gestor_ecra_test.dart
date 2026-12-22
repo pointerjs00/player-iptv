@@ -273,9 +273,15 @@ void main() {
       await t.tap(find.byTooltip('Cancelar esta verificação'));
       a.verificador.soltar();
       await esperar(t, () => !a.servico.ocupado);
-      await t.tap(find.textContaining('Enviar a que funciona'));
+      // o próximo passo fica no cartão, depois de o aviso passar
+      await t.pump(const Duration(seconds: 20));
+      await assentar(t);
+      expect(find.text('1 de 1 funciona'), findsOneWidget);
+      await t.tap(find.text('Enviar 1 lista para Ver TV'));
       await esperar(t, () => a.emVerTv.isNotEmpty);
       expect(a.emVerTv, ['boa1']);
+      await assentar(t);
+      expect(find.text('Arranjar listas para hoje'), findsOneWidget, reason: 'nada por enviar');
       await t.pump(const Duration(seconds: 20));
     });
 

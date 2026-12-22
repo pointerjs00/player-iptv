@@ -222,6 +222,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
         _s.retomar();
       case AcaoRotina.tirarFalhadas:
         await _acoes.tirarFalhadas(context);
+      case AcaoRotina.enviarBoas:
+        _acoes.enviarJa(context, boasPorEnviar(_r, _s));
       case AcaoRotina.verTv:
         TelaPrincipal.irPara(context, Seccao.verTv);
     }
