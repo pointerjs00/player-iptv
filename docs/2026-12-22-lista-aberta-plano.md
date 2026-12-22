@@ -189,4 +189,8 @@ class MedidasLista {
 - Por melhorar: abrir uma lista tem uma imagem lenta (cerca de 25 ms) quando os canais aparecem, já com o ecrã parado; Ver TV a descer no
   computador a 240 Hz (62 em 245, desenho de 4 ms). No emulador da TV, o Gestor a descer é igual à 1.0.40 (sem imagens perdidas).
 - Os emuladores servem para comparar versões no mesmo dia, não para garantir a box: falta o João experimentar lá.
-- Próximo passo: o João ver e decidir. Sem push nem versão nova sem ele pedir.
+- 22/12: 1.0.41 publicada a pedido do João (`v1.0.41`, latest, e `partilha-v1.0.41`, SHA-256 iguais aos dos pacotes locais em
+  `dist/TVIntel-1.0.41/`), a partir de `a9cc4c7`; `feature/redesenho` com push feito. O `main` continua em `ac8bcdb` (1.0.38): não foi pedido.
+  Para empacotar: `flutter` no PATH (`/c/flutter/bin`) e `python ferramentas/empacotar.py --tudo`.
+- Próximo passo: o João experimenta a 1.0.41 no computador, no telemóvel e na box. Sugestões por aprovar: listas mais acima em Ver TV, Gestor
+  do telemóvel mais compacto, limpeza geral, guia em grelha.
