@@ -202,7 +202,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// O guia da lista (null = o tipo da lista não tem guia).
   ServicoGuia? _guia;
 
-  /// O canal mostrado na coluna dos detalhes (o último que teve o foco; null = o primeiro à vista).
+  /// O canal do destaque (o último que teve o foco; null = o primeiro à vista).
   final _emDestaque = ValueNotifier<Canal?>(null);
   Canal? get _canalDetalhe => _emDestaque.value;
   set _canalDetalhe(Canal? c) => _emDestaque.value = c;
@@ -1868,60 +1868,71 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final estilo = _estiloCabecalho();
     final telemovel = ecraTelemovel(context);
     final az = widget.lista.ordemCanais == OrdemCanais.az;
+    void mudarOrdem() => _aplicarOpcao(az ? OpcaoCanais.ordemLista : OpcaoCanais.ordemAz, null);
     return Padding(
       padding: telemovel
           ? const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0)
           : const EdgeInsets.only(left: Tokens.e16),
       child: Row(children: [
         Expanded(
-            child: Row(children: [
-        Flexible(
-          child: Text(
-            pesquisa
-                ? '${_grupo == null ? tr('Canais') : _nomeGrupo(_grupo)} · $n'
-                    '${_pelPrograma.isEmpty ? '' : ' · ${tr('{0} pelo programa', [_pelPrograma.length])}'}'
-                : _nomeGrupo(_grupo),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: estilo.copyWith(
-                color: Tokens.texto, fontFamily: Tokens.letraTitulos, fontSize: ecraTv(context) ? 20 : 17),
-          ),
+          child: Row(children: [
+            Flexible(
+              child: Text(
+                pesquisa
+                    ? '${_grupo == null ? tr('Canais') : _nomeGrupo(_grupo)} · $n'
+                        '${_pelPrograma.isEmpty ? '' : ' · ${tr('{0} pelo programa', [_pelPrograma.length])}'}'
+                    : _nomeGrupo(_grupo),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: estilo.copyWith(
+                    color: Tokens.texto, fontFamily: Tokens.letraTitulos, fontSize: ecraTv(context) ? 20 : 17),
+              ),
+            ),
+            if (_aOrdenar) ...[
+              const SizedBox(width: Tokens.e12),
+              // na TV a coluna dos canais pode ser estreita: encolhe esta nota,
+              // nunca o contador
+              Flexible(
+                child: Text(tr('A ordenar…'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: estilo.copyWith(fontWeight: FontWeight.w400)),
+              ),
+            ],
+            // o «i de n» é para o comando: no telemóvel é só ruído
+            if (n > 0 && telemovel && !pesquisa) ...[
+              const SizedBox(width: Tokens.e12),
+              Text(n == 1 ? tr('1 canal') : tr('{0} canais', [n]), style: estilo),
+            ],
+            if (n > 0 && !telemovel) ...[
+              const SizedBox(width: Tokens.e12),
+              ValueListenableBuilder(
+                valueListenable: _noFoco,
+                builder: (_, indice, _) {
+                  final i = indice - separadores.where((s) => s < indice).length;
+                  return Text(tr('{0} de {1}', [i.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo);
+                },
+              ),
+            ],
+          ]),
         ),
-        if (_aOrdenar) ...[
-          const SizedBox(width: Tokens.e12),
-          // na TV, com a coluna dos detalhes, a coluna dos canais é estreita: encolhe esta nota,
-          // nunca o contador
-          Flexible(
-            child: Text(tr('A ordenar…'), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: estilo.copyWith(fontWeight: FontWeight.w400)),
-          ),
-        ],
-        // o «i de n» é para o comando: no telemóvel é só ruído
-        if (n > 0 && telemovel && !pesquisa) ...[
-          const SizedBox(width: Tokens.e12),
-          Text(n == 1 ? tr('1 canal') : tr('{0} canais', [n]), style: estilo),
-        ],
-        if (n > 0 && !telemovel) ...[
-          const SizedBox(width: Tokens.e12),
-          ValueListenableBuilder(
-            valueListenable: _noFoco,
-            builder: (_, indice, _) {
-              final i = indice - separadores.where((s) => s < indice).length;
-              return Text(tr('{0} de {1}', [i.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo);
-            },
-          ),
-        ],
-        ])),
         // na TV está no menu ⋮ (e no do comando): aqui era mais uma paragem entre a pesquisa e a lista
         if (!telemovel && !ecraTv(context)) ...[
-          TextButton.icon(
-            key: const Key('ordem-canais'),
-            onPressed: () => _aplicarOpcao(az ? OpcaoCanais.ordemLista : OpcaoCanais.ordemAz, null),
-            style: TextButton.styleFrom(
-                foregroundColor: Tokens.texto2, padding: const EdgeInsets.symmetric(horizontal: 12)),
-            icon: const Icon(Icons.sort_rounded, size: 20),
-            label: Text(az ? 'A–Z' : tr('Ordem da lista'), maxLines: 1),
-          ),
+          // numa janela estreita (ou com a letra grande) fica só o ícone: o grupo e o contador valem mais
+          if (MediaQuery.sizeOf(context).width < 900 * math.max(1.0, fatorTexto(context)))
+            IconButton(
+              key: const Key('ordem-canais'),
+              tooltip: az ? tr('Ordem: A–Z') : tr('Ordem: da lista'),
+              onPressed: mudarOrdem,
+              icon: Icon(az ? Icons.sort_by_alpha_rounded : Icons.sort_rounded, size: 20, color: Tokens.texto2),
+            )
+          else
+            TextButton.icon(
+              key: const Key('ordem-canais'),
+              onPressed: mudarOrdem,
+              style: TextButton.styleFrom(
+                  foregroundColor: Tokens.texto2, padding: const EdgeInsets.symmetric(horizontal: 12)),
+              icon: const Icon(Icons.sort_rounded, size: 20),
+              label: Text(az ? 'A–Z' : tr('Ordem da lista'), maxLines: 1),
+            ),
         ],
       ]),
     );

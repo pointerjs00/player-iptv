@@ -320,30 +320,30 @@ class _FilaGruposState extends State<FilaGrupos> {
             button: true,
             child: RealceFoco(
               construir: (context, aoMudarFoco) => AnimatedContainer(
-              duration: duracaoAnimada(context),
-              curve: Tokens.curva,
-              decoration: BoxDecoration(
-                color: sim ? Tokens.filtroEscolhido : Tokens.vidro,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
+                duration: duracaoAnimada(context),
+                curve: Tokens.curva,
+                decoration: BoxDecoration(
+                  color: sim ? Tokens.filtroEscolhido : Tokens.vidro,
                   borderRadius: BorderRadius.circular(12),
-                  onFocusChange: aoMudarFoco,
-                  onTap: () => widget.aoEscolher(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
-                    child: Center(
-                      child: Text(widget.nomes[i],
-                          maxLines: 1,
-                          style: TextStyle(
-                              fontSize: 14.5, fontWeight: FontWeight.w500, color: sim ? Colors.white : Tokens.texto2)),
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onFocusChange: aoMudarFoco,
+                    onTap: () => widget.aoEscolher(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      child: Center(
+                        child: Text(widget.nomes[i],
+                            maxLines: 1,
+                            style: TextStyle(
+                                fontSize: 14.5, fontWeight: FontWeight.w500, color: sim ? Colors.white : Tokens.texto2)),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
             ),
           );
         },

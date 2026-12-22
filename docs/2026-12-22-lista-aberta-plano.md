@@ -174,4 +174,12 @@ class MedidasLista {
   Abrir uma lista: 34 a 43 fora → 5; voltar: 32 a 40 → 2. Os canais só se constroem depois de o ecrã entrar, e quem sai anima-se como fotografia
   (`_Fotografia`, em `movimento.dart`). Defeito encontrado e corrigido: Ver TV nunca se esbatia ao abrir uma lista (rotas de espécies diferentes não
   se ligam) e ficavam os dois ecrãs sobrepostos; `rotaSuave` é agora uma `MaterialPageRoute`.
-- Próximo passo: tarefa 2 (`lib/ui/conteudo/medidas_lista.dart`), depois 4, 5, 6 e 7.
+- **2 e 4 feitas** (`6c5fb90`, `aff536e`): contas do destaque e a camada que encolhe só com deslocamentos.
+- **5 e 6 feitas** (`a7cde28`, `483d77b`): o ecrã novo em TV, Windows e telemóvel, visto em imagens tiradas pela própria app nos três; suite toda a passar
+  (2103). Corrigido pelo caminho: linha dura no fundo da imagem em faixa, barra do tempo a transbordar abaixo de 900 de largura, fila de grupos sem
+  realce do foco, e um clarão branco ao abrir a app no Android (o ecrã de arranque passou a ter o fundo da app).
+- Decisões tomadas na execução: o destaque mantém o esbatido por máscara (medido: não pesa); o título desvia-se até p≈0,28 e não 0,38, para nunca tocar
+  no logótipo; num ecrã baixo está sempre em faixa; a letra do destaque cresce até 1,4; na TV a ordem está só no ⋮ e no Menu; a coluna dos detalhes deu
+  lugar a «Programação» no menu do canal; CIMA no 1.º canal continua a ir à pesquisa; atualizar está no ⋮ e em F5.
+- Próximo passo: testes que faltam em `test/ui/lista_aberta_fluidez_test.dart` (40× BAIXO/CIMA, mudar de grupo a meio, lista curta, canais à vista,
+  letra a 200 %), depois a tarefa 7: medir em Windows, TV e telemóvel, rever o ramo e fechar.
