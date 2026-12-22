@@ -56,6 +56,8 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
   flutuante, destaque branco que desliza, conteúdo por trás. O que rola nas secções soma `margemFundo(context)` em baixo. Suite 1972 de
   1972; vista no emulador (gestos e três botões). O exe do Windows não foi recompilado (a barra é só do telemóvel).
 - **Modernizar o aspeto e as animações (pedido do João, 22/12):** pesquisa feita em `docs/2026-12-22-pesquisa-design-apps-tv.md`.
-- **Próximo passo:** com o sim dele, maquete de Ver TV, player e Jogos (telemóvel, Windows, TV) a partir da secção 2 da pesquisa; só depois
+- **Relatório dos 6 vídeos (pedido do João, 22/12):** feito em `docs/2026-12-22-relatorio-videos-design.md` (o que aplicar e onde, o que não).
+- **Decisão do João:** o vídeo no destaque de Ver TV fica ligado de origem (regras na secção 5 do relatório).
+- **Próximo passo:** com o sim dele, maquete de Ver TV, player e Jogos (telemóvel, Windows, TV) a partir da secção 2 da pesquisa e da secção 1 do relatório; só depois
   mexer na app. A 1.0.40 (novidades, versão, push, publicar) espera pela decisão dele.
 - **Decisões do João:** âmbito é a app toda; sem perguntas; sem push nem publicação; as listas dele servem para testar, só sobre uma cópia.
