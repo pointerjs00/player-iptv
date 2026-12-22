@@ -131,7 +131,7 @@ class _SecaoJogosState extends State<SecaoJogos> {
       ],
       LinhaOpcao(
         titulo: tr('Associações de canais'),
-        explicacao: tr('Os canais que marcou à mão no «Onde ver» («Este não é o canal»).'),
+        explicacao: tr('Os canais que marcaste à mão no «Onde ver» («Este não é o canal»).'),
         controlo: OutlinedButton(
           onPressed: _p.temAssociacoes
               ? () {

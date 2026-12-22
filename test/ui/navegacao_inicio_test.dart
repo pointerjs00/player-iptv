@@ -110,7 +110,7 @@ void main() {
   });
 
   group('confirmar a saída', () {
-    testWidgets('Voltar em Ver TV pede "Carregue outra vez em Voltar para sair"; a segunda vez em 2 s sai',
+    testWidgets('Voltar em Ver TV pede "Carrega outra vez em Voltar para sair"; a segunda vez em 2 s sai',
         (t) async {
       tamanho(t);
       var saidas = 0;
@@ -118,7 +118,7 @@ void main() {
       await t.pumpAndSettle();
       await t.binding.handlePopRoute();
       await t.pump();
-      expect(find.text('Carregue outra vez em Voltar para sair'), findsOneWidget);
+      expect(find.text('Carrega outra vez em Voltar para sair'), findsOneWidget);
       expect(saidas, 0);
       await t.pump(const Duration(milliseconds: 500));
       await t.binding.handlePopRoute();
@@ -136,7 +136,7 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pump();
       expect(saidas, 0);
-      expect(find.text('Carregue outra vez em Voltar para sair'), findsOneWidget);
+      expect(find.text('Carrega outra vez em Voltar para sair'), findsOneWidget);
       await t.binding.handlePopRoute();
       await t.pump();
       expect(saidas, 1);
@@ -158,7 +158,7 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(find.byType(TelaConteudo), findsNothing);
-      expect(find.text('Carregue outra vez em Voltar para sair'), findsNothing);
+      expect(find.text('Carrega outra vez em Voltar para sair'), findsNothing);
       expect(saidas, 0);
     });
 
@@ -170,7 +170,7 @@ void main() {
       await t.pumpAndSettle();
       await t.binding.handlePopRoute();
       await t.pump();
-      expect(find.text('Carregue outra vez em Voltar para sair'), findsNothing);
+      expect(find.text('Carrega outra vez em Voltar para sair'), findsNothing);
       debugDefaultTargetPlatformOverride = null;
     });
   });

@@ -87,7 +87,7 @@ class PoupancaDados {
   Future<bool?> _perguntar(BuildContext context, AcaoDados acao, EstadoLigacao l, int quantas) {
     final (pergunta, botao) = switch (acao) {
       AcaoDados.guia => (
-          tr('Descarregar a programação de todos os canais desta lista? Pode gastar dezenas de MB. Sem ela, a programação de um canal só é pedida quando o escolhe (poucos dados), e a pesquisa é só pelo nome.'),
+          tr('Descarregar a programação de todos os canais desta lista? Pode gastar dezenas de MB. Sem ela, a programação de um canal só é pedida quando o escolhes (poucos dados), e a pesquisa é só pelo nome.'),
           tr('Descarregar'),
         ),
       AcaoDados.canais => (
@@ -119,7 +119,7 @@ class PoupancaDados {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(pergunta, style: const TextStyle(height: 1.4)),
               const SizedBox(height: Tokens.e12),
-              Text(tr('Pode desligar este aviso em Definições › Ligação › Poupar dados móveis.'),
+              Text(tr('Podes desligar este aviso em Definições › Ligação › Poupar dados móveis.'),
                   style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
             ]),
           ),

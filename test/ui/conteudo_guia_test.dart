@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,6 +95,69 @@ void main() {
     await t.pump(const Duration(milliseconds: 200));
     await t.pumpAndSettle();
   }
+
+  group('no computador', () {
+    Future<Lista> noWindows(WidgetTester t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      t.view
+        ..physicalSize = const Size(1280, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      return abrir(t);
+    }
+
+    final sic = find.descendant(of: find.byKey(const Key('lista-canais')), matching: find.text('SIC'));
+
+    testWidgets('cada linha diz o programa a dar, e os detalhes seguem o rato', (t) async {
+      try {
+        await noWindows(t);
+        expect(find.byKey(const Key('linha-agora')), findsNWidgets(3), reason: 'a SIC não tem guia');
+        final rato = await t.createGesture(kind: PointerDeviceKind.mouse);
+        await rato.addPointer(location: Offset.zero);
+        await rato.moveTo(t.getCenter(sic));
+        await t.pumpAndSettle();
+        expect(_naColuna(find.text('SIC', findRichText: true)), findsOneWidget);
+        await rato.removePointer();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('o botão direito abre as ações do canal; «Pôr nos favoritos» marca-o', (t) async {
+      try {
+        final l = await noWindows(t);
+        await t.tap(sic, buttons: kSecondaryButton);
+        await t.pumpAndSettle();
+        expect(find.text('Ver'), findsOneWidget);
+        expect(find.text('Opções dos canais'), findsOneWidget);
+        expect(bib.porId(l.id)!.favoritos, isEmpty, reason: 'abrir o menu não marca nada');
+        await t.runAsync(() async {
+          await t.tap(find.text('Pôr nos favoritos'));
+          await t.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+        await t.pumpAndSettle();
+        expect(bib.porId(l.id)!.favoritos, contains('2'));
+        await t.pump(const Duration(seconds: 9));
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('Ctrl+F põe o cursor na pesquisa', (t) async {
+      try {
+        await noWindows(t);
+        await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await t.sendKeyEvent(LogicalKeyboardKey.keyF);
+        await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await t.pump();
+        final foco = FocusManager.instance.primaryFocus!.context!;
+        expect(find.descendant(of: _pesquisa, matching: find.byElementPredicate((e) => e == foco)), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  });
 
   group('TV (960×540): a coluna dos detalhes', () {
     testWidgets('o canal com o foco: nome, número, grupo, agora (com progresso e descrição), a seguir e depois',

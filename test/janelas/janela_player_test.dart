@@ -243,7 +243,7 @@ void main() {
       await j.mostrar(_lista, _canais, 0, aoFalhar: avisos.add); // ainda a abrir: não lança outra
       expect(vezes, 1);
       await Future<void>.delayed(const Duration(milliseconds: 400));
-      expect(avisos, ['A janela do player não abriu a tempo. Tente de novo.']);
+      expect(avisos, ['A janela do player não abriu a tempo. Tenta de novo.']);
       await j.mostrar(_lista, _canais, 0);
       expect(vezes, 2);
     });

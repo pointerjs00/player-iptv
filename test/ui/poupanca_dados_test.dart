@@ -155,7 +155,7 @@ void main() {
       });
       await t.pumpAndSettle();
       expect(find.text('Descarregar a programação de todos os canais desta lista? Pode gastar dezenas de MB. '
-          'Sem ela, a programação de um canal só é pedida quando o escolhe (poucos dados), e a pesquisa é só pelo nome.'),
+          'Sem ela, a programação de um canal só é pedida quando o escolhes (poucos dados), e a pesquisa é só pelo nome.'),
           findsOneWidget);
       await t.tap(find.text('Agora não'));
       // a pergunta abriu-se no relógio real (o guia arrancou no runAsync): a resposta segue nele

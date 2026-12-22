@@ -134,7 +134,7 @@ void main() {
       await t.pumpAndSettle();
       expect(l.favoritos, {'2'});
       expect(find.text('RTP 1 está nos favoritos'), findsOneWidget);
-      expect(find.text('Menu: Desfazer'), findsOneWidget, reason: 'a mensagem do canto');
+      expect(find.text('Desfazer'), findsOneWidget, reason: 'a mensagem do canto');
       expect(find.byType(SnackBar), findsNothing);
       await tecla(t, LogicalKeyboardKey.contextMenu);
       expect(l.favoritos, isEmpty, reason: 'Menu desfez');
@@ -145,10 +145,10 @@ void main() {
     testWidgets('sem mensagem à vista, Menu abre as opções dos canais', (t) async {
       await abrirLista(t);
       final feitas = await mensagemDaCasca(t);
-      expect(find.text('Menu: Ir'), findsOneWidget, reason: 'a mensagem da casca vê-se por cima da lista');
+      expect(find.text('Ir'), findsOneWidget, reason: 'a mensagem da casca vê-se por cima da lista');
       await t.pump(const Duration(seconds: 9));
       await t.pumpAndSettle();
-      expect(find.text('Menu: Ir'), findsNothing);
+      expect(find.text('Ir'), findsNothing);
       await tecla(t, LogicalKeyboardKey.contextMenu);
       expect(find.text('Ordenar A–Z'), findsOneWidget);
       expect(feitas, isEmpty);
@@ -178,7 +178,7 @@ void main() {
         (t) async {
       final acoes = await abrirPlayer(t);
       final feitas = await mensagemDaCasca(t);
-      expect(find.text('Menu: Ir'), findsOneWidget);
+      expect(find.text('Ir'), findsOneWidget);
       await t.pump(const Duration(seconds: 9));
       await t.pumpAndSettle();
       await tecla(t, LogicalKeyboardKey.contextMenu);

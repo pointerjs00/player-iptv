@@ -378,7 +378,7 @@ void main() {
     ));
     await t.pump();
     await t.pump();
-    expect(find.text('Menu: Atualizar'), findsOneWidget);
+    expect(find.text('Atualizar'), findsOneWidget);
     await t.pump(const Duration(seconds: 30));
   });
 }

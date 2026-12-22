@@ -143,7 +143,7 @@ class CartaoLista extends StatelessWidget {
           if (u != null && u.motivo.isNotEmpty && u.estado != 'funciona')
             Padding(
               padding: const EdgeInsets.only(top: Tokens.e4),
-              child: Text(u.motivo, maxLines: 1, overflow: TextOverflow.ellipsis, style: secundario),
+              child: Text(tr(u.motivo), maxLines: 1, overflow: TextOverflow.ellipsis, style: secundario),
             ),
         ],
       )),

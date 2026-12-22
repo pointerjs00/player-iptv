@@ -121,7 +121,7 @@ CopiaLida lerCopia(String texto) {
     throw ErroCopia(tr('A cópia de segurança não indica a versão e não se pode importar.'));
   }
   if (versao > versaoCopia) {
-    throw ErroCopia(tr('Esta cópia foi criada por uma versão mais recente da app. Atualize a app para a importar.'));
+    throw ErroCopia(tr('Esta cópia foi criada por uma versão mais recente da app. Atualiza a app para a importar.'));
   }
 
   List<Lista>? listasDe(Object? seccao, String nome) {

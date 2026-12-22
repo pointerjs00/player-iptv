@@ -83,7 +83,7 @@ Future<void> main(List<String> args) async {
   // uma só instância: duas janelas principais reescreviam a biblioteca uma por cima da outra
   _bloqueio = await Biblioteca.bloquearInstancia(pasta);
   if (_bloqueio == null) {
-    runApp(_Aviso(tr('A app já está aberta noutra janela. Feche esta e use a outra.')));
+    runApp(_Aviso(tr('A app já está aberta noutra janela. Fecha esta e usa a outra.')));
     return;
   }
   // só com o bloqueio (outra instância podia estar a gravar): o direto gravado que ficou de um
@@ -95,7 +95,7 @@ Future<void> main(List<String> args) async {
     biblioteca = await Biblioteca.abrir(pasta);
     area = await AreaGestor.abrir(pasta);
   } catch (e) {
-    runApp(_Aviso(tr('Não foi possível ler as listas guardadas ({0}). Feche outros programas que as possam ter abertas e abra a app de novo.', [descreverErro(e)])));
+    runApp(_Aviso(tr('Não foi possível ler as listas guardadas ({0}). Fecha outros programas que as possam ter abertas e abre a app de novo.', [descreverErro(e)])));
     return;
   }
   await configurarRealceFoco(); // Android TV: o realce do foco sempre visível

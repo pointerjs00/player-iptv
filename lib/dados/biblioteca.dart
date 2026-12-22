@@ -794,6 +794,9 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     }
   }
 
+  /// O ficheiro da cache de canais de uma lista (pode não existir).
+  File ficheiroCache(String id) => _ficheiroCanais(id);
+
   /// Quando foi gravada a cache de canais (null = sem cache).
   Future<DateTime?> dataCache(String id) async {
     try {

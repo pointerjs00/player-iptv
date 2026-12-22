@@ -133,7 +133,7 @@ void main() {
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(find.text('ECRÃ VER TV').hitTestable(), findsOneWidget);
-    expect(find.text('Carregue outra vez em Voltar para sair'), findsNothing);
+    expect(find.text('Carrega outra vez em Voltar para sair'), findsNothing);
     expect(saidas, 0);
   });
 
@@ -144,7 +144,7 @@ void main() {
     await t.pump();
     await t.binding.handlePopRoute();
     await t.pump();
-    expect(find.text('Carregue outra vez em Voltar para sair'), findsOneWidget);
+    expect(find.text('Carrega outra vez em Voltar para sair'), findsOneWidget);
     expect(saidas, 0);
     await t.pump(const Duration(milliseconds: 500));
     await t.binding.handlePopRoute();

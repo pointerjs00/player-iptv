@@ -22,6 +22,7 @@ import 'painel_canal.dart';
 import '../tema.dart';
 import '../../verificar/estado.dart';
 import '../../verificar/verificador.dart';
+import '../design/atalhos.dart';
 import '../design/barra_teclas.dart';
 import '../design/mensagens.dart';
 import '../../idioma/idioma.dart';
@@ -953,6 +954,13 @@ class _TelaConteudoState extends State<TelaConteudo> {
     return PopScope(
       canPop: !(_comTexto || filtroAtivo),
       onPopInvokedWithResult: _voltar,
+      child: Atalhos(
+      teclas: {
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () {
+          if (_focoPesquisa.context != null && !_aCarregar) _focoPesquisa.requestFocus();
+        },
+        const SingleActivator(LogicalKeyboardKey.f5): _atualizar,
+      },
       child: Scaffold(
       body: SafeArea(
         child: Stack(children: [
@@ -989,7 +997,17 @@ class _TelaConteudoState extends State<TelaConteudo> {
                         ('←', 'grupos'),
                         ('0–9', 'ir para o canal'),
                         ('Menu', 'opções dos canais'),
-                      ]),
+                      ],
+                    computador: _comTexto || filtroAtivo
+                        ? const [('↑', 'pesquisa'), ('Enter', 'abrir'), ('Esc', 'limpar')]
+                        : const [
+                            ('Enter', 'ver'),
+                            ('Botão direito', 'opções do canal'),
+                            ('0–9', 'ir para o canal'),
+                            ('Ctrl+F', 'pesquisar'),
+                            ('F5', 'atualizar'),
+                            ('Esc', 'voltar'),
+                          ]),
               ]),
             ),
           ),
@@ -1009,6 +1027,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
             ),
         ]),
       ),
+    ),
     ),
     );
   }
@@ -1338,7 +1357,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final noFoco = _focoColunaCanais.hasFocus && _indice < canais.length ? canais[_indice] : null;
     final primeiro = _primeiroCanal(canais);
     if (primeiro < 0) return const SizedBox.shrink();
-    final c = noFoco ?? _canalDetalhe ?? canais[primeiro];
+    // o último por onde se passou, com o foco ou com o rato
+    final c = _canalDetalhe ?? noFoco ?? canais[primeiro];
     return PainelCanal(
       canal: c,
       numero: '${c.numero ?? canais.indexOf(c) + 1}',
@@ -1504,7 +1524,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   linhas: 2),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (escondido) ...[
-                  const Icon(Icons.visibility_off_outlined, size: 16, color: Tokens.texto2, semanticLabel: 'escondido'),
+                  Icon(Icons.visibility_off_outlined, size: 16, color: Tokens.texto2, semanticLabel: tr('escondido')),
                   const SizedBox(width: 6),
                 ],
                 Text('$n', style: const TextStyle(color: Tokens.texto2, fontSize: 13)),
@@ -1700,7 +1720,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
           // na TV, com a coluna dos detalhes, a coluna dos canais é estreita: encolhe esta nota,
           // nunca o contador
           Flexible(
-            child: Text('A ordenar…', maxLines: 1, overflow: TextOverflow.ellipsis,
+            child: Text(tr('A ordenar…'), maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: estilo.copyWith(fontWeight: FontWeight.w400)),
           ),
         ],
@@ -1766,7 +1786,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                     if (escondido) ...[
                       Icon(Icons.visibility_off_outlined,
                           key: const Key('grupo-escondido'), size: tv ? 18 : 16, color: Tokens.texto2,
-                          semanticLabel: 'escondido'),
+                          semanticLabel: tr('escondido')),
                       const SizedBox(width: 6),
                     ],
                     Text('$n', style: TextStyle(color: g == _grupo ? Colors.white : Tokens.texto2, fontSize: tv ? 15 : 12.5)),
@@ -1847,8 +1867,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
             return OkMantido(
               aoCarregar: abrir,
               aoManter: favorito,
-              child: GestureDetector(
-                onSecondaryTap: favorito,
+              child: MouseRegion(
+                onEnter: telemovel ? null : (_) => _destacar(c),
+                child: GestureDetector(
+                onSecondaryTapUp: (d) => unawaited(_menuCanal(d.globalPosition, canais, i)),
                 child: Stack(children: [
                   RealceFoco(
                     key: identical(c, _canalAFocar) ? ObjectKey(_focoRegresso) : null,
@@ -1908,11 +1930,39 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   ),
                 ]),
               ),
+              ),
             );
           },
         ),
       ),
     );
+  }
+
+  /// O clique direito num canal: as ações dele, ao pé do rato (como no Início e no Gestor).
+  Future<void> _menuCanal(Offset onde, List<Canal> canais, int i) async {
+    final c = canais[i];
+    _destacar(c);
+    final fav = widget.lista.favoritos.contains(c.id);
+    final ecra = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    PopupMenuItem<VoidCallback> item(IconData icone, String texto, VoidCallback f) => PopupMenuItem(
+        value: f,
+        child: Row(children: [
+          Icon(icone, size: 20, color: Tokens.texto2),
+          const SizedBox(width: Tokens.e12),
+          Flexible(child: Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ]));
+    final f = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(ecra.globalToLocal(onde) & Size.zero, Offset.zero & ecra.size),
+      items: [
+        item(Icons.play_arrow_rounded, tr('Ver'), () => unawaited(_abrirCanal(canais, i))),
+        item(fav ? Icons.star_outline_rounded : Icons.star_rounded,
+            fav ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos'), () => _alternarFavorito(canais, i)),
+        const PopupMenuDivider(),
+        item(Icons.tune_rounded, tr('Opções dos canais'), () => unawaited(_opcoes())),
+      ],
+    );
+    if (mounted) f?.call();
   }
 
   /// Um título que a lista traz no meio dos canais («##### Portugal #####»), sem os símbolos: não
@@ -1951,8 +2001,20 @@ class _TelaConteudoState extends State<TelaConteudo> {
     }
     if (pesquisa) return Text(c.grupo, maxLines: 1, overflow: TextOverflow.ellipsis, style: estilo);
     final g = _guia;
-    if (!telemovel || g == null) return null;
+    if (g == null) return null;
     final (atual, seguinte) = g.agoraESeguinteDe(c);
+    if (atual != null && !telemovel) {
+      // o programa a dar, com quanto dele já passou
+      final feito = ((g.agora() - atual.inicio) / math.max(1, atual.fim - atual.inicio)).clamp(0.0, 1.0);
+      return Row(children: [
+        SizedBox(width: tv ? 52 : 40, child: LinearProgressIndicator(value: feito, minHeight: 3)),
+        const SizedBox(width: Tokens.e8),
+        Expanded(
+          child: Text(atual.titulo, key: const Key('linha-agora'), maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: estilo),
+        ),
+      ]);
+    }
     if (atual != null) {
       return Text(tr('Agora: {0}', [atual.titulo]), key: const Key('linha-agora'), maxLines: 1,
           overflow: TextOverflow.ellipsis, style: estilo);

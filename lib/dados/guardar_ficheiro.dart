@@ -50,7 +50,7 @@ String mensagemErroGuardar(Object e) {
   if (e is ErroGuardar) return e.mensagem;
   if (e is PlatformException) {
     if (e.code == 'permissao') {
-      return tr('Sem permissão para guardar nas Transferências. Permita o acesso ao armazenamento e tente de novo.');
+      return tr('Sem permissão para guardar nas Transferências. Permite o acesso ao armazenamento e tenta de novo.');
     }
     final d = e.message;
     return tr('Não foi possível guardar o ficheiro{0}.', [d == null || d.isEmpty ? '' : ': $d']);

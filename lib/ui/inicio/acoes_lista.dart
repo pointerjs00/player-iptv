@@ -54,14 +54,14 @@ final _reMac = RegExp(r'^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$');
   final erros = <String, String>{};
   final uri = Uri.tryParse(end);
   if (end.isEmpty) {
-    erros['endereco'] = tr('Indique o endereço');
+    erros['endereco'] = tr('Indica o endereço');
   } else if (uri == null || !const {'http', 'https'}.contains(uri.scheme.toLowerCase()) || uri.host.isEmpty) {
     erros['endereco'] = tr('O endereço tem de começar por http:// ou https://');
   }
   if (m.isNotEmpty && !_reMac.hasMatch(m)) erros['mac'] = tr('MAC inválido (ex.: 00:1A:79:00:00:01)');
   if (m.isEmpty && (u.isEmpty != p.isEmpty)) {
     erros[u.isEmpty ? 'utilizador' : 'password'] =
-        u.isEmpty ? tr('Indique o utilizador (ou apague a password)') : tr('Indique a password (ou apague o utilizador)');
+        u.isEmpty ? tr('Indica o utilizador (ou apaga a password)') : tr('Indica a password (ou apaga o utilizador)');
   }
   if (erros.isNotEmpty) return (conta: null, erros: erros);
   final dict = <String, dynamic>{

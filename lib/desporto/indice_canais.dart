@@ -103,6 +103,7 @@ class IndiceCanais extends ChangeNotifier implements FontesDosCanais {
           e.key: [for (final (i, q, conf) in e.value) (canal: c.canais[i].paraJson(), qualidade: q, confianca: conf)],
       });
       mudou = true;
+      notifyListeners(); // com muitas listas, as primeiras já servem
     }
     final antes = indice.length;
     indice.removeWhere((id, _) => !ids.contains(id));

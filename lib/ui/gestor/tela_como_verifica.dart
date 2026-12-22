@@ -33,7 +33,7 @@ const List<_Seccao> _seccoes = [
       'Primeiro confirma-se que o nome do servidor existe na internet. Se não existir, a lista não '
           'funciona.',
       'Antes de concluir isso, confirma-se que o próprio aparelho tem internet (perguntando por '
-          'nomes conhecidos) e tenta-se outra vez. Assim, uma falha da sua rede não faz as listas '
+          'nomes conhecidos) e tenta-se outra vez. Assim, uma falha da tua rede não faz as listas '
           'parecerem mortas.',
     ]
   ),
@@ -118,7 +118,7 @@ const List<_Seccao> _seccoes = [
   (
     'Parar e o relatório',
     [
-      'Pode sair do ecrã: a verificação continua sozinha.',
+      'Podes sair do ecrã: a verificação continua sozinha.',
       'Ao parar, as listas que já chegaram ao fim ficam com o resultado guardado e aparecem no '
           'relatório. As que estavam na fila ou a meio ficam como estavam.',
     ]

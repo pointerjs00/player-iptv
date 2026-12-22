@@ -64,6 +64,16 @@ void main() {
     expect(i.fontes('dazn1').map((f) => f.canal.id), ['a4']);
   });
 
+  test('com várias listas, avisa a cada uma que fica pronta (as primeiras já servem)', () async {
+    await tres();
+    final i = indice();
+    final vistos = <int>[];
+    i.addListener(() => vistos.add(i.fontes('sporttv1').length));
+    await i.atualizar();
+    expect(vistos.first, lessThan(4), reason: 'não esperou pelas três');
+    expect(vistos.last, 4);
+  });
+
   test('o envio do Gestor entra logo nos Jogos, sem reabrir a app (e um segundo envio a seguir também)', () async {
     final i = indice();
     await i.atualizar(); // a app abriu sem listas: o ecrã Jogos só pede isto uma vez

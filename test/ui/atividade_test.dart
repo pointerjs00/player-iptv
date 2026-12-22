@@ -167,7 +167,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.text('1 lista enviada para Ver TV'), findsOneWidget);
-    expect(find.text('Menu: Ir para Ver TV'), findsOneWidget);
+    expect(find.text('Ir para Ver TV'), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pump();
     expect(acao, 1);
@@ -181,7 +181,7 @@ void main() {
     tarefas.iniciar('Exportar', (p) async => throw 'Sem espaço', repetir: () async => repetiu++);
     await t.pump();
     await t.pump();
-    expect(find.text('Menu: Tentar de novo'), findsOneWidget);
+    expect(find.text('Tentar de novo'), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pump();
     expect(repetiu, 1);
@@ -199,7 +199,7 @@ void main() {
       await t.pump();
     }
     expect(find.text('Verificação terminada: 2 funcionam, 0 não'), findsOneWidget);
-    expect(find.text('Menu: Enviar as 2 que funcionam'), findsOneWidget);
+    expect(find.text('Enviar as 2 que funcionam'), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pumpAndSettle();
     expect(enviadas, hasLength(2));
@@ -254,7 +254,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.text('1 lista enviada'), findsOneWidget);
-    expect(find.text('Menu: Ir para Ver TV'), findsNothing);
+    expect(find.text('Ir para Ver TV'), findsNothing);
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     expect(acao, 0, reason: 'a tecla Menu fica para o ecrã');
     await t.pump(const Duration(seconds: 5));
@@ -264,11 +264,11 @@ void main() {
     enviar();
     await t.pump();
     await t.pump();
-    expect(find.text('Menu: Ir para Ver TV'), findsOneWidget);
+    expect(find.text('Ir para Ver TV'), findsOneWidget);
     util = false;
     TelaPrincipal.irPara(t.element(find.text('ecra ver tv')), Seccao.definicoes);
     await t.pumpAndSettle();
-    expect(find.text('Menu: Ir para Ver TV'), findsNothing);
+    expect(find.text('Ir para Ver TV'), findsNothing);
     expect(find.text('1 lista enviada'), findsOneWidget);
     await t.pump(const Duration(seconds: 9));
   });

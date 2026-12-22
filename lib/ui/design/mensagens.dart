@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -88,8 +89,12 @@ class ControladorMensagens extends ChangeNotifier {
     f?.call();
   }
 
+  /// No Windows a ação é do rato: a tecla Menu continua a abrir as opções do que tem o foco.
+  static bool get _comComando => defaultTargetPlatform == TargetPlatform.android;
+
   KeyEventResult _tecla(KeyEvent e) {
-    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.contextMenu || _atual?.aoAcao == null || tapada) {
+    if (!_comComando ||
+        e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.contextMenu || _atual?.aoAcao == null || tapada) {
       return KeyEventResult.ignored;
     }
     ativarAcao();
@@ -270,7 +275,7 @@ class _Cartao extends StatelessWidget {
             if (m.acao != null)
               Padding(
                 padding: const EdgeInsets.only(top: Tokens.e4),
-                child: Text(tr('Menu: {0}', [m.acao]),
+                child: Text(ecraTv(context) ? tr('Menu: {0}', [m.acao]) : m.acao!,
                     style: const TextStyle(color: Tokens.anelFoco, fontSize: 13, fontWeight: FontWeight.w600)),
               ),
           ]),

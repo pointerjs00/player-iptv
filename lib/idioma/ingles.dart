@@ -32,7 +32,7 @@ const textosIngles = <String, String>{
       'This file is not a {0} backup.',
   'A cópia de segurança não indica a versão e não se pode importar.':
       'The backup does not state its version and cannot be imported.',
-  'Esta cópia foi criada por uma versão mais recente da app. Atualize a app para a importar.':
+  'Esta cópia foi criada por uma versão mais recente da app. Atualiza a app para a importar.':
       'This backup was created by a newer version of the app. Update the app to import it.',
   'A cópia de segurança está estragada: as listas {0} não se conseguem ler.':
       'The backup is damaged: the {0} lists cannot be read.',
@@ -44,7 +44,7 @@ const textosIngles = <String, String>{
       'The import failed ({0}) and not everything could be restored: check the lists and the settings.',
   'Não foi possível importar ({0}).':
       'Could not import ({0}).',
-  'Sem permissão para guardar nas Transferências. Permita o acesso ao armazenamento e tente de novo.':
+  'Sem permissão para guardar nas Transferências. Permite o acesso ao armazenamento e tenta de novo.':
       'No permission to save to Downloads. Allow storage access and try again.',
   'Não foi possível guardar o ficheiro{0}.':
       'Could not save the file{0}.',
@@ -144,11 +144,11 @@ const textosIngles = <String, String>{
       'No post published {0}.',
   'Não foi possível abrir o player ({0}).':
       'Could not open the player ({0}).',
-  'A janela do player não abriu a tempo. Tente de novo.':
+  'A janela do player não abriu a tempo. Tenta de novo.':
       'The player window did not open in time. Try again.',
-  'A app já está aberta noutra janela. Feche esta e use a outra.':
+  'A app já está aberta noutra janela. Fecha esta e usa a outra.':
       'The app is already open in another window. Close this one and use the other.',
-  'Não foi possível ler as listas guardadas ({0}). Feche outros programas que as possam ter abertas e abra a app de novo.':
+  'Não foi possível ler as listas guardadas ({0}). Fecha outros programas que as possam ter abertas e abre a app de novo.':
       'Could not read the saved lists ({0}). Close other programs that may have them open and open the app again.',
   'Fechar':
       'Close',
@@ -244,17 +244,17 @@ const textosIngles = <String, String>{
       'M3U list',
   'Várias (colar)':
       'Several (paste)',
-  'Escreva o endereço do portal (por exemplo http://portal.com:8080/c/).':
+  'Escreve o endereço do portal (por exemplo http://portal.com:8080/c/).':
       'Enter the portal address (for example http://portal.com:8080/c/).',
   'O MAC tem de ter 6 pares, como 00:1A:79:12:34:56.':
       'The MAC must have 6 pairs, like 00:1A:79:12:34:56.',
   'O link tem de ter o utilizador e a palavra-passe (…/get.php?username=…&password=…).':
       'The link must include the username and password (…/get.php?username=…&password=…).',
-  'Escreva o endereço do servidor (por exemplo http://servidor.com:8080).':
+  'Escreve o endereço do servidor (por exemplo http://servidor.com:8080).':
       'Enter the server address (for example http://server.com:8080).',
-  'Escreva o utilizador e a palavra-passe.':
+  'Escreve o utilizador e a palavra-passe.':
       'Enter the username and password.',
-  'Escreva o endereço da lista M3U.':
+  'Escreve o endereço da lista M3U.':
       'Enter the M3U list address.',
   'Mostrar o grupo':
       'Show the group',
@@ -456,7 +456,7 @@ const textosIngles = <String, String>{
       'Restore the default',
   'Exportar e importar':
       'Export and import',
-  'Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarde-o em local seguro.':
+  'Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarda-o em local seguro.':
       'Saves the lists, favourites, results, the Manager and the settings to a .json file. The file includes the list credentials: keep it somewhere safe.',
   'Exportar cópia':
       'Export backup',
@@ -594,7 +594,7 @@ const textosIngles = <String, String>{
       '1. Does the address exist?',
   'Primeiro confirma-se que o nome do servidor existe na internet. Se não existir, a lista não funciona.':
       'First it is confirmed that the server name exists on the internet. If it does not, the list does not work.',
-  'Antes de concluir isso, confirma-se que o próprio aparelho tem internet (perguntando por nomes conhecidos) e tenta-se outra vez. Assim, uma falha da sua rede não faz as listas parecerem mortas.':
+  'Antes de concluir isso, confirma-se que o próprio aparelho tem internet (perguntando por nomes conhecidos) e tenta-se outra vez. Assim, uma falha da tua rede não faz as listas parecerem mortas.':
       'Before concluding that, it is confirmed that the device itself has internet (by asking for well-known names) and it is tried again. That way, a failure of your network does not make the lists look dead.',
   '2. Entrar na lista':
       '2. Logging in to the list',
@@ -662,7 +662,7 @@ const textosIngles = <String, String>{
       'Lists that worked last time go first, then the ones never checked, the inconclusive ones (which start straight away with twice the time) and, last, the ones that did not work.',
   'Parar e o relatório':
       'Stopping and the report',
-  'Pode sair do ecrã: a verificação continua sozinha.':
+  'Podes sair do ecrã: a verificação continua sozinha.':
       'You can leave the screen: the check carries on by itself.',
   'Ao parar, as listas que já chegaram ao fim ficam com o resultado guardado e aparecem no relatório. As que estavam na fila ou a meio ficam como estavam.':
       'When stopping, the lists that already finished keep their saved result and appear in the report. The ones that were queued or halfway stay as they were.',
@@ -750,15 +750,15 @@ const textosIngles = <String, String>{
       'Remove from favourites',
   'Deixa de aparecer no filtro «Favoritas»':
       'No longer appears in the «Favourites» filter',
-  'Indique o endereço':
+  'Indica o endereço':
       'Enter the address',
   'O endereço tem de começar por http:// ou https://':
       'The address must start with http:// or https://',
   'MAC inválido (ex.: 00:1A:79:00:00:01)':
       'Invalid MAC (e.g. 00:1A:79:00:00:01)',
-  'Indique o utilizador (ou apague a password)':
+  'Indica o utilizador (ou apaga a password)':
       'Enter the username (or delete the password)',
-  'Indique a password (ou apague o utilizador)':
+  'Indica a password (ou apaga o utilizador)':
       'Enter the password (or delete the username)',
   'Remover lista?':
       'Remove list?',
@@ -1050,7 +1050,7 @@ const textosIngles = <String, String>{
       'Manager',
   'Verificação parada. Nenhuma lista chegou ao fim.':
       'Check stopped. No list finished.',
-  'Carregue outra vez em Voltar para sair':
+  'Carrega outra vez em Voltar para sair':
       'Press Back again to exit',
   'hoje às {0}':
       'today at {0}',
@@ -1385,7 +1385,7 @@ const textosIngles = <String, String>{
       'You are on mobile data',
   'Está numa rede limitada':
       'You are on a metered network',
-  'Descarregar a programação de todos os canais desta lista? Pode gastar dezenas de MB. Sem ela, a programação de um canal só é pedida quando o escolhe (poucos dados), e a pesquisa é só pelo nome.':
+  'Descarregar a programação de todos os canais desta lista? Pode gastar dezenas de MB. Sem ela, a programação de um canal só é pedida quando o escolhes (poucos dados), e a pesquisa é só pelo nome.':
       'Download the TV guide for all channels in this list? It can use tens of MB. Without it, a channel\'s guide is only fetched when you pick it (little data), and search is by name only.',
   'Descarregar':
       'Download',
@@ -1397,7 +1397,7 @@ const textosIngles = <String, String>{
       'Check the list? It downloads its channels and tests some: it can use several MB.',
   'Verificar {0} listas? Cada uma descarrega os canais e testa alguns: pode gastar muitos MB.':
       'Check {0} lists? Each one downloads its channels and tests some: it can use many MB.',
-  'Pode desligar este aviso em Definições › Ligação › Poupar dados móveis.':
+  'Podes desligar este aviso em Definições › Ligação › Poupar dados móveis.':
       'You can turn this off in Settings › Connection › Save mobile data.',
   'Agora não':
       'Not now',
@@ -1780,7 +1780,7 @@ const textosIngles = <String, String>{
       'The competitions shown in Matches.',
   'Associações de canais':
       'Channel associations',
-  'Os canais que marcou à mão no «Onde ver» («Este não é o canal»).':
+  'Os canais que marcaste à mão no «Onde ver» («Este não é o canal»).':
       'The channels you marked by hand in “Where to watch” (“This is not the channel”).',
   'Associações apagadas':
       'Associations cleared',
@@ -2237,6 +2237,24 @@ const textosIngles = <String, String>{
       'On 1 working list',
   'Dá em {0} listas que funcionam':
       'On {0} working lists',
+  'opções do canal':
+      'channel options',
+  'pesquisar':
+      'search',
+  'atualizar':
+      'refresh',
+  'voltar':
+      'back',
+  'Botão direito':
+      'Right-click',
+  'Enter':
+      'Enter',
+  'Esc':
+      'Esc',
+  'A ordenar…':
+      'Sorting…',
+  'escondido':
+      'hidden',
   if (!edicaoPartilha) ...{
     'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
         'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',

@@ -73,7 +73,7 @@ class SeccaoAtual extends InheritedWidget {
 /// Comando: ESQUERDA no controlo mais à esquerda do conteúdo (ou CIMA no de cima) vai à
 /// secção ativa na barra; na barra CIMA/BAIXO andam entre as secções, OK mostra a secção e
 /// DIREITA volta ao controlo onde se estava nela. Voltar fora de Ver TV vai para Ver TV; em
-/// Ver TV (Android) pede "Carregue outra vez em Voltar para sair".
+/// Ver TV (Android) pede "Carrega outra vez em Voltar para sair".
 class TelaPrincipal extends StatefulWidget {
   const TelaPrincipal({super.key, required this.verTv, required this.gestor, required this.definicoes,
       this.jogos, this.inicial = Seccao.verTv, this.sair = SystemNavigator.pop, this.tarefas, this.verificacao, this.rotina, this.enviarBoas,
@@ -503,7 +503,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       return;
     }
     _podeSair = Timer(_tempoSair, () {});
-    _mensagens.mostrar(tr('Carregue outra vez em Voltar para sair'), duracao: _tempoSair);
+    _mensagens.mostrar(tr('Carrega outra vez em Voltar para sair'), duracao: _tempoSair);
   }
 
   @override

@@ -87,7 +87,9 @@ ThemeData temaApp({bool realceFoco = true}) {
         borderRadius: BorderRadius.all(Radius.circular(Tokens.raioCartao)),
         side: BorderSide(color: Tokens.bordaVidro),
       ),
-      titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Tokens.texto),
+      titleTextStyle: TextStyle(
+          fontFamily: Tokens.letraTitulos, fontSize: 20, fontWeight: FontWeight.w700, color: Tokens.texto),
+      contentTextStyle: TextStyle(fontFamily: Tokens.letra, fontSize: 15, height: 1.4, color: Tokens.texto),
     ),
     datePickerTheme: const DatePickerThemeData(
       backgroundColor: Tokens.superficie,
@@ -105,7 +107,7 @@ ThemeData temaApp({bool realceFoco = true}) {
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: Tokens.superficie2,
-      contentTextStyle: TextStyle(color: Tokens.texto),
+      contentTextStyle: TextStyle(fontFamily: Tokens.letra, color: Tokens.texto),
       shape: RoundedRectangleBorder(borderRadius: raioBotao, side: BorderSide(color: Tokens.bordaVidro)),
     ),
     dividerTheme: const DividerThemeData(color: Tokens.bordaVidro, space: 1),
@@ -156,8 +158,8 @@ ThemeData temaApp({bool realceFoco = true}) {
       dividerColor: Colors.transparent,
       labelColor: Tokens.texto,
       unselectedLabelColor: Tokens.texto2,
-      labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15),
+      labelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w700, fontSize: 15),
+      unselectedLabelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w500, fontSize: 15),
       indicator: const UnderlineTabIndicator(
         borderSide: BorderSide(color: Tokens.acento2, width: 3),
         borderRadius: BorderRadius.all(Radius.circular(3)),
@@ -186,7 +188,7 @@ final _temaChips = ChipThemeData(
   backgroundColor: Tokens.vidro,
   selectedColor: Tokens.acento.withValues(alpha: .3),
   checkmarkColor: Tokens.texto,
-  labelStyle: const TextStyle(fontWeight: FontWeight.w600, color: Tokens.texto),
+  labelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w600, color: Tokens.texto),
   shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Tokens.raioCampo))),
 );
 const _bordaFocoClara = Realce.bordaClara;

@@ -55,7 +55,7 @@ void main() {
     await t.pump();
     // o toque no botão mudou o foco para ele; fixa o foco de agora
     final antes = FocusManager.instance.primaryFocus;
-    expect(find.text('Menu: Desfazer'), findsOneWidget);
+    expect(find.text('Desfazer'), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pump();
     expect(feito, 1);
@@ -104,8 +104,37 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: BarraTeclas([('OK', 'ver')]))));
     debugDefaultTargetPlatformOverride = null;
-    expect(find.text('OK'), findsOneWidget);
+    expect(find.text('Enter'), findsOneWidget, reason: 'no computador não há OK');
     expect(find.text('ver'), findsOneWidget);
+  });
+
+  testWidgets('BarraTeclas na TV mostra as teclas do comando', (t) async {
+    t.view
+      ..physicalSize = const Size(1280, 720)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+        home: MediaQuery(
+            data: const MediaQueryData(size: Size(1280, 720), navigationMode: NavigationMode.directional),
+            child: const Scaffold(
+                body: BarraTeclas([('OK', 'ver')], computador: [('Ctrl+F', 'pesquisar')])))));
+    expect(find.text('OK'), findsOneWidget);
+    expect(find.text('Ctrl+F'), findsNothing);
+  });
+
+  testWidgets('no computador a tecla Menu não dispara a ação do aviso (abre as opções do que tem o foco)', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    var feito = 0;
+    await t.pumpWidget(const MaterialApp(home: AnfitriaoMensagens(child: Scaffold(body: SizedBox.expand()))));
+    mostrarMensagem(t.element(find.byType(Scaffold)), 'Tirado', acao: 'Desfazer', aoAcao: () => feito++);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await t.pump();
+    expect(feito, 0);
+    await t.tap(find.text('Desfazer'));
+    await t.pump();
+    debugDefaultTargetPlatformOverride = null;
+    expect(feito, 1);
   });
 
   testWidgets('uma mensagem sem ação não tapa os cliques no que está por baixo', (t) async {

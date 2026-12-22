@@ -479,7 +479,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
       case _Categoria.copia:
         return [
           _opcao(tr('Exportar e importar'),
-              tr('Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarde-o em local seguro.'),
+              tr('Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarda-o em local seguro.'),
               empilhar: true,
               controlo: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
                 FilledButton.icon(

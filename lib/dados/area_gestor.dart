@@ -67,7 +67,8 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
         }
       }
     }
-    await g._arrumarCanais();
+    // sem se saber que listas há, os canais delas ficam
+    if (!g._porLer) await g._arrumarCanais();
     return g;
   }
 

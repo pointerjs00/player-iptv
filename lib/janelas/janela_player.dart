@@ -138,7 +138,7 @@ class JanelaPlayer {
     Timer(prazo, () {
       if (_ligacao != null || tentativa != _tentativa || !_aLancar) return;
       _desistir();
-      aoFalhar?.call(tr('A janela do player não abriu a tempo. Tente de novo.'));
+      aoFalhar?.call(tr('A janela do player não abriu a tempo. Tenta de novo.'));
     });
   }
 

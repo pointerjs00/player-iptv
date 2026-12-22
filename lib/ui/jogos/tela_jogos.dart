@@ -523,7 +523,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
         showCheckmark: false,
         label: Text(aoVivo == 0 ? tr('Ao vivo') : tr('Ao vivo ({0})', [aoVivo])),
         selectedColor: _fundoAoVivo,
-        labelStyle: _soDireto ? const TextStyle(color: Colors.white, fontWeight: FontWeight.w800) : null,
+        labelStyle: _soDireto ? const TextStyle(fontFamily: Tokens.letra, color: Colors.white, fontWeight: FontWeight.w800) : null,
         selected: _soDireto,
         onSelected: (_) => setState(() => _soDireto = !_soDireto),
       ),

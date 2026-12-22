@@ -40,8 +40,12 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
 
 ## Estado
 
-- **Feitas (com commit):** tarefas 1 a 5 (rotina, ecrã único, janelas, painel «Detalhes», ecrãs antigos e testes deles fora).
-- **A seguir:** tarefa 6 (à volta): pastilha da rotina e fila «Acabadas de verificar» em Ver TV
-  (`lib/ui/inicio/tela_inicio.dart`, `rotina.acabadas`), «Dá em N listas que funcionam» nos Jogos, aviso de pausa no player.
-  Depois a 7 (menores da fase 1 e auditoria), a 9 (resto da app pelas normas) e a 8 (app verdadeira e revisão).
+- **Feitas (com commit):** tarefas 1 a 6.
+- **Tarefa 7, em curso.** Já com commit: textos por «tu», letra da app nas janelas e filtros, índice dos Jogos avisa por lista,
+  avisos e barra de teclas próprios do computador, `Atalhos` (`lib/ui/design/atalhos.dart`), menu do botão direito, programa a dar e
+  detalhes com o rato na lista de canais, `PesquisaCanais` (`lib/dados/pesquisa_canais.dart`, ainda sem ecrã).
+- **Próximo passo:** (1) `tela_inicio.dart`: «Pesquisar listas e canais» com `PesquisaCanais`, Ctrl+F, F2, Del, «A tua semana» depois
+  dos favoritos, sem salto quando aparece a fila das acabadas; (2) `tela_principal.dart`: sair sem confirmação exceto com trabalho a
+  correr, Voltar vai primeiro ao topo, barra só com ícones entre 600 e 1008; (3) `windows/runner`: guardar o sítio e o tamanho da janela,
+  tamanho mínimo; (4) Definições: estatísticas em «Dados guardados»; (5) tarefa 9 e depois a 8.
 - **Decisões do João:** âmbito é a app toda; sem perguntas; sem push nem publicação; as listas dele servem para testar, só sobre uma cópia.

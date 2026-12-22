@@ -150,7 +150,7 @@ String? macNormalizado(String t) {
   final url = _endereco(endereco);
   switch (forma) {
     case FormaLista.portalMac:
-      if (url == null) return erro(tr('Escreva o endereço do portal (por exemplo http://portal.com:8080/c/).'));
+      if (url == null) return erro(tr('Escreve o endereço do portal (por exemplo http://portal.com:8080/c/).'));
       final m = macNormalizado(mac);
       if (m == null) return erro(tr('O MAC tem de ter 6 pares, como 00:1A:79:12:34:56.'));
       return (conta: Conta(hostDe(url), Tipo.stalker, url, mac: m), erro: null);
@@ -161,14 +161,14 @@ String? macNormalizado(String t) {
       }
       return (conta: Conta(hostDe(url!), Tipo.xtream, x.$1, utilizador: x.$2, password: x.$3), erro: null);
     case FormaLista.xtreamConta:
-      if (url == null) return erro(tr('Escreva o endereço do servidor (por exemplo http://servidor.com:8080).'));
+      if (url == null) return erro(tr('Escreve o endereço do servidor (por exemplo http://servidor.com:8080).'));
       final u = utilizador.trim(), p = password.trim();
-      if (u.isEmpty || p.isEmpty) return erro(tr('Escreva o utilizador e a palavra-passe.'));
+      if (u.isEmpty || p.isEmpty) return erro(tr('Escreve o utilizador e a palavra-passe.'));
       // só a raiz do servidor (http://host:porta): um caminho a mais não faz parte da conta
       final s = Uri.parse(url);
       return (conta: Conta(hostDe(url), Tipo.xtream, '${s.scheme}://${s.authority}', utilizador: u, password: p), erro: null);
     case FormaLista.m3u:
-      if (url == null) return erro(tr('Escreva o endereço da lista M3U.'));
+      if (url == null) return erro(tr('Escreve o endereço da lista M3U.'));
       return (conta: Conta(hostDe(url), Tipo.m3u, url), erro: null);
     case FormaLista.varias:
       return erro('Use importarTexto para várias listas.');
