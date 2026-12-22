@@ -416,7 +416,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                     caixa(_zFiltros, _filtrosUi(), cima: Tokens.e12),
                   ],
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(margem - Tokens.e4, Tokens.e8, margem - Tokens.e4, Tokens.e16),
+                    padding: EdgeInsets.fromLTRB(margem - Tokens.e4, Tokens.e8, margem - Tokens.e4,
+                        Tokens.e16 + (_g.listas.isEmpty ? margemFundo(context) : 0)),
                     sliver: zona(_zLinhas, _linhas(visiveis)),
                   ),
                 ]),
@@ -683,7 +684,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
     return Material(
       color: Tokens.superficie,
       shape: const Border(top: BorderSide(color: Tokens.bordaVidro)),
-      child: corpo,
+      // o fundo da barra vai até ao fim do ecrã, por trás da barra das secções do telemóvel
+      child: Padding(padding: EdgeInsets.only(bottom: margemFundo(context)), child: corpo),
     );
   }
 

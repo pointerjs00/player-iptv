@@ -584,7 +584,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
 
   Widget _vazio(String texto, {String? acao, VoidCallback? aoAcao}) => Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Tokens.e24),
+          padding: const EdgeInsets.all(Tokens.e24) + EdgeInsets.only(bottom: margemFundo(context)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.sports_soccer_rounded, size: 40, color: Tokens.texto2),
             const SizedBox(height: Tokens.e12),
@@ -636,7 +636,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
       final emOrdem = porHora ? jogos : [for (final g in grupos) ...g.jogos];
       final escolhido = emOrdem.firstWhere((j) => j.jogo.id == _escolhido, orElse: () => _maisInteressante(emOrdem));
       final lista = ListView.builder(
-        padding: const EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e16),
+        padding: EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e16 + margemFundo(context)),
         itemCount: itens.length,
         itemBuilder: (_, i) => switch (itens[i]) {
           final GrupoJogos g => CabecalhoCompeticao(g, primeiro: i == 0),

@@ -15,6 +15,7 @@ import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
 import 'package:player_iptv/ui/design/ecra.dart';
 import 'package:player_iptv/ui/gestor/tela_gestor.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
+import 'package:player_iptv/ui/principal/barra_telemovel.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/realce_foco.dart';
 import 'package:player_iptv/ui/tema.dart';
@@ -407,7 +408,7 @@ void main() {
       _tamanho(t, 360, 740);
       await t.pump();
       expect(t.takeException(), isNull);
-      final nav = find.byType(NavigationBar);
+      final nav = find.byType(BarraTelemovel);
       expect(find.descendant(of: nav, matching: find.text('Gestor')).hitTestable(), findsOneWidget);
       expect(find.text('Escrever ou colar').hitTestable(), findsNothing, reason: 'Ver TV não adiciona');
       await t.tap(find.descendant(of: nav, matching: find.text('Gestor')));

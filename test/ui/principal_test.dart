@@ -8,6 +8,7 @@ import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 import 'package:player_iptv/ui/principal/barra_seccoes.dart';
+import 'package:player_iptv/ui/principal/barra_telemovel.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 
 import 'ajuda_dpad.dart';
@@ -53,20 +54,20 @@ void main() {
     for (final r in ['Ver TV', 'Gestor', 'Definições']) {
       expect(find.descendant(of: barra, matching: find.text(r)), findsOneWidget, reason: r);
     }
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(BarraTelemovel), findsNothing);
     expect(find.text('ECRÃ VER TV'), findsOneWidget);
     expect(find.text('ECRÃ GESTOR'), findsNothing, reason: 'só a secção ativa está à vista');
   });
 
-  testWidgets('largura 400: NavigationBar em baixo', (t) async {
+  testWidgets('largura 400: barra em baixo', (t) async {
     _tamanho(t, 400, 800);
     await t.pumpWidget(appTeste(_casca()));
     await t.pump();
     expect(t.takeException(), isNull);
     expect(find.byType(BarraSeccoes), findsNothing);
-    final nav = find.byType(NavigationBar);
+    final nav = find.byType(BarraTelemovel);
     expect(nav, findsOneWidget);
-    expect(t.getRect(nav).bottom, 800, reason: 'colada ao fundo do ecrã');
+    expect(t.getRect(nav).bottom, 800, reason: 'em baixo');
     for (final r in ['Ver TV', 'Gestor', 'Definições']) {
       expect(find.descendant(of: nav, matching: find.text(r)), findsOneWidget, reason: r);
     }
@@ -81,7 +82,7 @@ void main() {
     await t.pump();
     final barra = find.byType(BarraSeccoes);
     expect(t.getSize(barra).width, BarraSeccoes.larguraSoIcones);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(BarraTelemovel), findsNothing);
     expect(find.descendant(of: barra, matching: find.text('Definições')), findsNothing);
     await t.tap(find.descendant(of: barra, matching: find.byTooltip('Definições')));
     await t.pumpAndSettle();
@@ -101,7 +102,7 @@ void main() {
     await t.pumpWidget(appTeste(_casca()));
     await t.pump();
     expect(find.byType(BarraSeccoes), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(BarraTelemovel), findsNothing);
   });
 
   testWidgets('trocar de secção guarda o estado', (t) async {

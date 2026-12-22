@@ -25,6 +25,10 @@ const larguraTelemovel = 600.0;
 bool ecraTelemovel(BuildContext context) =>
     !ecraTv(context) && MediaQuery.sizeOf(context).width < larguraTelemovel;
 
+/// O que o fundo do ecrã tem por cima do conteúdo (a barra das secções no telemóvel): o que rola
+/// deixa esta margem no fim, para nada ficar tapado. Zero onde não há nada por cima.
+double margemFundo(BuildContext context) => MediaQuery.paddingOf(context).bottom;
+
 /// Mostra as dicas do comando («OK: abrir →», «OK marca/desmarca…»)? Só na TV e no computador
 /// (Windows, Linux, macOS); no telemóvel e no tablet, que se usam ao toque, não.
 bool mostrarDicasComando(BuildContext context) =>

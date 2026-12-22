@@ -734,6 +734,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                       ),
               ),
             if (aPesquisarCanais && (_achados.isNotEmpty || _aProcurar)) ..._canaisEncontrados(tv),
+            SliverToBoxAdapter(child: SizedBox(height: margemFundo(context))),
           ]);
         },
       );
@@ -836,7 +837,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     final tv = ecraTv(context);
     final passos = Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(Tokens.e24),
+        padding: const EdgeInsets.all(Tokens.e24) + EdgeInsets.only(bottom: margemFundo(context)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
           child: entradaEmCascata(0, Column(mainAxisSize: MainAxisSize.min, children: [

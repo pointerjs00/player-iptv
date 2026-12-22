@@ -17,6 +17,7 @@ import '../design/design.dart' show EstadoLista, Tokens, duracaoAnimada, ecraTv,
 import '../gestor/painel_atividade.dart';
 import '../novidades.dart';
 import 'barra_seccoes.dart';
+import 'barra_telemovel.dart';
 import '../../idioma/idioma.dart';
 import '../../edicao.dart';
 
@@ -68,7 +69,7 @@ class SeccaoAtual extends InheritedWidget {
 }
 
 /// A casca da app: Ver TV, Gestor e Definições. A partir de 600 px (e na TV) as secções ficam numa barra
-/// lateral ([BarraSeccoes]), só com os ícones até aos 1008; no telemóvel, numa NavigationBar em baixo. As três
+/// lateral ([BarraSeccoes]), só com os ícones até aos 1008; no telemóvel, numa cápsula em baixo ([BarraTelemovel]). As três
 /// vivem num IndexedStack: cada uma guarda o estado (pesquisa, posição, campos) ao trocar.
 ///
 /// Comando: ESQUERDA no controlo mais à esquerda do conteúdo (ou CIMA no de cima) vai à
@@ -474,7 +475,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
   }
 
   /// A partir desta largura (lógica) as secções ficam na barra lateral; abaixo, numa
-  /// NavigationBar em baixo.
+  /// [BarraTelemovel] em baixo.
   static const larguraBarraLateral = 600.0;
 
   /// A partir daqui a barra lateral tem os nomes por baixo dos ícones (na TV, sempre).
@@ -601,6 +602,8 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
           if (!saiu) _voltar(context);
         },
         child: Scaffold(
+          // no telemóvel o conteúdo passa por trás da barra (ver [margemFundo])
+          extendBody: !largo,
           body: SafeArea(
             bottom: largo,
             child: largo
@@ -625,13 +628,10 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
           ),
           bottomNavigationBar: largo
               ? null
-              : NavigationBar(
-                  selectedIndex: seccoes.indexOf(_atual).clamp(0, seccoes.length - 1),
-                  onDestinationSelected: (i) => _mudar(seccoes[i], focar: false),
-                  destinations: [
-                    for (final s in seccoes)
-                      NavigationDestination(icon: Icon(rotulosSeccoes[s]!.$2), label: tr(rotulosSeccoes[s]!.$1)),
-                  ],
+              : BarraTelemovel(
+                  seccoes: seccoes,
+                  atual: _atual,
+                  aoEscolher: (s) => _mudar(s, focar: false),
                 ),
         ),
     );

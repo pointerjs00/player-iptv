@@ -52,5 +52,8 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
   Windows com uma cópia das listas do João; Android TV no emulador antes das últimas mudanças.
 - **Por ver:** aparelhos reais (box de TV e telemóvel); «Atualizar tudo» com fontes reais; posição guardada da janela do player.
 - **Menores, por fazer:** no telemóvel deitado há uma faixa preta do lado da câmara.
-- **Próximo passo:** o João experimenta; se aprovar, escrever as novidades, subir a versão para 1.0.40 e publicar (só com pedido dele).
+- **Barra de navegação do telemóvel (pedido do João, antes da 1.0.40):** feita em `lib/ui/principal/barra_telemovel.dart`: cápsula
+  flutuante, destaque branco que desliza, conteúdo por trás. O que rola nas secções soma `margemFundo(context)` em baixo. Suite 1972 de
+  1972; vista no emulador (gestos e três botões). O exe do Windows não foi recompilado (a barra é só do telemóvel).
+- **Próximo passo:** o João vê a barra; com o sim dele: novidades, versão 1.0.40, compilar, push e publicar.
 - **Decisões do João:** âmbito é a app toda; sem perguntas; sem push nem publicação; as listas dele servem para testar, só sobre uma cópia.

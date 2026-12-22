@@ -543,7 +543,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
               key: ValueKey(c),
-              padding: const EdgeInsets.all(Tokens.e16),
+              padding: const EdgeInsets.all(Tokens.e16) + EdgeInsets.only(bottom: margemFundo(context)),
               children: _comSeparadores(_opcoes(c, ocupado)),
             ),
           ),
@@ -595,7 +595,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         includeSemantics: false,
         onKeyEvent: _teclaCategorias,
         child: ListView(
-          padding: const EdgeInsets.all(Tokens.e16),
+          padding: const EdgeInsets.all(Tokens.e16) + EdgeInsets.only(bottom: margemFundo(context)),
           children: [for (final c in _categorias) _linhaCategoria(c, largo: largo)],
         ),
       );

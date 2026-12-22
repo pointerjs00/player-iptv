@@ -6,7 +6,7 @@ import '../realce_foco.dart';
 import 'tela_principal.dart';
 import '../../idioma/idioma.dart';
 
-/// O nome e o ícone de cada secção (a barra lateral e a NavigationBar do telemóvel).
+/// O nome e o ícone de cada secção (a barra lateral e a do telemóvel).
 const rotulosSeccoes = {
   Seccao.verTv: ('Ver TV', Icons.live_tv_rounded),
   Seccao.jogos: ('Jogos', Icons.sports_soccer_rounded),

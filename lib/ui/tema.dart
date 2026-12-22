@@ -79,22 +79,6 @@ ThemeData temaApp({bool realceFoco = true}) {
       ),
       margin: EdgeInsets.zero,
     ),
-    // a barra das secções no telemóvel, com as cores da app (e não o cinzento do Material)
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Tokens.superficie,
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: Tokens.acento,
-      iconTheme: WidgetStateProperty.resolveWith((s) =>
-          IconThemeData(size: 24, color: s.contains(WidgetState.selected) ? Colors.white : Tokens.texto2)),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) {
-        final ativa = s.contains(WidgetState.selected);
-        return TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            fontWeight: ativa ? FontWeight.w700 : FontWeight.w600,
-            color: ativa ? Tokens.texto : Tokens.texto2);
-      }),
-    ),
     dialogTheme: const DialogThemeData(
       backgroundColor: Tokens.superficie,
       surfaceTintColor: Colors.transparent,
