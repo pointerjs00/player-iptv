@@ -67,10 +67,9 @@ class _ListaCanaisState extends State<ListaCanais> {
       if (!mounted || !s.hasClients) return;
       final p = s.position;
       final topo = widget.padding.top + widget.atual * _altura;
-      if (topo >= p.pixels && topo + _altura <= p.pixels + p.viewportDimension) return;
-      final alvo = _ate(widget.atual, p.viewportDimension).clamp(0.0, p.maxScrollExtent);
-      final d = duracaoAnimada(context);
-      d == Duration.zero ? s.jumpTo(alvo) : s.animateTo(alvo, duration: d, curve: Tokens.curva);
+      final de = destinoDe(p);
+      if (topo >= de && topo + _altura <= de + p.viewportDimension) return;
+      andarSuave(p, _ate(widget.atual, p.viewportDimension));
     });
   }
 
@@ -250,6 +249,7 @@ class PainelCanais extends StatelessWidget {
                   ? KeyEventResult.handled
                   : KeyEventResult.ignored,
               child: FocusTraversalGroup(
+                policy: PoliticaSuave(),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),

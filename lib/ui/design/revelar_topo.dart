@@ -1,7 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'tokens.dart';
+import 'andar_suave.dart';
 
 /// Garante que o topo de uma página com scroll nunca fica cortado: quando o foco chega ao primeiro
 /// controlo de uma área com scroll vertical (não há mais nenhum controlo alcançável por cima dele),
@@ -49,7 +49,7 @@ class RevelarTopo {
     final scrollable = Scrollable.maybeOf(ctx, axis: Axis.vertical);
     if (scrollable == null) return;
     final pos = scrollable.position;
-    if (pos.pixels <= pos.minScrollExtent) return;
+    if (destinoDe(pos) <= pos.minScrollExtent) return;
     final topo = foco.rect.top;
     final escopo = foco.nearestScope;
     if (escopo == null) return;
@@ -60,7 +60,7 @@ class RevelarTopo {
       if (!_dentroDe(c, scrollable.context)) continue; // inclui listas verticais encaixadas
       if (n.rect.top < topo - 1) return; // ainda há controlos por cima
     }
-    pos.animateTo(pos.minScrollExtent, duration: Tokens.duracaoRapida, curve: Curves.easeOut);
+    andarSuave(pos, pos.minScrollExtent);
   }
 }
 

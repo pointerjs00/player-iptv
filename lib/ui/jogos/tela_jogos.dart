@@ -268,7 +268,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
         perto = n;
       }
     }
-    if (perto != null) FocusTraversalPolicy.defaultTraversalRequestFocusCallback(perto);
+    if (perto != null) pedirFocoSuave(perto);
   }
 
   /// DIREITA num jogo (que já não muda de etiqueta): o 1.º controlo do painel à direita. A procura

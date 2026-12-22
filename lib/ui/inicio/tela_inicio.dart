@@ -605,7 +605,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.arrowUp || _focoVer.context == null) {
       return KeyEventResult.ignored;
     }
-    FocusTraversalPolicy.defaultTraversalRequestFocusCallback(_focoVer);
+    pedirFocoSuave(_focoVer);
     return KeyEventResult.handled;
   }
 

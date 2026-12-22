@@ -281,13 +281,12 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       ? _focarCartao()
       : _focar(_focosFiltros[_filtros.indexWhere((f) => f.$1 == _filtro)]);
 
-  void _focar(FocusNode f) => FocusTraversalPolicy.defaultTraversalRequestFocusCallback(f,
+  void _focar(FocusNode f) => pedirFocoSuave(f,
       alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
 
   void _focarCartao() {
     if (_rolar.hasClients) {
-      unawaited(_rolar.animateTo(0,
-          duration: duracaoAnimada(context) + const Duration(milliseconds: 1), curve: Tokens.curva));
+      andarSuave(_rolar.position, 0);
     }
     _cartao.currentState?.focarPrincipal();
   }

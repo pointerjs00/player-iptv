@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../design/andar_suave.dart';
 import '../../idioma/idioma.dart';
 
 /// O cartão "o canal não abriu" por cima do vídeo, com as saídas: "Tentar de novo", "Abrir em
@@ -60,6 +61,7 @@ class _CartaoErroCanalState extends State<CartaoErroCanal> {
               Text(widget.texto, textAlign: TextAlign.center),
               const SizedBox(height: 12),
               FocusTraversalGroup(
+                policy: PoliticaSuave(),
                 // (num ecrã estreito os botões passam à linha seguinte)
                 child: Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
                   FilledButton(focusNode: _tentar, onPressed: widget.aoTentar, child: Text(tr('Tentar de novo'))),

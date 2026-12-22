@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/andar_suave.dart';
 import '../../guia/programa.dart';
 import '../conteudo/painel_canal.dart' show horaCurta, intervaloPrograma;
 import '../design/componentes.dart';
@@ -834,6 +835,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
               elevacao: 2,
               padding: EdgeInsets.fromLTRB(margem, Tokens.e16, margem, Tokens.e12),
               child: FocusTraversalGroup(
+                policy: PoliticaSuave(),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(

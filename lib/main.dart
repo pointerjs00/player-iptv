@@ -29,6 +29,7 @@ import 'modelo/canal.dart';
 import 'rede/http.dart';
 import 'tarefas/servico_tarefas.dart';
 import 'ui/definicoes/tela_definicoes.dart';
+import 'ui/design/andar_suave.dart';
 import 'ui/design/componentes.dart';
 import 'ui/design/ecra.dart';
 import 'ui/atualizar/fluxo_atualizar.dart';
@@ -170,6 +171,7 @@ class _Aviso extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: temaApp(),
+        scrollBehavior: const RolarSuave(),
         builder: (_, w) => TemaConformeRealce(child: FundoCinema(child: w!)),
         home: Scaffold(
           body: Center(
@@ -254,13 +256,14 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
         title: nomeApp,
         debugShowCheckedModeBanner: false,
         theme: temaApp(),
+        scrollBehavior: const RolarSuave(),
         // o fundo azul-noite por trás de todos os ecrãs (os Scaffold são transparentes); as mensagens
         // por cima do Navigator, para todas as rotas (casca, lista aberta, player do Android). A escala
         // (Compacto) leva o Navigator inteiro: rotas, diálogos, menus e mensagens ficam reduzidos.
         builder: (_, w) => TemaConformeRealce(
             child: FundoCinema(
                 child: EscalaConformePreferencias(
-                    preferencias: Preferencias.atual, child: EscVolta(child: AnfitriaoMensagens(child: w!))))),
+                    preferencias: Preferencias.atual, child: EscVolta(child: AnfitriaoMensagens(child: FocusTraversalGroup(policy: PoliticaSuave(), child: w!)))))),
         locale: idiomaApp.value.locale,
         supportedLocales: _locales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -379,8 +382,9 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
         title: nomeApp,
         debugShowCheckedModeBanner: false,
         theme: temaApp(),
+        scrollBehavior: const RolarSuave(),
         // as mensagens no canto de cima, como na janela principal: em baixo tapavam os controlos
-        builder: (_, w) => TemaConformeRealce(child: AnfitriaoMensagens(child: w!)),
+        builder: (_, w) => TemaConformeRealce(child: AnfitriaoMensagens(child: FocusTraversalGroup(policy: PoliticaSuave(), child: w!))),
         locale: idiomaApp.value.locale,
         supportedLocales: _locales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,

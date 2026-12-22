@@ -13,6 +13,8 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/andar_suave.dart';
+
 /// Os controlos de um bloco que o comando alcança.
 List<FocusNode> controlosDe(FocusNode bloco) => [
       for (final n in bloco.traversalDescendants)
@@ -60,7 +62,7 @@ KeyEventResult moverEntreBlocos(List<FocusNode> blocos, KeyEvent e) {
       return direita ? KeyEventResult.handled : KeyEventResult.ignored;
     }
     double dh(FocusNode n) => (n.rect.center.dx - r.center.dx).abs();
-    FocusTraversalPolicy.defaultTraversalRequestFocusCallback(naLinha.reduce((a, b) => dh(a) <= dh(b) ? a : b),
+    pedirFocoSuave(naLinha.reduce((a, b) => dh(a) <= dh(b) ? a : b),
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
     return KeyEventResult.handled;
   }
@@ -81,7 +83,7 @@ KeyEventResult moverEntreBlocos(List<FocusNode> blocos, KeyEvent e) {
     }
   }
   if (alvo == null) return KeyEventResult.ignored;
-  FocusTraversalPolicy.defaultTraversalRequestFocusCallback(alvo,
+  pedirFocoSuave(alvo,
       alignmentPolicy:
           baixo ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd : ScrollPositionAlignmentPolicy.keepVisibleAtStart);
   return KeyEventResult.handled;

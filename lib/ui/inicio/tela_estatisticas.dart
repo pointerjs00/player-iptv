@@ -42,8 +42,7 @@ class _TelaEstatisticasState extends State<TelaEstatisticas> {
     };
     if (passo == 0) return KeyEventResult.ignored;
     final p = _scroll.position;
-    _scroll.animateTo((p.pixels + passo).clamp(0.0, p.maxScrollExtent),
-        duration: duracaoAnimada(context, Tokens.duracaoMedia), curve: Tokens.curva);
+    andarSuave(p, destinoDe(p) + passo);
     return KeyEventResult.handled;
   }
 

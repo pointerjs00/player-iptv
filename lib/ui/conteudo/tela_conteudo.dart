@@ -1783,6 +1783,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
               ? KeyEventResult.handled
               : _teclaGrupos(e),
           child: FocusTraversalGroup(
+            policy: PoliticaSuave(),
           child: ListView.builder(
             key: const Key('lista-grupos'),
             controller: _scrollGrupos,
@@ -1872,6 +1873,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
       includeSemantics: false,
       onKeyEvent: _teclaCanais,
       child: FocusTraversalGroup(
+            policy: PoliticaSuave(),
         // virtualizada (itemExtent fixo) e sem animar cada canal: listas de 100 mil
         child: ListView.builder(
           key: const Key('lista-canais'),

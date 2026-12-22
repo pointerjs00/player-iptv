@@ -2,6 +2,7 @@
 library;
 
 export 'abanar.dart';
+export 'andar_suave.dart';
 export 'carregador.dart';
 export 'componentes.dart';
 export 'destaque_deslizante.dart';

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/andar_suave.dart';
 import '../design/componentes.dart';
 import '../design/ecra.dart';
 import '../design/tokens.dart';
@@ -90,6 +91,7 @@ class PainelDefinicoes extends StatelessWidget {
             elevacao: 3,
             padding: const EdgeInsets.fromLTRB(Tokens.e12, Tokens.e16, Tokens.e12, Tokens.e12),
             child: FocusTraversalGroup(
+                policy: PoliticaSuave(),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Tokens.e12, 0, Tokens.e12, Tokens.e8),
