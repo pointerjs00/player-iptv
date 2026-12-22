@@ -329,6 +329,7 @@ void main() {
     expect(area.listas, hasLength(1));
     expect(area.listas.single.conta.utilizador, 'joao');
     expect(area.listas.single.ultima!.estado, 'funciona');
+    expect(area.listas.single.origem?.tipo.name, 'verTv');
   });
 
   testWidgetsWin('Remover lista pede confirmação; Cancelar não apaga; Remover apaga e o foco fica num cartão',

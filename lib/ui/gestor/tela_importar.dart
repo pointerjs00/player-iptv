@@ -12,6 +12,7 @@ import '../../importar/site.dart';
 import '../../importar/posts_por_data.dart';
 import '../../importar/telegram.dart';
 import '../../modelo/conta.dart';
+import '../../modelo/origem.dart';
 import '../../rede/http.dart';
 import '../../tarefas/servico_tarefas.dart';
 import '../../verificar/servico.dart';
@@ -286,9 +287,10 @@ class _TelaImportarState extends State<TelaImportar> {
       // o "Parar" pode chegar com o último post: nada entra no Gestor depois dele
       if (p.cancelado) throw parada;
       if (r.erro != null) return ResumoImportacao(erros: [r.erro!]);
+      final origem = Origem.doSite(site);
       final contas = [
         for (final l in r.linhas)
-          if (contaDeLinha(l) case final c?) Importada(c),
+          if (contaDeLinha(l) case final c?) Importada(c, null, origem),
       ];
       return juntarAoGestor(_g, () => _g.adicionar(contas), encontradas: contas.length);
     });
@@ -327,8 +329,9 @@ class _TelaImportarState extends State<TelaImportar> {
             erros.add('$host: $erro');
             continue;
           }
+          final origem = Origem.doSite(site);
           for (final c in lidas) {
-            if (vistos.add(chave(c))) contas.add(Importada(c));
+            if (vistos.add(chave(c))) contas.add(Importada(c, null, origem));
           }
         } on Cancelado {
           throw parada;
@@ -532,7 +535,8 @@ class _TelaImportarState extends State<TelaImportar> {
       }
       if (p.cancelado) throw parada;
       if (r.erro != null) return ResumoImportacao(erros: [r.erro!]);
-      final contas = [for (final c in r.contas) Importada(c)];
+      final origem = Origem.doSite(site);
+      final contas = [for (final c in r.contas) Importada(c, null, origem)];
       return juntarAoGestor(_g, () => _g.adicionar(contas), encontradas: contas.length);
     });
   }
@@ -564,7 +568,8 @@ class _TelaImportarState extends State<TelaImportar> {
       }
       if (p.cancelado) throw parada;
       if (r.erro != null) return ResumoImportacao(erros: [r.erro!]);
-      final contas = [for (final c in r.contas) Importada(c)];
+      final origem = Origem.doTelegram(canal);
+      final contas = [for (final c in r.contas) Importada(c, null, origem)];
       return juntarAoGestor(_g, () => _g.adicionar(contas), encontradas: contas.length);
     });
   }
@@ -586,8 +591,9 @@ class _TelaImportarState extends State<TelaImportar> {
             erros.add('@$canal: ${r.erro}');
             continue;
           }
+          final origem = Origem.doTelegram(canal);
           for (final c in r.contas) {
-            if (vistos.add(chave(c))) contas.add(Importada(c));
+            if (vistos.add(chave(c))) contas.add(Importada(c, null, origem));
           }
         } on Cancelado {
           throw parada;

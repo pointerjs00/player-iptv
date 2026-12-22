@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import '../dados/area_gestor.dart';
 import '../importar/importar.dart';
 import '../modelo/conta.dart';
+import '../modelo/origem.dart';
 import '../rede/http.dart';
 import '../tarefas/servico_tarefas.dart';
 import '../idioma/idioma.dart';
@@ -75,7 +76,10 @@ Future<ResumoImportacao> importarEscolhidos(AreaGestor b, List<PlatformFile> fic
     p?.call(i / ficheiros.length, f.name);
     try {
       final texto = utf8.decode(await f.readAsBytes(), allowMalformed: true);
-      importadas.addAll(importarFicheiro(f.name, texto, caminho: f.path));
+      final origem = Origem.doFicheiro(f.name);
+      importadas.addAll([
+        for (final i in importarFicheiro(f.name, texto, caminho: f.path)) Importada(i.conta, i.ultima, origem),
+      ]);
     } on ErroImportacao catch (e) {
       erros.add('${f.name}: ${e.mensagem}');
     } catch (e) {
@@ -89,7 +93,9 @@ Future<ResumoImportacao> importarEscolhidos(AreaGestor b, List<PlatformFile> fic
 Future<ResumoImportacao> importarTexto(AreaGestor b, String texto) async {
   final contas = lerLinhas(texto);
   if (contas.isEmpty) return ResumoImportacao(erros: [tr('Não foi encontrada nenhuma lista no texto.')]);
-  return juntarAoGestor(b, () => b.adicionar([for (final c in contas) Importada(c)]), encontradas: contas.length);
+  final origem = Origem.doTexto();
+  return juntarAoGestor(b, () => b.adicionar([for (final c in contas) Importada(c, null, origem)]),
+      encontradas: contas.length);
 }
 
 /// Para testes: as contas de um texto colado.
@@ -162,4 +168,4 @@ String? macNormalizado(String t) {
 
 /// Junta ao Gestor uma conta escrita à mão.
 Future<ResumoImportacao> importarConta(AreaGestor b, Conta c) =>
-    juntarAoGestor(b, () => b.adicionar([Importada(c)]), encontradas: 1);
+    juntarAoGestor(b, () => b.adicionar([Importada(c, null, Origem.doTexto())]), encontradas: 1);

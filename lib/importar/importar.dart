@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import '../modelo/conta.dart';
+import '../modelo/origem.dart';
 import 'm3u.dart';
 import '../idioma/idioma.dart';
 
@@ -39,9 +40,10 @@ class UltimaVerificacao {
 
 /// Uma lista importada, com o resultado conhecido (se houver).
 class Importada {
-  Importada(this.conta, [this.ultima]);
+  Importada(this.conta, [this.ultima, this.origem]);
   final Conta conta;
   final UltimaVerificacao? ultima;
+  final Origem? origem;
 }
 
 class ErroImportacao implements Exception {

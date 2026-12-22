@@ -72,6 +72,7 @@ void main() {
     await t.pump();
     expect(area.listas.length, 1);
     expect(area.listas.single.conta.endereco, 'http://xt.tv');
+    expect([for (final l in area.listas) (l.origem?.tipo.name, l.origem?.nome)], [('site', '127.0.0.1')]);
     expect(Preferencias.atual.sitesListas, [stbBase, '${srv.url}/'], reason: 'o site fica guardado');
     expect(find.byKey(Key('site-${srv.url}/')), findsOneWidget);
   });

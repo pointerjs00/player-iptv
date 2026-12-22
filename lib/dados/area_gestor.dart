@@ -12,7 +12,11 @@ import 'package:flutter/foundation.dart';
 import '../importar/importar.dart';
 import '../modelo/canal.dart';
 import '../modelo/conta.dart';
+import '../modelo/origem.dart';
 import 'biblioteca.dart';
+
+/// Uma lista de Ver TV a caminho do Gestor: leva o último resultado e a origem que já tinha.
+Importada daVerTv(Lista l) => Importada(l.conta, l.ultima, l.origem ?? Origem.deVerTv());
 
 class AreaGestor extends ChangeNotifier implements ColecaoListas {
   AreaGestor._(this._pasta);
@@ -90,9 +94,10 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
         if (u != null && (existente.ultima == null || u.data.isAfter(existente.ultima!.data))) {
           existente.ultima = u;
         }
+        existente.origem ??= i.origem;
         continue;
       }
-      final l = Lista(id: novoIdLista(), ordem: proxima++, conta: i.conta, ultima: i.ultima);
+      final l = Lista(id: novoIdLista(), ordem: proxima++, conta: i.conta, ultima: i.ultima, origem: i.origem);
       _listas.add(l);
       porChave[chave(i.conta)] = l;
       novas++;
@@ -103,7 +108,7 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
 
   /// Copia as listas atuais do Player, com o último resultado, sem duplicar.
   Future<int> importarDoPlayer(Biblioteca player) =>
-      adicionar([for (final l in player.listas) Importada(l.conta, l.ultima)]);
+      adicionar(player.listas.map(daVerTv));
 
   /// Aplica as listas do Gestor de uma cópia de segurança (ver [planearRestauro]). Se a gravação
   /// falhar, tudo volta a como estava; o resultado traz como desfazer.

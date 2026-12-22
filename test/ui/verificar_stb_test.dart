@@ -67,6 +67,7 @@ void main() {
     expect(find.text('Novas no Gestor'), findsOneWidget);
     expect(find.text('Verificar as 2 novas'), findsOneWidget);
     expect(area.listas.length, 2);
+    expect({for (final l in area.listas) l.origem?.tipo.name}, {'site'});
     expect(bib.listas, isEmpty);
   });
 

@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import '../importar/importar.dart';
 import '../modelo/canal.dart';
 import '../modelo/conta.dart';
+import '../modelo/origem.dart';
 import '../rede/http.dart' show limiteIsolate;
 import '../idioma/idioma.dart';
 
@@ -117,7 +118,7 @@ const maxVistos = 20;
 class Lista {
   Lista({required this.id, required this.ordem, required this.conta, this.ultima,
       Set<String>? favoritos, this.nomeProprio = '', Set<String>? gruposEscondidos,
-      this.ordemCanais = OrdemCanais.lista, List<String>? vistos, this.favorita = false})
+      this.ordemCanais = OrdemCanais.lista, List<String>? vistos, this.favorita = false, this.origem})
       : vistos = vistos ?? <String>[],
         favoritos = favoritos ?? <String>{},
         gruposEscondidos = gruposEscondidos ?? <String>{};
@@ -130,6 +131,9 @@ class Lista {
   /// Muda ao editar a lista (ver [Biblioteca.editar]).
   Conta conta;
   UltimaVerificacao? ultima;
+
+  /// De onde veio (null: de antes de se guardar isto, ou não se sabe).
+  Origem? origem;
 
   /// O nome escolhido pelo utilizador ('' = o nome gerado NNNHOST DDMMAA).
   String nomeProprio;
@@ -163,6 +167,7 @@ class Lista {
         if (ordemCanais != OrdemCanais.lista) 'ordem_canais': ordemCanais.name,
         if (vistos.isNotEmpty) 'vistos': vistos,
         if (favorita) 'favorita': true,
+        if (origem != null) 'origem': origem!.paraJson(),
       };
 
   static Lista? deJson(Object? j) {
@@ -178,6 +183,7 @@ class Lista {
         ordemCanais: OrdemCanais.values.asNameMap()[j['ordem_canais']] ?? OrdemCanais.lista,
         vistos: {for (final v in (j['vistos'] as List? ?? const [])) '$v'}.take(maxVistos).toList(),
         favorita: j['favorita'] == true,
+        origem: Origem.deJson(j['origem']),
       );
     } catch (_) {
       return null; // entrada estragada: ignora-se, as outras ficam
@@ -213,7 +219,7 @@ class ResultadoRestauro {
 Lista _copiaLista(Lista l, {String? id, int? ordem}) => Lista(
     id: id ?? l.id, ordem: ordem ?? l.ordem, conta: l.conta, ultima: l.ultima,
     favoritos: Set.of(l.favoritos), nomeProprio: l.nomeProprio, gruposEscondidos: Set.of(l.gruposEscondidos),
-    ordemCanais: l.ordemCanais, vistos: List.of(l.vistos), favorita: l.favorita);
+    ordemCanais: l.ordemCanais, vistos: List.of(l.vistos), favorita: l.favorita, origem: l.origem);
 
 /// Calcula as listas depois de restaurar `doFicheiro` sobre `atuais`, sem mexer em nenhuma.
 /// - juntar: as da mesma conta (pela chave) ficam, com os favoritos e os grupos escondidos unidos,
@@ -270,6 +276,10 @@ PlanoRestauro planearRestauro(List<Lista> atuais, List<Lista> doFicheiro, {requi
     }
     if (dest.ordemCanais == OrdemCanais.lista && f.ordemCanais != OrdemCanais.lista) {
       dest.ordemCanais = f.ordemCanais;
+      mudou = true;
+    }
+    if (dest.origem == null && f.origem != null) {
+      dest.origem = f.origem;
       mudou = true;
     }
     final u = f.ultima;
@@ -418,9 +428,10 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
         if (u != null && (existente.ultima == null || u.data.isAfter(existente.ultima!.data))) {
           existente.ultima = u;
         }
+        existente.origem ??= i.origem;
         continue;
       }
-      final l = Lista(id: _novoId(), ordem: proxima++, conta: i.conta, ultima: i.ultima);
+      final l = Lista(id: _novoId(), ordem: proxima++, conta: i.conta, ultima: i.ultima, origem: i.origem);
       _listas.add(l);
       porChave[chave(i.conta)] = l;
       novas++;
@@ -449,11 +460,15 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     if (!mesma && _listas.any((o) => o.id != id && chave(o.conta) == k)) {
       throw ErroEdicao(tr('já existe outra lista com esta conta'));
     }
-    final (contaAntes, nomeAntes, ultimaAntes) = (l.conta, l.nomeProprio, l.ultima);
+    final (contaAntes, nomeAntes, ultimaAntes, origemAntes) = (l.conta, l.nomeProprio, l.ultima, l.origem);
     l
       ..conta = conta
       ..nomeProprio = nomeProprio.trim();
-    if (!mesma) l.ultima = null;
+    if (!mesma) {
+      l
+        ..ultima = null
+        ..origem = null;
+    }
     try {
       await guardar();
     } catch (_) {
@@ -461,7 +476,8 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
       l
         ..conta = contaAntes
         ..nomeProprio = nomeAntes
-        ..ultima = ultimaAntes;
+        ..ultima = ultimaAntes
+        ..origem = origemAntes;
       notifyListeners();
       rethrow;
     }
@@ -492,7 +508,7 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     // as listas mudam todas de uma vez (a interface nunca vê um envio a meio); a cache depois.
     // Se a gravação falhar, tudo volta a como estava (o que se vê é sempre o que está no disco)
     final antes = List.of(_listas);
-    final ultimasAntes = {for (final l in _listas) l: l.ultima};
+    final antesDe = {for (final l in _listas) l: (l.ultima, l.origem)};
     final sair = [for (final l in _listas) if (!enviadas.containsKey(chave(l.conta)) && !mantem(l)) l];
     _listas.removeWhere(sair.contains);
     final porChave = {for (final l in _listas) chave(l.conta): l};
@@ -500,8 +516,11 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     var proxima = _listas.fold<int>(0, (m, l) => max(m, l.ordem)) + 1;
     for (final MapEntry(key: k, value: g) in enviadas.entries) {
       final existente = porChave[k];
+      // «De Ver TV» só diz alguma coisa no Gestor
+      final origem = g.origem?.tipo == TipoOrigem.verTv ? null : g.origem;
+      existente?.origem ??= origem;
       if (existente == null) {
-        _listas.add(Lista(id: _novoId(), ordem: proxima++, conta: g.conta, ultima: g.ultima));
+        _listas.add(Lista(id: _novoId(), ordem: proxima++, conta: g.conta, ultima: g.ultima, origem: origem));
         adicionadas++;
       } else if (g.ultima != null && !_mesmoResultado(existente.ultima, g.ultima!)) {
         existente.ultima = g.ultima;
@@ -514,7 +533,9 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
       _listas
         ..clear()
         ..addAll(antes);
-      ultimasAntes.forEach((l, u) => l.ultima = u);
+      antesDe.forEach((l, a) => l
+        ..ultima = a.$1
+        ..origem = a.$2);
       notifyListeners();
       rethrow;
     }

@@ -166,6 +166,7 @@ void main() {
     expect(srv.pedidos.map((p) => p.uri.path).toSet(), containsAll(['/a', '/b']));
     expect(area.listas.map((l) => l.conta.endereco).toSet(), {'http://a.tv', 'http://b.tv'});
     expect(area.listas, hasLength(2));
+    expect({for (final l in area.listas) l.origem?.tipo.name}, {'site'});
   });
 
   testWidgets('um endereço escrito e ainda não junto: «Procurar e juntar» junta-o e lê-o', (t) async {

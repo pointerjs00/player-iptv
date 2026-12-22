@@ -9,7 +9,6 @@ import '../../dados/estatisticas.dart';
 import '../../guia/armazem.dart';
 import '../../guia/programa.dart';
 import '../../guia/servico_guia.dart' show chaveGuia;
-import '../../importar/importar.dart';
 import '../../verificar/servico.dart';
 import '../../protocolos/protocolo.dart';
 import '../../rede/http.dart';
@@ -302,7 +301,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
         await Clipboard.setData(ClipboardData(text: linkParaCopiar(l.conta)));
         _avisar(tr('Link copiado'));
       case AcaoLista.enviarGestor:
-        final novas = await area!.adicionar([Importada(l.conta, l.ultima)]);
+        final novas = await area!.adicionar([daVerTv(l)]);
         _avisar(novas > 0 ? tr('Enviada para o Gestor') : tr('Já estava no Gestor'));
       case AcaoLista.eliminar:
         await _eliminar(l);

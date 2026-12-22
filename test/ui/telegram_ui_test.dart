@@ -74,6 +74,7 @@ void main() {
     expect(find.text('Novas no Gestor'), findsOneWidget);
     expect(find.text('Verificar a 1 nova'), findsOneWidget);
     expect(area.listas.length, 1);
+    expect([for (final l in area.listas) (l.origem?.tipo.name, l.origem?.nome)], [('telegram', '@michelstv4')]);
     expect(bib.listas, isEmpty);
   });
 
@@ -167,6 +168,7 @@ void main() {
       await t.pump();
       expect(area.listas.length, 2);
       expect(srv.pedidos.map((p) => p.uri.path).toSet(), {'/s/michelstv4', '/s/outro_canal'});
+      expect({for (final l in area.listas) (l.origem?.tipo.name, l.origem?.nome)}, {('telegram', '@michelstv4'), ('telegram', '@outro_canal')});
     });
 
     testWidgets('remover um canal, com «Desfazer»', (t) async {

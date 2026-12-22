@@ -1,7 +1,7 @@
 # Gestor num só ecrã, fase 1 (base) — plano
 
 > **Para quem executa:** usar superpowers:subagent-driven-development ou superpowers:executing-plans, tarefa a tarefa. Os passos
-> têm caixas (`- [ ]`) para marcar.
+> têm caixas (`- [x]`) para marcar.
 
 **Objetivo:** a verificação do Gestor pára enquanto se vê um canal, dá primeiro as listas com mais hipóteses, guarda os canais
 que leu para os Jogos e regista de onde veio cada lista.
@@ -67,19 +67,19 @@ class SinalPlayer extends ChangeNotifier {
 
 Só avisa os ouvintes quando `aberto` muda.
 
-- [ ] **Teste do sinal:** com dois donos, `aberto` só passa a falso quando saem os dois; abrir duas vezes com o mesmo dono e fechar
+- [x] **Teste do sinal:** com dois donos, `aberto` só passa a falso quando saem os dois; abrir duas vezes com o mesmo dono e fechar
   uma dá falso; contam-se exatamente 2 avisos em abrir A, abrir B, fechar A, fechar B.
-- [ ] **Testes da janela** (`janela_player_test.dart`, cada um com o seu `SinalPlayer`):
+- [x] **Testes da janela** (`janela_player_test.dart`, cada um com o seu `SinalPlayer`):
   - `'o sinal liga ao mandar abrir e desliga quando o player fecha'`: `aberto` é verdadeiro logo depois de `mostrar`; continua depois de
     `LigacaoPrincipal.ligar`; ao destruir o socket do lado do player (processo que morre) passa a falso em menos de 5 s.
   - `'o sinal desliga se o player não chegar a abrir'`: com `prazo: 50 ms` e sem ninguém ligar, passa a falso; e também quando
     `lancar` lança uma exceção.
-- [ ] Correr `flutter test test/janelas`. Esperado: falham por não existir `SinalPlayer`.
-- [ ] **Implementar.** Em `JanelaPlayer`, o dono é `this`: `abrir` no início de `_mostrar`; `fechar` em `_desistir`, em `fim()` quando
+- [x] Correr `flutter test test/janelas`. Esperado: falham por não existir `SinalPlayer`.
+- [x] **Implementar.** Em `JanelaPlayer`, o dono é `this`: `abrir` no início de `_mostrar`; `fechar` em `_desistir`, em `fim()` quando
   o socket era o da ligação, e em `fechar()`. Em `_mostrarPagina`, `abrir(dono)` antes do `push` e `fechar(dono)` num `finally` depois
   de ele acabar. **Não** em `initState`/`dispose` da página: os ouvintes fazem `setState` e estariam a meio de uma construção.
-- [ ] Correr `flutter test test/janelas test/ui/player`. Esperado: passam.
-- [ ] Suite, `analyze`, commit `feat: sinal de player aberto`.
+- [x] Correr `flutter test test/janelas test/ui/player`. Esperado: passam.
+- [x] Suite, `analyze`, commit `feat: sinal de player aberto`.
 
 ---
 
@@ -98,7 +98,7 @@ prioridade maior, mantendo a ordem de chegada entre iguais.
 | inconclusiva (continua a começar com o dobro do tempo) | 2 |
 | não funciona | 3 |
 
-- [ ] **Trocar o teste** `'as que já eram inconclusivas vão à frente…'` por `'a ordem: as que funcionavam, as novas, as inconclusivas
+- [x] **Trocar o teste** `'as que já eram inconclusivas vão à frente…'` por `'a ordem: as que funcionavam, as novas, as inconclusivas
   (com o dobro do tempo) e as que não funcionavam'`. Listas juntas pela ordem morta, inconclusiva, nova, boa; `workers: 1`:
 
 ```dart
@@ -106,16 +106,16 @@ expect(inicios.map((e) => Uri.parse(e.$2).host), ['boa.com', 'nova.com', 'inc.co
 expect(inicios.map((e) => e.$3), [1, 1, 2, 1]);
 ```
 
-- [ ] **Teste novo** `'a 2.ª volta só começa quando não há primeiras para começar'`: `workers: 1`, três listas novas em servidores
+- [x] **Teste novo** `'a 2.ª volta só começa quando não há primeiras para começar'`: `workers: 1`, três listas novas em servidores
   diferentes, a 1.ª inconclusiva na 1.ª volta. Os inícios são `[(a,1), (b,1), (c,1), (a,2)]`.
-- [ ] Correr `flutter test test/verificar/ritmo_servico_test.dart`. Esperado: falham os dois pela ordem.
-- [ ] **Implementar.** `verificarVarias` ordena por prioridade antes de chamar `verificar`, porque a primeira arranca logo. Em `_servir`,
+- [x] Correr `flutter test test/verificar/ritmo_servico_test.dart`. Esperado: falham os dois pela ordem.
+- [x] **Implementar.** `verificarVarias` ordena por prioridade antes de chamar `verificar`, porque a primeira arranca logo. Em `_servir`,
   tentar `_proxima()` e só se for null `_proximaReteste()`. Assim uma vaga livre com a fila presa por MAC ainda serve uma 2.ª volta:
   o teste existente `'a 2.ª volta começa logo que o servidor da lista está livre…'` tem de continuar a passar.
-- [ ] **Textos de «Como é feita a verificação»** (e o inglês; tirar as chaves antigas):
+- [x] **Textos de «Como é feita a verificação»** (e o inglês; tirar as chaves antigas):
   - «A ordem»: `As que funcionaram da última vez vão à frente, depois as que nunca foram verificadas, as inconclusivas (que começam logo com o dobro do tempo) e, no fim, as que não funcionavam.`
   - 6.ª secção: `A segunda volta fica para quando já não há listas à espera da primeira e o servidor dessa lista está livre.`
-- [ ] Suite, `analyze`, commit `feat: a verificação começa pelas que funcionavam`.
+- [x] Suite, `analyze`, commit `feat: a verificação começa pelas que funcionavam`.
 
 ---
 
@@ -144,7 +144,7 @@ Regras:
 - `parar()` não tira a pausa: o player continua aberto.
 - `estimativaRestante` é null em pausa. Ao retomar, o tempo parado desconta-se (também se a ronda começou já em pausa).
 
-- [ ] **Testes** (com o `_Falso` e o `juntar` do ficheiro):
+- [x] **Testes** (com o `_Falso` e o `juntar` do ficheiro):
 
 ```dart
 test('pausar interrompe as que correm e não começa mais nenhuma; retomar acaba todas', () async {
@@ -182,10 +182,10 @@ test('pausar interrompe as que correm e não começa mais nenhuma; retomar acaba
   - `'uma que está a gravar quando se pausa acaba'`: usar a coleção que prende a gravação, já existente no ficheiro; `feitas` passa a 1 em pausa.
   - `'o tempo em pausa não conta na estimativa'`: relógio falso, `workers: 1`, 4 listas, 2 feitas aos 10 s, pausa dos 10 aos 70 s; ao
     retomar, `estimativaRestante` é 10 s.
-- [ ] Correr `flutter test test/verificar/servico_test.dart`. Esperado: não compila, faltam `pausar` e `retomar`.
-- [ ] **Implementar** com um `bool interrompida` em `_Tarefa`: `pausar` marca-a e cancela o cancelamento da volta; `parar` e `cancelar`
+- [x] Correr `flutter test test/verificar/servico_test.dart`. Esperado: não compila, faltam `pausar` e `retomar`.
+- [x] **Implementar** com um `bool interrompida` em `_Tarefa`: `pausar` marca-a e cancela o cancelamento da volta; `parar` e `cancelar`
   desmarcam-na; `_ocupar` limpa-a. Uma interrompida entra na fila com prioridade −1 (`_porNaFila`).
-- [ ] Correr `flutter test test/verificar`, depois suite, `analyze`, commit `feat: a verificação pode pausar e retomar`.
+- [x] Correr `flutter test test/verificar`, depois suite, `analyze`, commit `feat: a verificação pode pausar e retomar`.
 
 ---
 
@@ -206,24 +206,24 @@ class PausaDuranteOPlayer {
 }
 ```
 
-- [ ] **Testes do controlador** (`testWidgets`, para avançar o relógio com `pump`):
+- [x] **Testes do controlador** (`testWidgets`, para avançar o relógio com `pump`):
   - abrir pausa logo, mesmo sem nada a correr; se o sinal já estava aberto ao criar, começa em pausa;
   - fechar só retoma aos 10 s (aos 9 s ainda está em pausa);
   - fechar e abrir dentro dos 10 s: aos 30 s continua em pausa;
   - depois de `servico.retomar()` à mão com o player aberto, trocar de canal (`abrir` do mesmo dono) não volta a pausar; fechar,
     esperar e abrir de novo já pausa;
   - depois de `dispose`, o sinal não faz nada e não ficam temporizadores.
-- [ ] **Testes dos ecrãs**, com o serviço ocupado e em pausa:
+- [x] **Testes dos ecrãs**, com o serviço ocupado e em pausa:
   - `TelaVerificacao`: mostra `Em pausa enquanto vês um canal` no lugar da estimativa, e o botão `Continuar já`; carregar nele retoma,
     o botão sai e o foco fica em «Verificar mais (fila)»; sem pausa não há nem um nem outro; em pausa sem nada na fila também não;
   - a barra do resumo, o painel Atividade e o indicador dizem `Em pausa · 2/5` em vez de `A verificar 2/5`;
   - na TV (`ecraTvTeste`), chega-se a `Continuar já` só com as setas.
-- [ ] **Teste da ligação** em `idioma_test.dart`: montar `AppPlayerIptv`, `SinalPlayer.instancia.abrir(dono)`, e o `servico` do
+- [x] **Teste da ligação** em `idioma_test.dart`: montar `AppPlayerIptv`, `SinalPlayer.instancia.abrir(dono)`, e o `servico` do
   `TelaGestor` fica `emPausa`; o `servico` do `TelaInicio` (verificar uma lista a partir de Ver TV) não. Fechar o sinal no fim do teste.
-- [ ] Correr estes ficheiros. Esperado: falham por faltar `PausaDuranteOPlayer` e os textos.
-- [ ] **Implementar.** Em `main.dart`, criar no `initState` com `_servico` e largar no `dispose` antes de `_servico.parar()`.
+- [x] Correr estes ficheiros. Esperado: falham por faltar `PausaDuranteOPlayer` e os textos.
+- [x] **Implementar.** Em `main.dart`, criar no `initState` com `_servico` e largar no `dispose` antes de `_servico.parar()`.
   Inglês: `Paused while you watch a channel`, `Continue now`, `Paused · {0}/{1}`.
-- [ ] Suite, `analyze`, commit `feat: a verificação faz pausa enquanto se vê um canal`.
+- [x] Suite, `analyze`, commit `feat: a verificação faz pausa enquanto se vê um canal`.
 
 ---
 
@@ -260,20 +260,20 @@ Regras:
   mantém a data, que é a que `dataCache` e o índice dos Jogos usam. Se Ver TV já tiver canais mais recentes, ficam esses. Uma falha a
   mudar não estraga o envio.
 
-- [ ] **Testes do serviço:** entrega numa que funciona e numa inconclusiva, com o id certo; não entrega em «não funciona», com
+- [x] **Testes do serviço:** entrega numa que funciona e numa inconclusiva, com o id certo; não entrega em «não funciona», com
   `completa: false` nem sem canais; inconclusiva que depois funciona entrega uma só vez; `aoLerCanais` que lança: o resultado
   fica gravado e a ronda acaba.
-- [ ] **Testes dos dados:**
+- [x] **Testes dos dados:**
   - `'enviar leva os canais: Ver TV já os tem sem abrir a lista'`: depois de `receber`, `b.canaisEmCache(idVerTv)` tem os mesmos ids e
     `area.canaisGuardados(idGestor)` é null. Lista nova e lista que já estava em Ver TV;
   - canais mais recentes em Ver TV não são trocados;
   - sem ficheiro, com `canaisDe` null, ou com `canaisDe` a lançar, o envio faz-se como antes;
   - remover, limpar e passar a «não funciona» apagam; ao reabrir, saem os órfãos e os de 8 dias e fica o de 1 dia;
   - remover a lista com a escrita a meio não deixa ficheiro.
-- [ ] **Teste de ecrã:** «Enviar para Ver TV» no Gestor deixa a lista com `dataCache != null`.
-- [ ] Correr. Esperado: falham por faltarem os parâmetros e métodos.
-- [ ] **Implementar.** Em `main.dart`, `aoLerCanais: widget.area.guardarCanais` só no `_servico`. Em `_enviar`, `canaisDe: widget.area.canaisGuardados`.
-- [ ] Suite, `analyze`, commit `feat: os canais lidos na verificação seguem para Ver TV`.
+- [x] **Teste de ecrã:** «Enviar para Ver TV» no Gestor deixa a lista com `dataCache != null`.
+- [x] Correr. Esperado: falham por faltarem os parâmetros e métodos.
+- [x] **Implementar.** Em `main.dart`, `aoLerCanais: widget.area.guardarCanais` só no `_servico`. Em `_enviar`, `canaisDe: widget.area.canaisGuardados`.
+- [x] Suite, `analyze`, commit `feat: os canais lidos na verificação seguem para Ver TV`.
 
 ---
 
@@ -312,11 +312,11 @@ class Origem {
 - Repetida: fica a primeira origem; se não tinha, ganha a nova. `receber` leva a origem para Ver TV com a mesma regra. Restaurar uma
   cópia também. Editar para **outra** conta apaga-a.
 
-- [ ] **Testes:** ida e volta do JSON; tipo desconhecido dá null e a lista abre na mesma; um `biblioteca.json` sem `origem` abre e, regravado,
+- [x] **Testes:** ida e volta do JSON; tipo desconhecido dá null e a lista abre na mesma; um `biblioteca.json` sem `origem` abre e, regravado,
   continua sem o campo; cada linha da tabela, pelo caminho real de importação; as regras da repetida, do envio, do restauro e da
   edição; um site com `utilizador:senha@` no endereço guarda só o host.
-- [ ] Correr. Esperado: falham por faltar `Origem`.
-- [ ] **Implementar.** Suite, `analyze`, commit `feat: cada lista guarda de onde veio`.
+- [x] Correr. Esperado: falham por faltar `Origem`.
+- [x] **Implementar.** Suite, `analyze`, commit `feat: cada lista guarda de onde veio`.
 
 ---
 
@@ -345,5 +345,16 @@ Esta fase não muda a versão nem as novidades, e não se publica.
 
 ## Estado
 
-Plano escrito a 21/12, por rever pelo João. Nenhuma tarefa começada. Branch `feature/redesenho`, worktree `player-iptv-redesenho`.
-Próximo passo: o João confirmar o plano e escolher como executar; depois a tarefa 1.
+O João deixou a escolha comigo (21/12: «Avança com o que tu achares que terá melhores resultados»): execução nesta sessão, com
+um revisor independente no fim. Branch `feature/redesenho`, worktree `player-iptv-redesenho`, a partir de `ba80518`. Sem push.
+
+Tarefas 1 a 6 feitas, um commit por tarefa, suite completa a passar (2026) e `analyze` sem avisos.
+
+Desvios do plano (decisões minhas):
+
+- «De Ver TV» não passa a origem das listas **em** Ver TV ao enviar: só diz alguma coisa no Gestor. Se estiver errado, perde-se
+  só um rótulo.
+- O sinal do player no Android (`_mostrarPagina`) não tem teste automático: os testes correm no Windows, onde esse ramo não se
+  executa. Vê-se no emulador, na tarefa 7.
+
+Próximo passo: tarefa 7 (app verdadeira, Windows e emulador de TV, com servidor de teste) e depois a revisão independente.
