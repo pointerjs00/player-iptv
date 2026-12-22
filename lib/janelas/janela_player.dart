@@ -30,20 +30,25 @@ import '../modelo/canal.dart';
 import '../protocolos/protocolo.dart';
 import '../rede/http.dart';
 import '../idioma/idioma.dart';
+import 'sinal_player.dart';
 
 /// Lado da janela principal.
 typedef LancarPlayer = Future<void> Function(int porta, String token);
 
 class JanelaPlayer {
-  JanelaPlayer._(this._lancar, {this.prazo = const Duration(seconds: 20)});
+  JanelaPlayer._(this._lancar, {this.prazo = const Duration(seconds: 20), SinalPlayer? sinal})
+      : _sinal = sinal ?? SinalPlayer.instancia;
   static final instancia = JanelaPlayer._(_lancarProcesso);
 
   /// Para os testes: em vez de lançar o .exe, chama `lancar`.
   @visibleForTesting
-  factory JanelaPlayer.paraTestes(LancarPlayer lancar, {Duration prazo = const Duration(seconds: 20)}) =>
-      JanelaPlayer._(lancar, prazo: prazo);
+  factory JanelaPlayer.paraTestes(LancarPlayer lancar, {Duration prazo = const Duration(seconds: 20), SinalPlayer? sinal}) =>
+      JanelaPlayer._(lancar, prazo: prazo, sinal: sinal);
 
   final LancarPlayer _lancar;
+
+  /// Ligado desde que se manda abrir até a janela do player fechar.
+  final SinalPlayer _sinal;
 
   /// Quanto se espera que a janela do player ligue depois de lançada.
   final Duration prazo;
@@ -108,6 +113,7 @@ class JanelaPlayer {
   }
 
   Future<void> _mostrar(Map<String, dynamic> msg, void Function(String motivo)? aoFalhar) async {
+    _sinal.abrir(this);
     if (_ligacao != null) {
       _enviar(msg);
       return;
@@ -139,6 +145,7 @@ class JanelaPlayer {
     _aLancar = false;
     _pendente = null;
     _token = '';
+    _sinal.fechar(this);
   }
 
   static Future<void> _lancarProcesso(int porta, String token) async {
@@ -181,6 +188,7 @@ class JanelaPlayer {
       if (identical(_ligacao, sock)) {
         _ligacao = null;
         _aLancar = false;
+        _sinal.fechar(this);
       }
     }
 
@@ -258,6 +266,7 @@ class JanelaPlayer {
     _ligacao = null;
     await _servidor?.close();
     _servidor = null;
+    _sinal.fechar(this);
   }
 
   void _enviar(Map<String, dynamic> m) => _ligacao?.write('${jsonEncode(m)}\n');

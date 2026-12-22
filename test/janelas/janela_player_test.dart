@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/guia/programa.dart';
 import 'package:player_iptv/janelas/janela_player.dart';
+import 'package:player_iptv/janelas/sinal_player.dart';
 import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/protocolos/protocolo.dart';
@@ -63,6 +64,51 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     expect(vistos, ['1']);
+  });
+
+  group('o sinal de player aberto', () {
+    Future<void> ate(bool Function() c) async {
+      for (var k = 0; k < 250 && !c(); k++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    test('liga ao mandar abrir e desliga quando o player morre', () async {
+      final sinal = SinalPlayer();
+      int? p;
+      String? tk;
+      final j = JanelaPlayer.paraTestes((porta, t) async => (p, tk) = (porta, t), sinal: sinal);
+      addTearDown(j.fechar);
+      await j.mostrar(_lista, _canais, 0);
+      expect(sinal.aberto, isTrue, reason: 'ainda a abrir já conta');
+      final player = await Socket.connect(InternetAddress.loopbackIPv4, p!);
+      player.write('${jsonEncode({'tipo': 'ola', 'token': tk})}\n');
+      final recebeu = Completer<void>();
+      player.listen((_) => recebeu.isCompleted ? null : recebeu.complete(), onError: (_) {});
+      await recebeu.future.timeout(const Duration(seconds: 5));
+      expect(sinal.aberto, isTrue);
+      player.destroy();
+      await ate(() => !sinal.aberto);
+      expect(sinal.aberto, isFalse);
+    });
+
+    test('desliga se o player não chegar a abrir', () async {
+      final sinal = SinalPlayer();
+      final j = JanelaPlayer.paraTestes((_, _) async {}, prazo: const Duration(milliseconds: 50), sinal: sinal);
+      addTearDown(j.fechar);
+      await j.mostrar(_lista, _canais, 0);
+      expect(sinal.aberto, isTrue);
+      await ate(() => !sinal.aberto);
+      expect(sinal.aberto, isFalse);
+    });
+
+    test('desliga se o processo não se conseguir lançar', () async {
+      final sinal = SinalPlayer();
+      final j = JanelaPlayer.paraTestes((_, _) async => throw const FileSystemException('x'), sinal: sinal);
+      addTearDown(j.fechar);
+      await expectLater(j.mostrar(_lista, _canais, 0), throwsA(isA<ErroLista>()));
+      expect(sinal.aberto, isFalse);
+    });
   });
 
   test('I2: o player recebe um token aleatório (não vai no argv)', () {

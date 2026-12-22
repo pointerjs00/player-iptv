@@ -9,6 +9,7 @@ import '../../desporto/onde_ver.dart';
 import '../../direto/sessao_direto.dart';
 import '../../guia/programa.dart';
 import '../../janelas/janela_player.dart';
+import '../../janelas/sinal_player.dart';
 import '../../modelo/canal.dart';
 import '../../modelo/conta.dart';
 import '../../protocolos/protocolo.dart';
@@ -121,13 +122,22 @@ void Function(Canal canal, Duration tempo) tempoVistoDasFontes(List<FonteCanal> 
   };
 }
 
-Future<void> _mostrarPagina(BuildContext context, Widget Function(VoidCallback aoSair) player) =>
-    Navigator.of(context).push(PageRouteBuilder(
+Future<void> _mostrarPagina(BuildContext context, Widget Function(VoidCallback aoSair) player) async {
+  // o sinal dá-se aqui e não no initState/dispose da página: quem o ouve faz setState, e aí
+  // estaria a meio de uma construção
+  final dono = Object();
+  SinalPlayer.instancia.abrir(dono);
+  try {
+    await Navigator.of(context).push(PageRouteBuilder(
       pageBuilder: (_, _, _) => _PaginaPlayer(player: player),
       transitionDuration: Duration.zero,
       // sem animação ao sair: durante ela a rota de baixo via-se pelo vídeo transparente do ExoPlayer
       reverseTransitionDuration: Duration.zero,
     ));
+  } finally {
+    SinalPlayer.instancia.fechar(dono);
+  }
+}
 
 class _PaginaPlayer extends StatefulWidget {
   const _PaginaPlayer({required this.player});
