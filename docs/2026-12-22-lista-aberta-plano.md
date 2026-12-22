@@ -195,6 +195,8 @@ class MedidasLista {
 - 22/12, depois da 1.0.41: o João viu o destaque sem vídeo no PC. Causa (medida com uma cópia das listas dele): o portal responde 404 aos
   primeiros um ou dois pedidos daquele canal e dá-o ao seguinte; o destaque só pedia uma vez. Conta o número de pedidos, não o tempo. Corrigido
   em `video_destaque.dart` (`novasTentativas`: 0,5, 1, 3 e 8 s; e um erro não fatal do mpv já não tira o vídeo). Suite 2120 de 2120. Já existia
-  na 1.0.40. Ainda sem push nem versão nova (seria a 1.0.42).
-- Próximo passo: publicar a 1.0.42 se o João pedir. O João experimenta a 1.0.41 no computador, no telemóvel e na box. Sugestões por aprovar: listas mais acima em Ver TV, Gestor
+  na 1.0.40. 1.0.42 publicada a pedido do João
+  (`v1.0.42`, latest, e `partilha-v1.0.42`, SHA-256 confirmados), a partir de `b4a9085`, com push. Com a app aberta em `build/.../Release`,
+  empacota-se numa cópia do projeto (`preparar_pasta_neutra`), porque o `.exe` está em uso.
+- Próximo passo: o João experimenta a 1.0.42 no computador, no telemóvel e na box. Sugestões por aprovar: listas mais acima em Ver TV, Gestor
   do telemóvel mais compacto, limpeza geral, guia em grelha.
