@@ -177,13 +177,19 @@ class _TelaConteudoState extends State<TelaConteudo> {
   FocusNode? get _focoEscolhido => _grupo == null ? _focoTodos : _focosGrupos[_grupo];
 
   /// O canal com o foco na lista visível (0 = o primeiro): o "i" do "i de n".
-  int _indice = 0;
+  /// Quem mostra isto ouve-o diretamente: mudar de canal não refaz o ecrã (com o comando preso são
+  /// vinte vezes por segundo).
+  final _noFoco = ValueNotifier<int>(0);
+  int get _indice => _noFoco.value;
+  set _indice(int i) => _noFoco.value = i;
 
   /// O guia da lista (null = o tipo da lista não tem guia).
   ServicoGuia? _guia;
 
   /// O canal mostrado na coluna dos detalhes (o último que teve o foco; null = o primeiro à vista).
-  Canal? _canalDetalhe;
+  final _emDestaque = ValueNotifier<Canal?>(null);
+  Canal? get _canalDetalhe => _emDestaque.value;
+  set _canalDetalhe(Canal? c) => _emDestaque.value = c;
 
   /// Na pesquisa: os canais encontrados pelo programa (por id), com o programa.
   Map<String, EncontradoPeloPrograma> _pelPrograma = const {};
@@ -227,7 +233,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
 
   /// O foco chegou a um canal: passa a ser o da coluna dos detalhes.
   void _destacar(Canal c) {
-    if (!identical(_canalDetalhe, c)) setState(() => _canalDetalhe = c);
+    if (!identical(_canalDetalhe, c)) _canalDetalhe = c;
   }
 
   @override
@@ -238,6 +244,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
     _atrasoDigitos?.cancel();
     _guia?.removeListener(_aoMudarGuia);
     _guia?.dispose();
+    _noFoco.dispose();
+    _emDestaque.dispose();
     _scrollCanais.dispose();
     _scrollGrupos.dispose();
     _textoGrupos.dispose();
@@ -1323,7 +1331,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
             SizedBox(
               key: const Key('coluna-detalhes'),
               width: (largura * .3).clamp(280.0, 400.0),
-              child: SuperficieVidro(child: _painelDetalhe(canais)),
+              child: SuperficieVidro(
+                child: ListenableBuilder(
+                    listenable: Listenable.merge([_noFoco, _emDestaque]), builder: (_, _) => _painelDetalhe(canais)),
+              ),
             ),
           ],
         ]),
@@ -1725,7 +1736,6 @@ class _TelaConteudoState extends State<TelaConteudo> {
     // os títulos no meio dos canais não contam
     final separadores = _separadores(canais);
     final n = canais.length - separadores.length;
-    final i = _indice - separadores.where((s) => s < _indice).length;
     final estilo = _estiloCabecalho();
     return Padding(
       padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e12, Tokens.e16, Tokens.e4),
@@ -1753,7 +1763,13 @@ class _TelaConteudoState extends State<TelaConteudo> {
         // o «i de n» é para o comando: no telemóvel é só ruído
         if (n > 0 && !ecraTelemovel(context)) ...[
           const SizedBox(width: Tokens.e12),
-          Text(tr('{0} de {1}', [i.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo),
+          ValueListenableBuilder(
+            valueListenable: _noFoco,
+            builder: (_, indice, _) {
+              final i = indice - separadores.where((s) => s < indice).length;
+              return Text(tr('{0} de {1}', [i.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo);
+            },
+          ),
         ],
       ]),
     );
@@ -1905,7 +1921,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                     construir: (_, aoMudarFoco) => ListTile(
                       onFocusChange: (f) {
                         aoMudarFoco(f);
-                        if (f && _indice != i) setState(() => _indice = i);
+                        if (f) _indice = i;
                         if (f) _destacar(c);
                       },
                       focusNode: identical(c, _canalAFocar) ? _focoRegresso : null,
