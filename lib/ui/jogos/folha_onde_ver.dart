@@ -25,10 +25,8 @@ Future<List<FonteCanal>?> mostrarOndeVer(
   required FontesDosCanais fontes,
   required PreferenciasJogos preferencias,
 }) =>
-    showDialog<List<FonteCanal>>(
-      context: context,
-      builder: (_) => FolhaOndeVer(canalTv: canalTv, fontes: fontes, preferencias: preferencias),
-    );
+    abrirJanela<List<FonteCanal>>(
+        context, (_) => FolhaOndeVer(canalTv: canalTv, fontes: fontes, preferencias: preferencias));
 
 class FolhaOndeVer extends StatefulWidget {
   const FolhaOndeVer({super.key, required this.canalTv, required this.fontes, required this.preferencias});
@@ -75,58 +73,41 @@ class _FolhaOndeVerState extends State<FolhaOndeVer> {
     final lista = fontesDoCanal(widget.canalTv, widget.fontes, widget.preferencias);
     final ultima = widget.preferencias.ultimaFonte(widget.canalTv);
     final semCache = widget.fontes.listasSemCache;
-    final ecra = MediaQuery.sizeOf(context);
-    return Dialog(
-      insetPadding: const EdgeInsets.all(Tokens.e16),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 620, maxHeight: ecra.height * .85),
-        child: Padding(
-          padding: const EdgeInsets.all(Tokens.e16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            CabecalhoSeccao(
-              icone: Icons.live_tv_rounded,
-              titulo: tr('Onde ver: {0}', [nomeCanalTv(widget.canalTv)]),
-              subtitulo: lista.isEmpty ? null : tr('{0} fontes · OK abre, e se falhar passa à seguinte', [lista.length]),
-            ),
-            if (lista.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Tokens.e16),
-                child: Text(tr('Nenhuma das tuas listas tem este canal'),
-                    style: const TextStyle(fontSize: 15, color: Tokens.texto2)),
-              )
-            else
-              Flexible(
-                child: ListView(shrinkWrap: true, children: [
-                  for (final (i, f) in lista.indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Tokens.e8),
-                      child: _LinhaFonte(
-                        fonte: f,
-                        autofocus: i == 0,
-                        funcionou: ultima != null && ultima.listaId == f.lista.id && ultima.canalId == f.canal.id,
-                        aoAbrir: () => Navigator.of(context).pop([...lista.sublist(i), ...lista.sublist(0, i)]),
-                        aoNaoE: () => widget.preferencias.associar(f.lista.id, f.canal, null),
-                      ),
-                    ),
+    return Janela(
+      icone: Icons.live_tv_rounded,
+      titulo: tr('Onde ver: {0}', [nomeCanalTv(widget.canalTv)]),
+      explicacao: lista.isEmpty
+          ? tr('Nenhuma das tuas listas tem este canal')
+          : tr('{0} fontes. Se a que escolheres falhar, passa à seguinte.', [lista.length]),
+      largura: 620,
+      child: lista.isEmpty && semCache == 0
+          ? null
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (i, f) in lista.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Tokens.e8),
+                  child: _LinhaFonte(
+                    fonte: f,
+                    autofocus: i == 0,
+                    funcionou: ultima != null && ultima.listaId == f.lista.id && ultima.canalId == f.canal.id,
+                    aoAbrir: () => Navigator.of(context).pop([...lista.sublist(i), ...lista.sublist(0, i)]),
+                    aoNaoE: () => widget.preferencias.associar(f.lista.id, f.canal, null),
+                  ),
+                ),
+              if (semCache > 0)
+                Row(children: [
+                  Expanded(
+                    child: Text(tr('{0} listas ainda sem canais guardados', [semCache]),
+                        style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
+                  ),
+                  const SizedBox(width: Tokens.e8),
+                  OutlinedButton.icon(
+                    onPressed: _aAtualizar ? null : () => unawaited(_atualizar()),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(tr('Atualizar canais')),
+                  ),
                 ]),
-              ),
-            if (semCache > 0) ...[
-              const SizedBox(height: Tokens.e8),
-              Row(children: [
-                Expanded(
-                  child: Text(tr('{0} listas ainda sem canais guardados', [semCache]),
-                      style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _aAtualizar ? null : () => unawaited(_atualizar()),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(tr('Atualizar canais')),
-                ),
-              ]),
-            ],
-          ]),
-        ),
-      ),
+            ]),
     );
   }
 }

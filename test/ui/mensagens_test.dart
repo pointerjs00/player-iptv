@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/ui/design/barra_teclas.dart';
+import 'package:player_iptv/ui/design/ecra.dart';
 import 'package:player_iptv/ui/design/mensagens.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 
@@ -38,10 +40,12 @@ void main() {
 
     mostrarMensagem(t.element(find.byKey(const Key('dizer'))), 'Segunda');
     await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Primeira'), findsNothing);
     expect(find.text('Segunda'), findsOneWidget);
 
     await t.pump(const Duration(seconds: 5));
+    await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Segunda'), findsNothing);
   });
 
@@ -58,6 +62,7 @@ void main() {
     expect(find.text('Desfazer'), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
     expect(feito, 1);
     expect(FocusManager.instance.primaryFocus, antes);
     expect(foco, isNotNull);
@@ -75,6 +80,7 @@ void main() {
     expect(find.text('Apagado'), findsOneWidget);
     await t.tap(find.text('Apagado'));
     await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
     expect(feito, 1);
     expect(find.text('Apagado'), findsNothing);
   });
@@ -83,6 +89,7 @@ void main() {
     await t.pumpWidget(_casca((c) => mostrarMensagem(c, 'Apagado', acao: 'Desfazer', aoAcao: () {})));
     await t.tap(find.byKey(const Key('dizer')));
     await t.pump(const Duration(seconds: 9));
+    await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Apagado'), findsNothing);
   });
 
@@ -155,10 +162,140 @@ void main() {
     var feito = 0;
     await t.pumpWidget(MaterialApp(home: AnfitriaoMensagens(child: Scaffold(body: Container()))));
     mostrarMensagem(t.element(find.byType(Scaffold)), 'Apagado', acao: 'Desfazer', aoAcao: () => feito++);
-    await t.pump();
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('fechar-mensagem')));
     await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Apagado'), findsNothing);
     expect(feito, 0);
+  });
+
+  group('avisos que não se perdem', () {
+    Future<BuildContext> app(WidgetTester t, {Size? ecra, bool semAnimacoes = false}) async {
+      if (ecra != null) {
+        t.view
+          ..physicalSize = ecra
+          ..devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+      }
+      await t.pumpWidget(MaterialApp(
+          home: MediaQuery(
+              data: MediaQueryData(size: ecra ?? const Size(1280, 800), disableAnimations: semAnimacoes),
+              child: const AnfitriaoMensagens(child: Scaffold(body: SizedBox.expand())))));
+      return t.element(find.byType(Scaffold));
+    }
+
+    testWidgets('um aviso simples não apaga o «Desfazer» que ainda está à vista', (t) async {
+      final c = await app(t);
+      var feito = 0;
+      mostrarMensagem(c, 'Tirado', acao: 'Desfazer', aoAcao: () => feito++);
+      await t.pumpAndSettle();
+      mostrarMensagem(c, 'Guardado');
+      await t.pumpAndSettle();
+      expect(find.text('Tirado'), findsOneWidget);
+      expect(find.text('Guardado'), findsOneWidget);
+      expect(t.getRect(find.text('Guardado')).top, greaterThan(t.getRect(find.text('Tirado')).bottom));
+      await t.tap(find.text('Desfazer'));
+      await t.pumpAndSettle();
+      expect(feito, 1);
+      expect(find.text('Guardado'), findsOneWidget);
+    });
+
+    testWidgets('um aviso com ação fica com o canto só para ele', (t) async {
+      final c = await app(t);
+      mostrarMensagem(c, 'A verificar…', tipo: MensagemTipo.progresso, duracao: const Duration(minutes: 2));
+      await t.pump(const Duration(milliseconds: 400));
+      mostrarMensagem(c, 'Terminou', acao: 'Ver', aoAcao: () {});
+      await t.pumpAndSettle();
+      expect(find.text('A verificar…'), findsNothing);
+      expect(find.text('Terminou'), findsOneWidget);
+    });
+
+    testWidgets('um erro fica mais tempo do que um «Guardado», e fecha-se no ×', (t) async {
+      final c = await app(t);
+      mostrarMensagem(c, 'Não deu', tipo: MensagemTipo.erro);
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 5));
+      expect(find.text('Não deu'), findsOneWidget);
+      await t.tap(find.byKey(const Key('fechar-mensagem')));
+      await t.pumpAndSettle();
+      expect(find.text('Não deu'), findsNothing);
+    });
+
+    test('o tempo cresce com o texto, com um máximo', () {
+      Duration d(int n, [MensagemTipo t = MensagemTipo.info]) => ControladorMensagens.tempoPara('a' * n, t);
+      expect(d(8), const Duration(seconds: 4));
+      expect(d(90), greaterThan(const Duration(seconds: 6)));
+      expect(d(5000), const Duration(seconds: 12));
+      expect(d(8, MensagemTipo.erro), const Duration(seconds: 7));
+    });
+
+    testWidgets('com o rato em cima o aviso espera', (t) async {
+      final c = await app(t);
+      mostrarMensagem(c, 'Tirado', acao: 'Desfazer', aoAcao: () {});
+      await t.pumpAndSettle();
+      final rato = await t.createGesture(kind: PointerDeviceKind.mouse);
+      await rato.addPointer(location: Offset.zero);
+      addTearDown(rato.removePointer);
+      await rato.moveTo(t.getCenter(find.text('Tirado')));
+      await t.pump(const Duration(seconds: 20));
+      expect(find.text('Tirado'), findsOneWidget);
+      await rato.moveTo(const Offset(5, 700));
+      await t.pump(const Duration(seconds: 4));
+      await t.pumpAndSettle();
+      expect(find.text('Tirado'), findsNothing);
+    });
+
+    testWidgets('entra e sai a deslizar; sem animações aparece e some logo', (t) async {
+      var c = await app(t);
+      mostrarMensagem(c, 'Olá');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 20));
+      final meio = t.getTopLeft(find.text('Olá')).dx;
+      await t.pumpAndSettle();
+      expect(meio, greaterThan(t.getTopLeft(find.text('Olá')).dx));
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      c = await app(t, semAnimacoes: true);
+      mostrarMensagem(c, 'Adeus');
+      await t.pump();
+      final x = t.getTopLeft(find.text('Adeus')).dx;
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.getTopLeft(find.text('Adeus')).dx, x);
+    });
+
+    testWidgets('a mesma mensagem outra vez não volta a entrar: só fica mais tempo', (t) async {
+      final c = await app(t);
+      mostrarMensagem(c, 'Guardado');
+      await t.pump(const Duration(seconds: 3));
+      mostrarMensagem(c, 'Guardado');
+      await t.pump();
+      expect(find.text('Guardado'), findsOneWidget, reason: 'não há uma a sair e outra a entrar');
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text('Guardado'), findsOneWidget);
+    });
+
+    testWidgets('no telemóvel ocupa a largura e deita-se fora com o dedo', (t) async {
+      final c = await app(t, ecra: const Size(400, 800));
+      mostrarMensagem(c, 'Tirado', acao: 'Desfazer', aoAcao: () {});
+      await t.pumpAndSettle();
+      final r = t.getRect(find.byKey(const Key('mensagem')));
+      expect(r.left, lessThanOrEqualTo(16));
+      expect(r.right, greaterThanOrEqualTo(384));
+      await t.fling(find.text('Tirado'), const Offset(0, -60), 800);
+      await t.pumpAndSettle();
+      expect(find.text('Tirado'), findsNothing);
+    });
+
+    testWidgets('na TV mostra a tecla Menu e a ação, sem ×', (t) async {
+      EcraTv.nativo = true;
+      addTearDown(() => EcraTv.nativo = false);
+      final c = await app(t, ecra: const Size(960, 540));
+      mostrarMensagem(c, 'Tirado', acao: 'Desfazer', aoAcao: () {});
+      await t.pumpAndSettle();
+      expect(find.text('Menu'), findsOneWidget);
+      expect(find.text('Desfazer'), findsOneWidget);
+      expect(find.byKey(const Key('fechar-mensagem')), findsNothing);
+    });
   });
 }

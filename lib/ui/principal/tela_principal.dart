@@ -293,7 +293,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
     if (_noGestor) return;
     final n = r.boasEmVerTv;
     if (n == 0) {
-      _mensagens.mostrar(tr('Acabou: nenhuma lista certa a funcionar.'),
+      _mensagens.mostrar(tr('Acabou: nenhuma lista funciona de certeza.'),
           acao: tr('Ver no Gestor'), aoAcao: _naCasca(() => _mudar(Seccao.gestor, focar: true)));
       return;
     }
@@ -542,7 +542,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
       return;
     }
     _podeSair = Timer(_tempoSair, () {});
-    _mensagens.mostrar(tr('Há listas a ser tratadas: sair para o trabalho. Carrega outra vez em Voltar para sair.'), duracao: _tempoSair);
+    _mensagens.mostrar(tr('Ainda há listas a ser tratadas, e sair pára-as. Carrega outra vez em Voltar para sair.'), duracao: _tempoSair);
   }
 
   @override

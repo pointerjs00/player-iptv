@@ -9,25 +9,17 @@ import '../idioma/idioma.dart';
 Future<void> mostrarNovidadesDaVersao(BuildContext context) async {
   final n = novidadesDoAviso();
   if (n == null) return;
-  final todas = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.new_releases_outlined, color: Tokens.acento, size: 32),
-      title: Text(tr('Novidades da versão {0}', [n.versao])),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(dataNovidades(n), style: const TextStyle(color: Tokens.texto2, fontSize: 13)),
-            const SizedBox(height: Tokens.e12),
-            _Itens(n.itens),
-          ]),
-        ),
-      ),
-      actions: [
+  final todas = await abrirJanela<bool>(
+    context,
+    (ctx) => Janela(
+      icone: Icons.auto_awesome_outlined,
+      titulo: tr('Novidades da versão {0}', [n.versao]),
+      explicacao: dataNovidades(n),
+      acoes: [
         TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Ver todas'))),
         FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Fechar'))),
       ],
+      child: _Itens(n.itens),
     ),
   );
   if (todas == true && context.mounted) await abrirNovidades(context);

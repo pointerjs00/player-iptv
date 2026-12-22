@@ -55,7 +55,7 @@ class _SecaoJogosState extends State<SecaoJogos> {
     if (t.isEmpty) return;
     if (!_p.equipasFavoritas.contains(t)) _p.equipasFavoritas = [..._p.equipasFavoritas, t];
     _equipa.clear();
-    mostrarMensagem(context, tr('Guardado'));
+    mostrarMensagem(context, tr('Guardado'), tipo: MensagemTipo.sucesso);
   }
 
   @override
@@ -146,7 +146,7 @@ class _SecaoJogosState extends State<SecaoJogos> {
           onPressed: _p.temAssociacoes
               ? () {
                   _p.limparAssociacoes();
-                  mostrarMensagem(context, tr('Associações apagadas'));
+                  mostrarMensagem(context, tr('Associações apagadas'), tipo: MensagemTipo.sucesso);
                 }
               : null,
           child: Text(tr('Limpar')),

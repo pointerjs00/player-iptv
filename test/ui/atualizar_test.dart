@@ -132,7 +132,8 @@ void main() {
 
   testWidgets('há nova: «Atualizar» (com o foco) descarrega o APK certo e abre o instalador', (t) async {
     await abrir(t, (c) => procurarAtualizacoes(c, a: atualizador()));
-    expect(find.text('Há uma versão nova: 1.0.29.'), findsOneWidget);
+    expect(find.text('Há uma versão nova'), findsOneWidget);
+    expect(find.textContaining('A versão 1.0.29 já pode ser instalada'), findsOneWidget);
     expect(textosFocados(), 'Atualizar');
     await t.sendKeyEvent(LogicalKeyboardKey.select);
     await t.pump();

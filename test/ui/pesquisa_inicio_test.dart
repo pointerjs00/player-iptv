@@ -7,6 +7,7 @@ import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
+import 'package:player_iptv/ui/design/janela.dart';
 import 'package:player_iptv/ui/inicio/sem_salto.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 
@@ -112,7 +113,7 @@ void main() {
     await abrir(t);
     await t.sendKeyEvent(LogicalKeyboardKey.delete);
     await t.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget, reason: 'o primeiro cartão tem o foco');
+    expect(find.byType(Janela), findsOneWidget, reason: 'o primeiro cartão tem o foco');
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
     await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -125,7 +126,7 @@ void main() {
     // a escrever, Del é do campo
     await t.sendKeyEvent(LogicalKeyboardKey.delete);
     await t.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(Janela), findsNothing);
   });
 
   testWidgets('um bloco que aparece por cima do que se vê não empurra a página', (t) async {

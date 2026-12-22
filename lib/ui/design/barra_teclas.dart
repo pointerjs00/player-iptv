@@ -32,16 +32,7 @@ class BarraTeclas extends StatelessWidget {
       child: Wrap(spacing: Tokens.e16, runSpacing: Tokens.e4, children: [
         for (final (tecla, acao) in itens)
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.e8, vertical: 2),
-              decoration: BoxDecoration(
-                color: Tokens.superficie3,
-                borderRadius: BorderRadius.circular(Tokens.raioPequeno),
-                border: Border.all(color: Tokens.bordaVidro),
-              ),
-              child: Text(tr(tecla),
-                  style: const TextStyle(color: Tokens.texto, fontSize: 12, fontWeight: FontWeight.w600)),
-            ),
+            TeclaDica(tr(tecla)),
             const SizedBox(width: Tokens.e8),
             Flexible(
               child: Text(tr(acao),
@@ -53,4 +44,21 @@ class BarraTeclas extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// O desenho de uma tecla ("Menu", "Enter"...) nas dicas.
+class TeclaDica extends StatelessWidget {
+  const TeclaDica(this.tecla, {super.key});
+  final String tecla;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.e8, vertical: 2),
+        decoration: BoxDecoration(
+          color: Tokens.superficie3,
+          borderRadius: BorderRadius.circular(Tokens.raioPequeno),
+          border: Border.all(color: Tokens.bordaVidro),
+        ),
+        child: Text(tecla, style: const TextStyle(color: Tokens.texto, fontSize: 12, fontWeight: FontWeight.w600)),
+      );
 }

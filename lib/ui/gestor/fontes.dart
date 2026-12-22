@@ -235,7 +235,7 @@ class FontesGuardadasState extends State<FontesGuardadas> {
 
 /// Grava as preferências; se falhar, diz porquê.
 void gravarPreferencias(BuildContext context, Preferencias p) => unawaited(p.guardar().catchError((Object e) {
-      if (context.mounted) mostrarMensagem(context, tr('Não foi possível guardar ({0}).', [descreverErro(e)]));
+      if (context.mounted) mostrarMensagem(context, tr('Não foi possível guardar ({0}).', [descreverErro(e)]), tipo: MensagemTipo.erro);
     }));
 
 /// Editar o endereço de um site guardado: devolve o novo (null = cancelou). Um endereço que não

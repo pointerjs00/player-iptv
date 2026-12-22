@@ -27,7 +27,6 @@ import '../principal/tela_principal.dart';
 import 'linha_opcao.dart';
 import 'opcoes_verificacao.dart';
 import 'secao_jogos.dart';
-import '../verificar/dialogos_gestor.dart' show confirmar;
 import '../escolher_ficheiros.dart';
 import '../realce_foco.dart';
 import '../../idioma/idioma.dart';
@@ -180,9 +179,9 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
     });
   }
 
-  void _aviso(String texto) {
+  void _aviso(String texto, {MensagemTipo tipo = MensagemTipo.info}) {
     if (!mounted) return;
-    mostrarMensagem(context, texto);
+    mostrarMensagem(context, texto, tipo: tipo);
   }
 
   /// Muda uma opção, grava e confirma ("Guardado"). Não mexe no foco.
@@ -201,9 +200,10 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
       final r = widget.guardarCopia != null
           ? await widget.guardarCopia!(nome, bytes)
           : await guardarFicheiro(nome, bytes, 'application/json', tv: EcraTv.nativo);
-      _aviso(r.cancelado ? tr('Exportação cancelada.') : tr('Cópia guardada em {0}', [r.destino]));
+      if (!r.cancelado) _aviso(tr('Cópia guardada em {0}', [r.destino]), tipo: MensagemTipo.sucesso);
     } catch (e) {
-      _aviso(e is ErroGuardar ? e.mensagem : tr('Não foi possível exportar: {0}', [descreverErro(e)]));
+      _aviso(e is ErroGuardar ? e.mensagem : tr('Não foi possível exportar: {0}', [descreverErro(e)]),
+          tipo: MensagemTipo.erro);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -223,33 +223,55 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
           area: widget.area,
           preferencias: _p,
           jogos: edicaoPartilha ? null : widget.jogos);
-      _aviso(tr('Cópia importada: {0} em Ver TV, {1} no Gestor{2}{3}.', [r.listasPlayer, r.listasGestor, r.atualizadas > 0 ? ', ${r.atualizadas} atualizadas' : '', r.removidas > 0 ? ', ${r.removidas} removidas' : '']));
+      _aviso(tr('Cópia importada: {0} em Ver TV, {1} no Gestor{2}{3}.', [r.listasPlayer, r.listasGestor, r.atualizadas > 0 ? tr(', {0} atualizadas', [r.atualizadas]) : '', r.removidas > 0 ? tr(', {0} removidas', [r.removidas]) : '']),
+          tipo: MensagemTipo.sucesso);
       _ua.text = _p.userAgent;
     } on ErroCopia catch (e) {
-      _aviso(e.alterou ? e.mensagem : tr('{0} Nada foi alterado.', [e.mensagem]));
+      _aviso(e.alterou ? e.mensagem : tr('{0} Nada foi alterado.', [e.mensagem]), tipo: MensagemTipo.erro);
     } on SemEscolhaDeFicheiros catch (e) {
-      _aviso('$e');
+      _aviso('$e', tipo: MensagemTipo.erro);
     } catch (e) {
-      _aviso(tr('Não foi possível importar ({0}). Nada foi alterado.', [descreverErro(e)]));
+      _aviso(tr('Não foi possível importar ({0}). Nada foi alterado.', [descreverErro(e)]), tipo: MensagemTipo.erro);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
   }
 
-  Future<ModoRestauro?> _perguntarModo(CopiaLida c) => showDialog<ModoRestauro>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.settings_backup_restore_rounded, color: Tokens.acento2, size: 32),
-          title: Text(tr('Importar cópia de segurança')),
-          content: Text(tr('A cópia tem {0} listas de Ver TV e {1} do Gestor{2}.\n\nJuntar: acrescenta o que falta, sem duplicar, e une favoritos e resultados.\nSubstituir: apaga as listas atuais e fica só com as da cópia.', [c.player.length, c.gestor.length, c.preferencias != null ? tr(', mais as definições') : ''])),
-          actions: [
+  Future<ModoRestauro?> _perguntarModo(CopiaLida c) => abrirJanela<ModoRestauro>(
+        context,
+        (ctx) => Janela(
+          icone: Icons.settings_backup_restore_rounded,
+          titulo: tr('Importar cópia de segurança'),
+          largura: 620,
+          explicacao: tr('A cópia tem {0} listas de Ver TV e {1} do Gestor{2}.', [c.player.length, c.gestor.length, c.preferencias != null ? tr(', mais as definições') : '']),
+          acoes: [
             TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancelar'))),
             OutlinedButton(
                 onPressed: () => Navigator.pop(ctx, ModoRestauro.substituir), child: Text(tr('Substituir tudo'))),
             FilledButton(onPressed: () => Navigator.pop(ctx, ModoRestauro.juntar), child: Text(tr('Juntar'))),
           ],
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _modo(Icons.playlist_add_rounded, Tokens.anelFoco, tr('Juntar'),
+                tr('Acrescenta o que falta, sem duplicar, e une favoritos e resultados.')),
+            const SizedBox(height: Tokens.e12),
+            _modo(Icons.warning_amber_rounded, Tokens.aviso, tr('Substituir tudo'),
+                tr('Apaga as listas atuais e fica só com as da cópia.')),
+          ]),
         ),
       );
+
+  /// O que faz cada botão da pergunta de cima.
+  static Widget _modo(IconData icone, Color cor, String nome, String texto) =>
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icone, size: 20, color: cor),
+        const SizedBox(width: Tokens.e12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ExcludeSemantics(child: Text(nome, style: const TextStyle(fontWeight: FontWeight.w600))),
+            Text(texto, style: const TextStyle(color: Tokens.texto2, height: 1.35)),
+          ]),
+        ),
+      ]);
 
   // ---- teclado / comando ----
 
@@ -319,7 +341,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         acao: tr('Apagar'));
     if (!ok || !mounted) return;
     await Estatisticas.atual.apagar();
-    if (mounted) mostrarMensagem(context, tr('Estatísticas apagadas'));
+    if (mounted) mostrarMensagem(context, tr('Estatísticas apagadas'), tipo: MensagemTipo.sucesso);
   }
 
   /// Uma opção ligada/desligada do player (ver [InterruptorOpcao]).

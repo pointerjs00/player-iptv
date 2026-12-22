@@ -9,7 +9,7 @@ typedef FonteDoPlayer = ({String lista, String canal, bool falhou});
 /// «Outras fontes» (modo «Jogo»): as fontes do canal, como no «Onde ver». O foco começa na que
 /// está a tocar (`atual`); OK numa fonte devolve o índice dela (null: fechou sem escolher).
 Future<int?> mostrarOutrasFontes(BuildContext context, List<FonteDoPlayer> fontes, {required int atual}) =>
-    showDialog<int>(context: context, builder: (_) => FolhaOutrasFontes(fontes: fontes, atual: atual));
+    abrirJanela<int>(context, (_) => FolhaOutrasFontes(fontes: fontes, atual: atual));
 
 class FolhaOutrasFontes extends StatelessWidget {
   const FolhaOutrasFontes({super.key, required this.fontes, required this.atual});
@@ -18,35 +18,17 @@ class FolhaOutrasFontes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ecra = MediaQuery.sizeOf(context);
-    return Dialog(
-      insetPadding: const EdgeInsets.all(Tokens.e16),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 560, maxHeight: ecra.height * .85),
-        child: Padding(
-          padding: const EdgeInsets.all(Tokens.e16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            CabecalhoSeccao(
-              icone: Icons.alt_route_rounded,
-              titulo: tr('Outras fontes'),
-              subtitulo: tr('{0} fontes deste canal · OK muda sem sair do player', [fontes.length]),
-            ),
-            Flexible(
-              child: ListView(shrinkWrap: true, children: [
-                for (final (i, f) in fontes.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Tokens.e8),
-                    child: _LinhaFonte(
-                      fonte: f,
-                      aTocar: i == atual,
-                      aoEscolher: () => Navigator.of(context).pop(i),
-                    ),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-      ),
+    return Janela(
+      icone: Icons.alt_route_rounded,
+      titulo: tr('Outras fontes'),
+      explicacao: tr('{0} fontes deste canal. Escolhe outra sem sair do vídeo.', [fontes.length]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, f) in fontes.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Tokens.e8),
+            child: _LinhaFonte(fonte: f, aTocar: i == atual, aoEscolher: () => Navigator.of(context).pop(i)),
+          ),
+      ]),
     );
   }
 }

@@ -408,15 +408,24 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     if (o != null) await b.definirOrdemListas(o);
   }
 
-  void _avisar(String texto) {
+  void _avisar(String texto, {MensagemTipo tipo = MensagemTipo.sucesso}) {
     if (!mounted) return;
-    mostrarMensagem(context, texto);
+    mostrarMensagem(context, texto, tipo: tipo);
   }
 
   Future<void> _eliminar(Lista l) async {
     if (!await confirmarEliminar(context, l)) return;
     final i = _visiveis().indexWhere((x) => x.id == l.id);
-    await widget.biblioteca.remover(l.id);
+    final Future<void> Function() desfazer;
+    try {
+      desfazer = await widget.biblioteca.tirar([l.id]);
+    } catch (e) {
+      return _avisar(tr('Não foi possível guardar ({0}).', [descreverErro(e)]), tipo: MensagemTipo.erro);
+    }
+    if (mounted) {
+      mostrarMensagem(context, tr('{0} saiu de Ver TV', [l.nomeMostrado]),
+          acao: tr('Desfazer'), aoAcao: () => unawaited(desfazer().catchError((Object _) {})));
+    }
     _focos.remove(l.id)?.dispose();
     // o cartão com o foco desapareceu: o foco passa ao que ficou no lugar dele (ou ao anterior)
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -472,7 +481,9 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
         _avisar(tr('Link copiado'));
       case AcaoLista.enviarGestor:
         final novas = await area!.adicionar([daVerTv(l)]);
-        _avisar(novas > 0 ? tr('Enviada para o Gestor') : tr('Já estava no Gestor'));
+        novas > 0
+            ? _avisar(tr('Enviada para o Gestor'))
+            : _avisar(tr('Já estava no Gestor'), tipo: MensagemTipo.info);
       case AcaoLista.eliminar:
         await _eliminar(l);
     }

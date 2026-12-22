@@ -356,8 +356,6 @@ const textosIngles = <String, String>{
       'Saved · applies from the next channel',
   'só no motor mpv':
       'mpv engine only',
-  'Exportação cancelada.':
-      'Export cancelled.',
   'Cópia guardada em {0}':
       'Backup saved to {0}',
   'Não foi possível exportar: {0}':
@@ -370,8 +368,6 @@ const textosIngles = <String, String>{
       'Could not import ({0}). Nothing was changed.',
   'Importar cópia de segurança':
       'Import backup',
-  'A cópia tem {0} listas de Ver TV e {1} do Gestor{2}.\n\nJuntar: acrescenta o que falta, sem duplicar, e une favoritos e resultados.\nSubstituir: apaga as listas atuais e fica só com as da cópia.':
-      'The backup has {0} Watch TV lists and {1} Manager lists{2}.\n\nMerge: adds what is missing, without duplicates, and merges favourites and results.\nReplace: deletes the current lists and keeps only the ones in the backup.',
   'Cancelar':
       'Cancel',
   'Substituir tudo':
@@ -478,8 +474,6 @@ const textosIngles = <String, String>{
       'Does not work',
   'Por verificar':
       'Not checked',
-  'Menu: {0}':
-      'Menu: {0}',
   'Mês anterior':
       'Previous month',
   'Mês seguinte':
@@ -754,8 +748,6 @@ const textosIngles = <String, String>{
       'Enter the password (or delete the username)',
   'Remover lista?':
       'Remove list?',
-  'A lista {0} sai de Ver TV (os favoritos e a cache de canais também).':
-      'The list {0} leaves Watch TV (its favourites and channel cache too).',
   'Lista guardada.':
       'List saved.',
   'Lista guardada. Os canais vão ser pedidos de novo ao abrir.':
@@ -1371,9 +1363,9 @@ const textosIngles = <String, String>{
       'Save mobile data',
   'Com dados móveis ou numa rede limitada, pergunta antes de descarregar a programação de todos os canais, carregar os canais de uma lista ou verificar listas.':
       'On mobile data or a metered network, asks before downloading the TV guide for all channels, loading a list\'s channels or checking lists.',
-  'Está a usar dados móveis':
+  'Estás a usar dados móveis':
       'You are on mobile data',
-  'Está numa rede limitada':
+  'Estás numa rede limitada':
       'You are on a metered network',
   'Descarregar a programação de todos os canais desta lista? Pode gastar dezenas de MB. Sem ela, a programação de um canal só é pedida quando o escolhes (poucos dados), e a pesquisa é só pelo nome.':
       'Download the TV guide for all channels in this list? It can use tens of MB. Without it, a channel\'s guide is only fetched when you pick it (little data), and search is by name only.',
@@ -1519,8 +1511,6 @@ const textosIngles = <String, String>{
       '{0} did not respond on list {1}; trying list {2}…',
   'Onde ver: {0}':
       'Where to watch: {0}',
-  '{0} fontes · OK abre, e se falhar passa à seguinte':
-      '{0} sources · OK opens, and if it fails moves to the next',
   'Nenhuma das tuas listas tem este canal':
       'None of your lists has this channel',
   '{0} listas ainda sem canais guardados':
@@ -1572,7 +1562,6 @@ const textosIngles = <String, String>{
   'Estás na versão mais recente ({0}).': "You're on the latest version ({0}).",
   'Não foi possível ver se há versão nova. Tenta mais tarde.':
       "Couldn't check for a new version. Try again later.",
-  'Há uma versão nova: {0}.': 'A new version is out: {0}.',
   'Não há pacote desta versão para este aparelho.': "This version has no package for this device.",
   'Não é possível atualizar nesta pasta (a app não pode escrever lá). Descarrega a versão nova na página da release.':
       "The app can't update itself in this folder (it can't write there). Download the new version from the release page.",
@@ -1629,8 +1618,6 @@ const textosIngles = <String, String>{
       "While watching: the bar shows the programme on now (with its progress) and the next one, when the list has a guide.",
   'Jogos: o filtro «Ao vivo» ligado vê-se bem (vermelho, com um visto).':
       "Games: the «Live» filter stands out when it's on (red, with a tick).",
-  '{0} fontes deste canal · OK muda sem sair do player':
-      '{0} sources for this channel · OK switches without leaving the player',
   'A ver': 'Watching',
   'Sem mudanças na app: esta versão serve para confirmar que a atualização dentro da app funciona (no Windows, a partir da 1.0.30).':
       'No changes to the app: this version is for confirming that updating inside the app works (on Windows, from 1.0.30).',
@@ -1899,8 +1886,6 @@ const textosIngles = <String, String>{
       'Checking lists',
   'A única lista':
       'The only list',
-  'Acabou: nenhuma lista certa a funcionar.':
-      'Finished: no list is confirmed working.',
   'Ainda estão a ser verificadas. Espera pelo resultado para as enviar.':
       'They are still being checked. Wait for the result to send them.',
   'Ainda nenhuma a funcionar':
@@ -2249,8 +2234,6 @@ const textosIngles = <String, String>{
       'Nothing matching “{0}” in your playlists or channels.',
   'Canais · {0}':
       'Channels · {0}',
-  'Há listas a ser tratadas: sair para o trabalho. Carrega outra vez em Voltar para sair.':
-      'Playlists are still being processed and leaving stops that. Press Back again to exit.',
   'editar':
       'edit',
   'remover':
@@ -2352,4 +2335,38 @@ const textosIngles = <String, String>{
       'Android: the app no longer opens with a white flash.',
   'Ver TV: o vídeo do destaque volta a tentar quando o servidor falha à primeira. Em alguns canais ficava só o logótipo.':
       'Watch TV: the highlight video tries again when the server fails the first time. On some channels only the logo was shown.',
+  'A lista {0} sai de Ver TV, com os favoritos e os canais guardados.':
+      'List {0} leaves Watch TV, along with its favourites and saved channels.',
+  '{0} saiu de Ver TV':
+      '{0} left Watch TV',
+  'A atualização falhou':
+      'The update failed',
+  'Há uma versão nova':
+      'A new version is available',
+  'A versão {0} já pode ser instalada. As tuas listas e definições ficam como estão.':
+      'Version {0} is ready to install. Your lists and settings stay as they are.',
+  'Pronta a instalar':
+      'Ready to install',
+  'Não dá para atualizar aqui':
+      'It cannot be updated here',
+  'A cópia tem {0} listas de Ver TV e {1} do Gestor{2}.':
+      'The backup has {0} Watch TV lists and {1} from the Manager{2}.',
+  'Acrescenta o que falta, sem duplicar, e une favoritos e resultados.':
+      'Adds what is missing, without duplicates, and merges favourites and results.',
+  'Apaga as listas atuais e fica só com as da cópia.':
+      'Deletes the current lists and keeps only those in the backup.',
+  ', {0} atualizadas':
+      ', {0} updated',
+  ', {0} removidas':
+      ', {0} removed',
+  'Ainda há listas a ser tratadas, e sair pára-as. Carrega outra vez em Voltar para sair.':
+      'Lists are still being processed, and leaving stops them. Press Back again to leave.',
+  'Acabou: nenhuma lista funciona de certeza.':
+      'Finished: no list is confirmed working.',
+  'Menu':
+      'Menu',
+  '{0} fontes deste canal. Escolhe outra sem sair do vídeo.':
+      '{0} sources for this channel. Pick another without leaving the video.',
+  '{0} fontes. Se a que escolheres falhar, passa à seguinte.':
+      '{0} sources. If the one you pick fails, the next one is tried.',
 };

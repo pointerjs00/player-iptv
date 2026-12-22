@@ -72,7 +72,7 @@ void main() {
       bool? r;
       p.autorizar(ctx, AcaoDados.canais).then((v) => r = v);
       await t.pumpAndSettle();
-      expect(find.text('Está a usar dados móveis'), findsOneWidget);
+      expect(find.text('Estás a usar dados móveis'), findsOneWidget);
       expect(find.text('Carregar os canais desta lista do servidor? Uma lista grande pode gastar vários MB.'),
           findsOneWidget);
       await t.tap(find.text('Carregar'));
@@ -95,7 +95,7 @@ void main() {
       bool? r;
       criar().autorizar(ctx, AcaoDados.verificacao, quantas: 12).then((v) => r = v);
       await t.pumpAndSettle();
-      expect(find.text('Está numa rede limitada'), findsOneWidget);
+      expect(find.text('Estás numa rede limitada'), findsOneWidget);
       expect(find.textContaining('Verificar 12 listas?'), findsOneWidget);
       await t.tap(find.text('Agora não'));
       await t.pumpAndSettle();

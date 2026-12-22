@@ -115,27 +115,21 @@ class PoupancaDados {
           tr('Atualizar'),
         ),
     };
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
+    return abrirJanela<bool>(
+      context,
+      (ctx) => Janela(
         key: const Key('pergunta-dados-moveis'),
-        icon: const Icon(Icons.signal_cellular_alt_rounded, color: Tokens.aviso, size: 32),
-        title: Text(l.movel ? tr('Está a usar dados móveis') : tr('Está numa rede limitada')),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(pergunta, style: const TextStyle(height: 1.4)),
-              const SizedBox(height: Tokens.e12),
-              Text(tr('Podes desligar este aviso em Definições › Ligação › Poupar dados móveis.'),
-                  style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
-            ]),
-          ),
-        ),
-        actions: [
+        icone: Icons.signal_cellular_alt_rounded,
+        corIcone: Tokens.aviso,
+        titulo: l.movel ? tr('Estás a usar dados móveis') : tr('Estás numa rede limitada'),
+        explicacao: pergunta,
+        largura: 480,
+        acoes: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Agora não'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(botao)),
         ],
+        child: Text(tr('Podes desligar este aviso em Definições › Ligação › Poupar dados móveis.'),
+            style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
       ),
     );
   }

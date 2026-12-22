@@ -20,6 +20,7 @@ import '../../edicao.dart';
 import '../../idioma/idioma.dart';
 import '../../rede/http.dart';
 import '../design/design.dart';
+import '../design/mensagens.dart';
 
 /// Descarrega o pacote (ver [descarregarPacote]).
 typedef DescarregarPacote = Future<File> Function(
@@ -117,39 +118,28 @@ Future<void> limparAtualizacoesAntigas() async {
 /// O botão das Definições: procura e diz o resultado; havendo versão nova, oferece «Atualizar».
 Future<void> procurarAtualizacoes(BuildContext context, {Atualizador? a}) async {
   final at = a ?? Atualizador.daApp();
-  final procura = await showDialog<Procura>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => _AProcurar(at.procurar),
-  );
+  final procura = await abrirJanela<Procura>(context, (_) => _AProcurar(at.procurar), fechaFora: false);
   if (procura == null || !context.mounted) return;
   switch (procura) {
     case EmDia(:final versao):
-      await _aviso(
-        context,
-        Icons.check_circle_outline_rounded,
-        tr('Atualizações'),
-        tr('Estás na versão mais recente ({0}).', [versao]),
-      );
+      // não há nada para decidir: um aviso no canto, sem um «OK» para carregar
+      mostrarMensagem(context, tr('Estás na versão mais recente ({0}).', [versao]), tipo: MensagemTipo.sucesso);
     case SemResposta():
-      await _aviso(
+      mostrarMensagem(
         context,
-        Icons.cloud_off_rounded,
-        tr('Atualizações'),
         tr('Não foi possível ver se há versão nova. Tenta mais tarde.'),
+        tipo: MensagemTipo.erro,
       );
     case HaNova(:final v):
-      final sim = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.system_update_rounded, color: Tokens.acento2, size: 32),
-          title: Text(tr('Atualizações')),
-          content: Text(tr('Há uma versão nova: {0}.', [v.versao])),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Agora não'))),
-            FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Atualizar'))),
-          ],
-        ),
+      final sim = await abrirPergunta<bool>(
+        context,
+        icone: Icons.system_update_rounded,
+        titulo: tr('Há uma versão nova'),
+        texto: tr('A versão {0} já pode ser instalada. As tuas listas e definições ficam como estão.', [v.versao]),
+        acoes: (ctx) => [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Agora não'))),
+          FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Atualizar'))),
+        ],
       );
       if (sim == true && context.mounted) await atualizarApp(context, v, a: at);
   }
@@ -166,7 +156,7 @@ Future<void> atualizarApp(BuildContext context, NovaVersao v, {Atualizador? a}) 
       await _aviso(
         context,
         Icons.error_outline_rounded,
-        tr('Atualizações'),
+        tr('A atualização falhou'),
         tr('Não foi possível atualizar: {0}', [_motivo(e)]),
       );
     }
@@ -202,10 +192,10 @@ Future<void> _atualizar(BuildContext context, Atualizador at, NovaVersao v) asyn
   // os pacotes de atualizações anteriores (o APK fica na cache depois de instalado)
   await at.limpar(pasta);
   if (!context.mounted) return;
-  final resultado = await showDialog<Object>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => _ADescarregar(versao: v.versao, pacote: pacote, pasta: pasta, descarregar: at.descarregar),
+  final resultado = await abrirJanela<Object>(
+    context,
+    (_) => _ADescarregar(versao: v.versao, pacote: pacote, pasta: pasta, descarregar: at.descarregar),
+    fechaFora: false,
   );
   if (!context.mounted) return;
   if (resultado is File) {
@@ -214,7 +204,7 @@ Future<void> _atualizar(BuildContext context, Atualizador at, NovaVersao v) asyn
     await _aviso(
       context,
       Icons.error_outline_rounded,
-      tr('Atualizações'),
+      tr('A atualização falhou'),
       tr('O download falhou: {0}', [_motivo(resultado)]),
     );
   }
@@ -230,7 +220,7 @@ Future<void> _instalar(BuildContext context, Atualizador at, NovaVersao v, File 
           await _aviso(
             context,
             Icons.error_outline_rounded,
-            tr('Atualizações'),
+            tr('A atualização falhou'),
             tr('Não foi possível abrir o instalador: {0}', [_motivo(e)]),
           );
         }
@@ -241,30 +231,28 @@ Future<void> _instalar(BuildContext context, Atualizador at, NovaVersao v, File 
         await at.abrirPagina?.call(v.pagina);
         return;
       }
-      final sim = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.system_update_rounded, color: Tokens.acento2, size: 32),
-          title: Text(tr('Atualizações')),
-          content: Text(tr('A versão {0} está pronta. A app fecha, troca os ficheiros e volta a abrir.', [v.versao])),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Mais tarde'))),
-            FilledButton(
-              autofocus: true,
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(tr('Fechar e atualizar agora')),
-            ),
-          ],
-        ),
+      final sim = await abrirPergunta<bool>(
+        context,
+        icone: Icons.system_update_rounded,
+        titulo: tr('Pronta a instalar'),
+        texto: tr('A versão {0} está pronta. A app fecha, troca os ficheiros e volta a abrir.', [v.versao]),
+        acoes: (ctx) => [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Mais tarde'))),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('Fechar e atualizar agora')),
+          ),
+        ],
       );
       if (sim != true || !context.mounted) return;
       // extrair e lançar a troca leva uns segundos: diz-se que se está a preparar
       final nav = Navigator.of(context);
       unawaited(
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => PopScope(canPop: false, child: _Espera(tr('A preparar a atualização…'))),
+        abrirJanela<void>(
+          context,
+          (_) => PopScope(canPop: false, child: _Espera(tr('A preparar a atualização…'), fechavel: false)),
+          fechaFora: false,
         ),
       );
       try {
@@ -276,7 +264,7 @@ Future<void> _instalar(BuildContext context, Atualizador at, NovaVersao v, File 
           await _aviso(
             context,
             Icons.error_outline_rounded,
-            tr('Atualizações'),
+            tr('A atualização falhou'),
             tr('Não foi possível atualizar: {0}', [_motivo(e)]),
           );
         }
@@ -288,21 +276,17 @@ Future<void> _instalar(BuildContext context, Atualizador at, NovaVersao v, File 
 
 /// Android sem a autorização «instalar apps desconhecidas»: explica e abre o ecrã onde se dá.
 Future<void> _pedirAutorizacao(BuildContext context, Atualizador at) async {
-  final sim = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.admin_panel_settings_outlined, color: Tokens.acento2, size: 32),
-      title: Text(tr('Falta uma autorização')),
-      content: Text(
-        tr(
-          'Para se atualizar, a TVIntel precisa de autorização para instalar apps desconhecidas. Dá-a no ecrã que vai abrir e depois volta a carregar em «Atualizar».',
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Agora não'))),
-        FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Dar autorização'))),
-      ],
+  final sim = await abrirPergunta<bool>(
+    context,
+    icone: Icons.admin_panel_settings_outlined,
+    titulo: tr('Falta uma autorização'),
+    texto: tr(
+      'Para se atualizar, a TVIntel precisa de autorização para instalar apps desconhecidas. Dá-a no ecrã que vai abrir e depois volta a carregar em «Atualizar».',
     ),
+    acoes: (ctx) => [
+      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Agora não'))),
+      FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Dar autorização'))),
+    ],
   );
   if (sim != true) return;
   if (!await at.android.pedirAutorizacao() && context.mounted) {
@@ -320,18 +304,16 @@ Future<void> _pedirAutorizacao(BuildContext context, Atualizador at) async {
 /// Não dá para atualizar aqui: diz porquê e, se houver como, oferece a página da release.
 Future<void> _semAtualizar(BuildContext context, Atualizador at, NovaVersao v, String texto) async {
   final abrir = at.abrirPagina;
-  final sim = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.info_outline_rounded, color: Tokens.acento2, size: 32),
-      title: Text(tr('Atualizações')),
-      content: Text(texto),
-      actions: [
-        TextButton(autofocus: abrir == null, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Fechar'))),
-        if (abrir != null)
-          FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Abrir a página'))),
-      ],
-    ),
+  final sim = await abrirPergunta<bool>(
+    context,
+    icone: Icons.info_outline_rounded,
+    titulo: tr('Não dá para atualizar aqui'),
+    texto: texto,
+    acoes: (ctx) => [
+      TextButton(autofocus: abrir == null, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Fechar'))),
+      if (abrir != null)
+        FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Abrir a página'))),
+    ],
   );
   if (sim != true || abrir == null) return;
   if (!await abrir(v.pagina) && context.mounted) {
@@ -345,14 +327,14 @@ Future<void> _semAtualizar(BuildContext context, Atualizador at, NovaVersao v, S
   }
 }
 
-Future<void> _aviso(BuildContext context, IconData icone, String titulo, String texto) => showDialog<void>(
-  context: context,
-  builder: (ctx) => AlertDialog(
-    icon: Icon(icone, color: Tokens.acento2, size: 32),
-    title: Text(titulo),
-    content: Text(texto),
-    actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx), child: Text(tr('OK')))],
-  ),
+/// Um aviso que é preciso ler (diz o que correu mal ou o que falta fazer): fica até se fechar.
+Future<void> _aviso(BuildContext context, IconData icone, String titulo, String texto) => abrirPergunta<void>(
+  context,
+  icone: icone,
+  titulo: titulo,
+  texto: texto,
+  cor: icone == Icons.error_outline_rounded ? Tokens.mau : Tokens.anelFoco,
+  acoes: (ctx) => [FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx), child: Text(tr('Fechar')))],
 );
 
 String _motivo(Object e) => switch (e) {
@@ -406,17 +388,20 @@ class _AProcurarState extends State<_AProcurar> {
 
 /// Um diálogo de espera: o círculo a rodar e o texto.
 class _Espera extends StatelessWidget {
-  const _Espera(this.texto);
+  const _Espera(this.texto, {this.fechavel = true});
   final String texto;
+  final bool fechavel;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    content: Row(
-      mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => Janela(
+    titulo: tr('Atualizações'),
+    largura: 420,
+    fechavel: fechavel,
+    child: Row(
       children: [
         const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3)),
         const SizedBox(width: Tokens.e16),
-        Flexible(child: Text(texto)),
+        Expanded(child: Text(texto, style: const TextStyle(fontSize: 15))),
       ],
     ),
   );
@@ -476,26 +461,33 @@ class _ADescarregarState extends State<_ADescarregar> {
           const SingleActivator(LogicalKeyboardKey.escape): _cancelar,
           const SingleActivator(LogicalKeyboardKey.goBack): _cancelar,
         },
-        child: AlertDialog(
-          icon: const Icon(Icons.downloading_rounded, color: Tokens.acento2, size: 32),
-          title: Text(tr('A descarregar a versão {0}', [widget.versao])),
-          content: SizedBox(
-            width: 360,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LinearProgressIndicator(value: total > 0 ? (_recebidos / total).clamp(0.0, 1.0) : null, minHeight: 6),
-                const SizedBox(height: Tokens.e8),
-                Text(
-                  tr('{0} de {1} MB', [mb(_recebidos), mb(total)]),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Tokens.texto2),
-                ),
-              ],
-            ),
+        child: Janela(
+          icone: Icons.downloading_rounded,
+          titulo: tr('A descarregar a versão {0}', [widget.versao]),
+          largura: 440,
+          acoes: [OutlinedButton(autofocus: true, onPressed: _cancelar, child: Text(tr('Cancelar')))],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LinearProgressIndicator(
+                value: total > 0 ? (_recebidos / total).clamp(0.0, 1.0) : null,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(Tokens.raioPilula),
+              ),
+              const SizedBox(height: Tokens.e8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(tr('{0} de {1} MB', [mb(_recebidos), mb(total)]), style: const TextStyle(color: Tokens.texto2)),
+                  if (total > 0)
+                    Text(
+                      '${(_recebidos * 100 / total).clamp(0, 100).floor()} %',
+                      style: const TextStyle(color: Tokens.texto, fontWeight: FontWeight.w600),
+                    ),
+                ],
+              ),
+            ],
           ),
-          actions: [OutlinedButton(autofocus: true, onPressed: _cancelar, child: Text(tr('Cancelar')))],
         ),
       ),
     );

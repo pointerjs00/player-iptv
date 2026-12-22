@@ -411,9 +411,9 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
   }
 
   /// Os filtros que não cabem na fila: só com canal, o desporto e as competições do dia.
-  Future<void> _abrirFiltros(List<JogoComCanais> doDia) => showDialog<void>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(builder: (ctx, mudar) {
+  Future<void> _abrirFiltros(List<JogoComCanais> doDia) => abrirJanela<void>(
+        context,
+        (ctx) => StatefulBuilder(builder: (ctx, mudar) {
           void aplicar(VoidCallback f) {
             setState(f);
             mudar(() {});
@@ -425,14 +425,21 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
                 padding: const EdgeInsets.only(top: Tokens.e16, bottom: Tokens.e8),
                 child: Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               );
-          return Dialog(
-            insetPadding: const EdgeInsets.all(Tokens.e16),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 560, maxHeight: MediaQuery.sizeOf(ctx).height * .85),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(Tokens.e16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                  CabecalhoSeccao(icone: Icons.tune_rounded, titulo: tr('Filtros')),
+          return Janela(
+            icone: Icons.tune_rounded,
+            titulo: tr('Filtros'),
+            acoes: [
+              TextButton(
+                onPressed: () => aplicar(() {
+                  _desporto = null;
+                  _competicoes = {};
+                  widget.preferencias.mostrarSemCanal = true;
+                }),
+                child: Text(tr('Limpar filtros')),
+              ),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('Fechar'))),
+            ],
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     autofocus: true,
@@ -483,22 +490,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
                         ),
                     ]),
                   ],
-                  const SizedBox(height: Tokens.e16),
-                  Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    TextButton(
-                      onPressed: () => aplicar(() {
-                        _desporto = null;
-                        _competicoes = {};
-                        widget.preferencias.mostrarSemCanal = true;
-                      }),
-                      child: Text(tr('Limpar filtros')),
-                    ),
-                    const SizedBox(width: Tokens.e8),
-                    FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('Fechar'))),
-                  ]),
-                ]),
-              ),
-            ),
+            ]),
           );
         }),
       );

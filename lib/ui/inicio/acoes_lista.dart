@@ -11,7 +11,6 @@ import '../../modelo/conta.dart';
 import '../campo_tv.dart';
 import '../design/design.dart';
 import '../realce_foco.dart';
-import '../tema.dart' show botaoPerigo;
 import '../../idioma/idioma.dart';
 
 enum AcaoLista {
@@ -97,26 +96,16 @@ Future<AcaoLista?> mostrarMenuLista(BuildContext context, Lista lista,
     ]);
 
 /// "Remover lista": pede confirmação (a lista sai com os favoritos e a cache de canais).
-Future<bool> confirmarEliminar(BuildContext context, Lista l) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.delete_outline_rounded, color: Tokens.mau, size: 32),
-        title: Text(tr('Remover lista?')),
-        content: Text(tr('A lista {0} sai de Ver TV (os favoritos e a cache de canais também).', [l.nomeMostrado])),
-        actions: [
-          TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar'))),
-          FilledButton(
-              style: botaoPerigo, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Remover'))),
-        ],
-      ),
-    ) ==
-    true;
+Future<bool> confirmarEliminar(BuildContext context, Lista l) => confirmar(context,
+    icone: Icons.delete_outline_rounded,
+    titulo: tr('Remover lista?'),
+    texto: tr('A lista {0} sai de Ver TV, com os favoritos e os canais guardados.', [l.nomeMostrado]),
+    acao: tr('Remover'));
 
 /// "Editar": nome próprio (vazio = NNNHOST DDMMAA), endereço, MAC, utilizador e password.
 /// Devolve a mensagem para mostrar (null = cancelado).
 Future<String?> mostrarEditarLista(BuildContext context, Biblioteca biblioteca, Lista l) =>
-    showDialog<String>(context: context, builder: (_) => _DialogoEditar(biblioteca: biblioteca, lista: l));
+    abrirJanela<String>(context, (_) => _DialogoEditar(biblioteca: biblioteca, lista: l));
 
 class _DialogoEditar extends StatefulWidget {
   const _DialogoEditar({required this.biblioteca, required this.lista});
@@ -184,13 +173,14 @@ class _DialogoEditarState extends State<_DialogoEditar> {
       );
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        icon: const Icon(Icons.edit_outlined, color: Tokens.acento2, size: 32),
-        title: Text(tr('Editar lista')),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget build(BuildContext context) => Janela(
+        icone: Icons.edit_outlined,
+        titulo: tr('Editar lista'),
+        acoes: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: _aGuardar ? null : _guardar, child: Text(tr('Guardar'))),
+        ],
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _campo('nome', _nome, tr('Nome (opcional)'),
                   dica: nomeLista(widget.lista.ordem, widget.lista.conta, widget.lista.ultima?.validade ?? ''),
                   primeiro: true),
@@ -199,58 +189,34 @@ class _DialogoEditarState extends State<_DialogoEditar> {
               _campo('utilizador', _utilizador, tr('Utilizador (Xtream)')),
               _campo('password', _password, tr('Password (Xtream)'), segredo: true),
               Text(tr('Com MAC é Stalker; com utilizador e password é Xtream; só o endereço é M3U.'),
-                  style: TextStyle(color: Tokens.texto2, fontSize: 12.5)),
+                  style: TextStyle(color: Tokens.texto2, fontSize: 13)),
             ]),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
-          FilledButton(onPressed: _aGuardar ? null : _guardar, child: Text(tr('Guardar'))),
-        ],
       );
 }
 
 /// «Ordenar»: a escolha da ordem das listas (centrada, para o comando), com a atual marcada e o
 /// foco nela; devolve a escolhida (null = Voltar).
-Future<OrdemListas?> mostrarOrdemListas(BuildContext context, OrdemListas atual) => showDialog<OrdemListas>(
-      context: context,
-      builder: (ctx) {
-        final tv = ecraTv(ctx);
-        return Dialog(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tv ? 440 : 380),
-            // num ecrã de TV (540 lógicos de altura) as cinco opções não cabem: desliza
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(Tokens.e16),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e4, Tokens.e8, Tokens.e4),
-                  child: Text(tr('Ordenar as listas'), style: TextStyle(fontSize: tv ? 20 : 18, fontWeight: FontWeight.w600)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Tokens.e8, 0, Tokens.e8, Tokens.e12),
-                  child: Text(tr('As favoritas ficam sempre à frente.'),
-                      style: TextStyle(color: Tokens.texto2, fontSize: tv ? 14 : 12.5)),
-                ),
-                for (final o in OrdemListas.values)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: RealceFoco(
-                      construir: (_, aoMudarFoco) => ListTile(
-                        autofocus: o == atual,
-                        onFocusChange: aoMudarFoco,
-                        selected: o == atual,
-                        leading: Icon(o == atual ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                            color: o == atual ? Tokens.acento : Tokens.texto2),
-                        title: Text(o.rotulo, style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w500)),
-                        subtitle: Text(o.explicacao, style: TextStyle(color: Tokens.texto2, fontSize: tv ? 13.5 : 12)),
-                        onTap: () => Navigator.pop(ctx, o),
-                      ),
-                    ),
-                  ),
-              ]),
+Future<OrdemListas?> mostrarOrdemListas(BuildContext context, OrdemListas atual) => abrirJanela<OrdemListas>(
+      context,
+      (ctx) => Janela(
+        titulo: tr('Ordenar as listas'),
+        explicacao: tr('As favoritas ficam sempre à frente.'),
+        largura: 440,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final o in OrdemListas.values)
+            RealceFoco(
+              construir: (_, aoMudarFoco) => ListTile(
+                autofocus: o == atual,
+                onFocusChange: aoMudarFoco,
+                selected: o == atual,
+                leading: Icon(o == atual ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: o == atual ? Colors.white : Tokens.texto2),
+                title: Text(o.rotulo, style: const TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: Text(o.explicacao,
+                    style: TextStyle(color: o == atual ? Colors.white : Tokens.texto2, fontSize: 13)),
+                onTap: () => Navigator.pop(ctx, o),
+              ),
             ),
-          ),
-        );
-      },
+        ]),
+      ),
     );

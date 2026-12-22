@@ -115,7 +115,8 @@ Future<void> _escolherFicheiros(BuildContext context, AcoesGestor a, {required b
         tr('Este aparelho não tem uma app para escolher ficheiros. Em «Escrever ou colar» podes juntar as listas.'));
   } catch (e) {
     if (!context.mounted) return;
-    return mostrarMensagem(context, tr('Não foi possível abrir os ficheiros: {0}', [descreverErro(e)]));
+    return mostrarMensagem(context, tr('Não foi possível abrir os ficheiros: {0}', [descreverErro(e)]),
+        tipo: MensagemTipo.erro);
   }
   if (ficheiros.isEmpty || !context.mounted) return;
   return importarNoGestor(context, a, tr('Juntar de ficheiros'), (p) => importarEscolhidos(a.area, ficheiros, p: p),

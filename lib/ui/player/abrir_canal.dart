@@ -36,7 +36,7 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
   if (!context.mounted) return null;
   if (Platform.isWindows) {
     final dizer = mensageiroDe(context);
-    void avisar(String m) => dizer(m);
+    void avisar(String m) => dizer(m, tipo: MensagemTipo.erro);
     try {
       await JanelaPlayer.instancia.mostrar(lista, canais, i, aoFalhar: avisar, aoVer: aoVer, programasDe: programasDe);
     } on ErroLista catch (e) {
@@ -83,7 +83,7 @@ Future<void> abrirFontes(BuildContext context, List<FonteCanal> fontes,
   if (!context.mounted) return;
   if (Platform.isWindows) {
     final dizer = mensageiroDe(context);
-    void avisar(String m) => dizer(m);
+    void avisar(String m) => dizer(m, tipo: MensagemTipo.erro);
     try {
       await JanelaPlayer.instancia.mostrarFontes(fontes,
           trocaAutomatica: trocaAutomatica, aoFalhar: avisar, aoFuncionar: aoFuncionar, aoVer: aoVer);

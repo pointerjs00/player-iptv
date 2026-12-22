@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../idioma/idioma.dart';
 import '../realce_foco.dart';
+import '../tema.dart' show botaoPerigo;
 import 'ancora_menu.dart';
 import 'componentes.dart';
 import 'ecra.dart';
@@ -14,11 +15,11 @@ import 'movimento.dart';
 import 'tokens.dart';
 
 /// Abre uma [Janela]: ao centro na TV e no computador; no telemóvel sobe de baixo. Fecha mais depressa
-/// do que abre: quem fecha já quer estar no ecrã de trás.
-Future<T?> abrirJanela<T>(BuildContext context, WidgetBuilder janela) {
+/// do que abre: quem fecha já quer estar no ecrã de trás. `fechaFora`: um toque fora fecha-a.
+Future<T?> abrirJanela<T>(BuildContext context, WidgetBuilder janela, {bool fechaFora = true}) {
   final telemovel = ecraTelemovel(context);
   return Navigator.of(context, rootNavigator: true).push(_RotaJanela<T>(
-    barrierDismissible: true,
+    barrierDismissible: fechaFora,
     barrierLabel: tr('Fechar'),
     barrierColor: const Color(0xB305070C),
     transitionDuration: duracaoAnimada(context, telemovel ? Tokens.duracaoMedia : Tokens.duracaoRapida),
@@ -99,7 +100,7 @@ class _FolhaArrastavelState extends State<_FolhaArrastavel> with SingleTickerPro
 /// Uma janela com o título em cima, o conteúdo a deslizar e os botões sempre à vista em baixo.
 class Janela extends StatelessWidget {
   const Janela({super.key, required this.titulo, this.child, this.explicacao, this.acoes = const [],
-      this.largura = 560});
+      this.largura = 560, this.icone, this.corIcone = Tokens.anelFoco, this.fechavel = true});
 
   final String titulo;
   final String? explicacao;
@@ -108,6 +109,13 @@ class Janela extends StatelessWidget {
   /// O principal é o último (no telemóvel fica em cima dos outros, à largura toda).
   final List<Widget> acoes;
   final double largura;
+
+  /// À esquerda do título, num círculo da cor do que se pergunta (ver [abrirPergunta]).
+  final IconData? icone;
+  final Color corIcone;
+
+  /// Tem o ✕ (uma espera que não se pode deixar a meio não tem).
+  final bool fechavel;
 
   @override
   Widget build(BuildContext context) {
@@ -126,15 +134,25 @@ class Janela extends StatelessWidget {
           ),
         ),
       Padding(
-        padding: EdgeInsets.fromLTRB(lado, tv ? Tokens.e24 : (telemovel ? Tokens.e4 : Tokens.e12), tv ? lado : Tokens.e8, Tokens.e4),
+        padding: EdgeInsets.fromLTRB(lado, tv ? Tokens.e24 : (telemovel ? Tokens.e4 : Tokens.e12) + (icone == null ? 0 : Tokens.e8), tv ? lado : Tokens.e8, Tokens.e4),
         child: Row(children: [
+          if (icone != null) ...[
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                  color: Color.alphaBlend(corIcone.withValues(alpha: .16), Tokens.superficie), shape: BoxShape.circle),
+              child: Icon(icone, size: 22, color: corIcone),
+            ),
+            const SizedBox(width: Tokens.e12),
+          ],
           Expanded(
             child: Text(titulo,
                 style: const TextStyle(
                     fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w600, color: Tokens.texto)),
           ),
           // na TV fecha-se com Voltar: um ✕ era mais uma paragem do comando
-          if (!tv)
+          if (!tv && fechavel)
             ExcludeFocus(
               child: IconButton(
                   tooltip: tr('Fechar'), icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
@@ -144,14 +162,17 @@ class Janela extends StatelessWidget {
       if (explicacao != null)
         Padding(
           padding: EdgeInsets.symmetric(horizontal: lado),
-          child: Text(explicacao!, style: const TextStyle(color: Tokens.texto2, height: 1.35)),
+          child: Padding(
+            padding: EdgeInsets.only(top: icone == null ? 0 : Tokens.e8),
+            child: Text(explicacao!, style: const TextStyle(color: Tokens.texto2, fontSize: 15, height: 1.4)),
+          ),
         ),
       if (child == null)
         const SizedBox(height: Tokens.e16)
       else
         Flexible(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(lado, Tokens.e12, lado, Tokens.e12),
+            padding: EdgeInsets.fromLTRB(lado, Tokens.e16, lado, Tokens.e12),
             child: child,
           ),
         ),
@@ -205,6 +226,25 @@ class Janela extends StatelessWidget {
     );
   }
 }
+
+/// Uma pergunta ou um aviso curto, com o texto e os botões que `acoes` der (o principal é o último).
+Future<T?> abrirPergunta<T>(BuildContext context,
+        {required IconData icone,
+        required String titulo,
+        required String texto,
+        Color cor = Tokens.anelFoco,
+        required List<Widget> Function(BuildContext) acoes}) =>
+    abrirJanela<T>(context,
+        (ctx) => Janela(titulo: titulo, icone: icone, corIcone: cor, explicacao: texto, largura: 460, acoes: acoes(ctx)));
+
+/// Confirmar o que apaga ou tira: o botão diz o que faz, a vermelho, e o foco começa em «Cancelar».
+Future<bool> confirmar(BuildContext context,
+        {required IconData icone, required String titulo, required String texto, required String acao}) async =>
+    await abrirPergunta<bool>(context, icone: icone, titulo: titulo, texto: texto, cor: Tokens.mau, acoes: (ctx) => [
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar'))),
+          FilledButton(style: botaoPerigo, onPressed: () => Navigator.pop(ctx, true), child: Text(acao)),
+        ]) ??
+    false;
 
 /// Uma ação de [escolherAcao].
 class AcaoMenu<T> {

@@ -357,5 +357,14 @@ void main() {
     expect(bib.listas, hasLength(1));
     expect(find.text('001SRV 161027'), findsNothing);
     expect(_focado(), contains('002B'));
+
+    // enganou-se: volta com um toque
+    await esperar(t, () => find.text('Desfazer').evaluate().isNotEmpty);
+    await t.pumpAndSettle();
+    expect(find.text('001SRV 161027 saiu de Ver TV'), findsOneWidget);
+    await t.tap(find.text('Desfazer'));
+    await esperar(t, () => find.text('001SRV 161027').evaluate().isNotEmpty);
+    await t.pumpAndSettle();
+    expect(find.text('001SRV 161027'), findsOneWidget);
   });
 }

@@ -34,45 +34,35 @@ Future<OpcaoCanais?> mostrarOpcoesCanais(BuildContext context,
         (OpcaoCanais.verEscondidos, tr('Mostrar grupos escondidos ({0})', [escondidos]), null, Icons.visibility_outlined, false),
     ],
   ];
-  return showDialog<OpcaoCanais>(
-    context: context,
-    builder: (ctx) {
-      final tv = ecraTv(ctx);
-      return Focus(
+  return abrirJanela<OpcaoCanais>(
+    context,
+    (ctx) => Focus(
         // o OK mantido que abriu o menu (repetições e o soltar) não escolhe logo uma opção
         canRequestFocus: false,
         skipTraversal: true,
         includeSemantics: false,
         onKeyEvent: (_, e) =>
             e is! KeyDownEvent && teclasOk.contains(e.logicalKey) ? KeyEventResult.handled : KeyEventResult.ignored,
-        child: Dialog(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tv ? 440 : 380),
-            child: Padding(
-              padding: const EdgeInsets.all(Tokens.e16),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final (i, (o, titulo, sub, icone, atual)) in itens.indexed)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: RealceFoco(
-                      construir: (_, aoMudarFoco) => ListTile(
-                        autofocus: i == 0,
-                        onFocusChange: aoMudarFoco,
-                        leading: Icon(icone, color: Tokens.texto2),
-                        title: Text(titulo, style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w500)),
-                        subtitle: sub == null ? null : Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: atual ? const Icon(Icons.check_rounded, color: Tokens.acento) : null,
-                        selected: atual,
-                        onTap: () => Navigator.pop(ctx, o),
-                      ),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
+        child: Janela(
+          titulo: soGrupo && grupo != null ? grupo : tr('Opções da lista'),
+          largura: 440,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, (o, titulo, sub, icone, atual)) in itens.indexed)
+              RealceFoco(
+                construir: (_, aoMudarFoco) => ListTile(
+                  autofocus: i == 0,
+                  onFocusChange: aoMudarFoco,
+                  leading: Icon(icone, color: atual ? Colors.white : Tokens.texto2),
+                  title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w500)),
+                  subtitle: sub == null || soGrupo ? null : Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: atual ? const Icon(Icons.check_rounded, color: Colors.white) : null,
+                  selected: atual,
+                  onTap: () => Navigator.pop(ctx, o),
+                ),
+              ),
+          ]),
         ),
-      );
-    },
+      ),
   );
 }
 

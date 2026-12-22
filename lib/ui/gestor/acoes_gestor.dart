@@ -60,8 +60,8 @@ class AcoesGestor {
   /// As listas como estão agora no Gestor (as que saíram ficam de fora).
   List<Lista> _atuais(Iterable<Lista> listas) => [for (final l in listas) ?area.porId(l.id)];
 
-  static void _aviso(BuildContext context, String t) {
-    if (context.mounted) mostrarMensagem(context, t);
+  static void _aviso(BuildContext context, String t, {MensagemTipo tipo = MensagemTipo.info}) {
+    if (context.mounted) mostrarMensagem(context, t, tipo: tipo);
   }
 
   /// Juntam-se à fila, mesmo a meio de uma verificação.
@@ -188,7 +188,7 @@ class AcoesGestor {
     try {
       await area.remover([for (final l in listas) l.id]);
     } catch (e) {
-      if (context.mounted) _aviso(context, tr('Não foi possível guardar ({0}).', [descreverErro(e)]));
+      if (context.mounted) _aviso(context, tr('Não foi possível guardar ({0}).', [descreverErro(e)]), tipo: MensagemTipo.erro);
     }
     if (tambem && context.mounted) await tirarDeVerTv(context, emVerTv);
     return true;
@@ -204,7 +204,7 @@ class AcoesGestor {
           context, ids.length == 1 ? tr('1 lista saiu de Ver TV') : tr('{0} listas saíram de Ver TV', [ids.length]),
           acao: tr('Desfazer'), aoAcao: () => unawaited(desfazer().catchError((_) {})));
     } catch (e) {
-      if (context.mounted) _aviso(context, tr('Não foi possível guardar ({0}).', [descreverErro(e)]));
+      if (context.mounted) _aviso(context, tr('Não foi possível guardar ({0}).', [descreverErro(e)]), tipo: MensagemTipo.erro);
     }
   }
 

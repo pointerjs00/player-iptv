@@ -475,7 +475,7 @@ void main() {
     expect(bib.listas, isEmpty);
     await t.tap(find.text('Importar cópia'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Juntar'));
+    await t.tap(find.widgetWithText(FilledButton, 'Juntar'));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pump();
     expect(bib.listas, hasLength(1));

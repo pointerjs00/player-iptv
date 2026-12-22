@@ -1579,35 +1579,22 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// A programação de um canal, por inteiro: a dar (com a descrição toda), a seguir e depois.
   Future<void> _verProgramacao(Canal c) async {
     final canais = _canaisVisiveis();
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
+    await abrirJanela<void>(
+      context,
+      (ctx) => Janela(
         key: const Key('programacao-canal'),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(Tokens.e24),
-                child: PainelCanal(
-                    canal: c,
-                    numero: '${c.numero ?? canais.indexOf(c) + 1}',
-                    grupo: _nomeGrupo(c.grupo),
-                    guia: _guia,
-                    favorito: widget.lista.favoritos.contains(c.id),
-                    compacto: true),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Tokens.e24, 0, Tokens.e24, Tokens.e16),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(
-                    autofocus: true, onPressed: () => Navigator.pop(ctx), child: Text(tr('Fechar'))),
-              ),
-            ),
-          ]),
-        ),
+        titulo: tr('Programação'),
+        largura: 520,
+        acoes: [
+          FilledButton(autofocus: true, onPressed: () => Navigator.pop(ctx), child: Text(tr('Fechar'))),
+        ],
+        child: PainelCanal(
+            canal: c,
+            numero: '${c.numero ?? canais.indexOf(c) + 1}',
+            grupo: _nomeGrupo(c.grupo),
+            guia: _guia,
+            favorito: widget.lista.favoritos.contains(c.id),
+            compacto: true),
       ),
     );
   }
