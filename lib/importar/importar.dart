@@ -79,9 +79,11 @@ Conta? lerIni(String texto, String nomeFicheiro) {
   return Conta(nome, Tipo.stalker, end, mac: mac);
 }
 
-/// Uma conta por linha ("portal MAC", get.php, URL M3U); o resto ignora-se.
-List<Conta> lerLinhas(String texto) =>
-    [for (final l in _semBom(texto).split(RegExp(r'\r?\n'))) ?contaDeLinha(l)];
+/// Uma conta por linha ("portal MAC", get.php, URL M3U), ou várias seguidas na mesma linha (na TV, a
+/// escrever com o comando, separam-se com espaços); o resto ignora-se.
+List<Conta> lerLinhas(String texto) => [
+      for (final l in _semBom(texto).split(RegExp(r'\r?\n|\s+(?=https?://)', caseSensitive: false))) ?contaDeLinha(l),
+    ];
 
 /// O historico.json do verificador: as contas e o resultado mais recente de cada uma.
 List<Importada> lerHistoricoVerificador(String texto) {

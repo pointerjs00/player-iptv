@@ -274,7 +274,10 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
 
   bool _em(FocusNode zona) => FocusManager.instance.primaryFocus?.ancestors.contains(zona) ?? false;
 
-  void _focarFiltro() => _focar(_focosFiltros[_filtros.indexWhere((f) => f.$1 == _filtro)]);
+  /// (sem listas não há filtros: o cartão)
+  void _focarFiltro() => _g.listas.isEmpty
+      ? _focarCartao()
+      : _focar(_focosFiltros[_filtros.indexWhere((f) => f.$1 == _filtro)]);
 
   void _focar(FocusNode f) => FocusTraversalPolicy.defaultTraversalRequestFocusCallback(f,
       alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
@@ -305,7 +308,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
     }
 
     final ctrl = HardwareKeyboard.instance.isControlPressed;
-    if (ctrl && k == LogicalKeyboardKey.keyF) return feito(_focoPesquisa.requestFocus);
+    if (ctrl && k == LogicalKeyboardKey.keyF && _g.listas.isNotEmpty) return feito(_focoPesquisa.requestFocus);
     if (ctrl && k == LogicalKeyboardKey.keyA) return feito(_marcarTodas);
     if (k == LogicalKeyboardKey.f5) return feito(() => unawaited(_atualizarTudo()));
     if (k == LogicalKeyboardKey.delete) return feito(() => unawaited(_fazer(_Acao.remover, _alvo())));
@@ -324,7 +327,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       if (k == LogicalKeyboardKey.arrowUp || (k == LogicalKeyboardKey.arrowLeft && primeiro)) {
         return feito(_voltarALinha);
       }
-    } else if (_em(_zJuntar) && k == LogicalKeyboardKey.arrowDown && !ecraTelemovel(context)) {
+    } else if (_em(_zJuntar) && k == LogicalKeyboardKey.arrowDown && _g.listas.isNotEmpty && !ecraTelemovel(context)) {
       return feito(_focarFiltro);
     }
     return moverEntreBlocos(_zonas, e);
@@ -405,15 +408,18 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                     cima: telemovel ? Tokens.e12 : Tokens.e24,
                   ),
                   caixa(_zJuntar, _juntar(telemovel)),
-                  caixa(_zCabecalho, _cabecalho(telemovel), cima: Tokens.e24),
-                  caixa(_zFiltros, _filtrosUi(), cima: Tokens.e12),
+                  // sem listas não há o que procurar, filtrar ou enviar: só o começo
+                  if (_g.listas.isNotEmpty) ...[
+                    caixa(_zCabecalho, _cabecalho(telemovel), cima: Tokens.e24),
+                    caixa(_zFiltros, _filtrosUi(), cima: Tokens.e12),
+                  ],
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(margem - Tokens.e4, Tokens.e8, margem - Tokens.e4, Tokens.e16),
                     sliver: zona(_zLinhas, _linhas(visiveis)),
                   ),
                 ]),
               ),
-              zona(
+              if (_g.listas.isNotEmpty) zona(
                 _zBarra,
                 LayoutBuilder(builder: (context, caixa) {
                   // a letra do sistema conta: com ela grande, a barra passa à forma do telemóvel
@@ -421,7 +427,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                   return _barra(alvo, telemovel || largura < 640, curta: largura < 900);
                 }),
               ),
-              if (ecraTv(context))
+              if (ecraTv(context) && _g.listas.isNotEmpty)
                 const BarraTeclas([('OK', 'marcar'), ('→', 'ações'), ('Menu', 'ações desta lista'), ('Voltar', 'subir')]),
             ]);
           },

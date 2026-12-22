@@ -98,6 +98,15 @@ class _CampoTvState extends State<CampoTv> {
     SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
   }
 
+  /// Num campo de várias linhas, o cursor já não tem para onde ir nessa direção: a seta sai do campo
+  /// (na TV, fechado o teclado, ↓ vai logo aos botões por baixo).
+  bool _naPonta({required bool baixo}) {
+    if (defaultTargetPlatform == TargetPlatform.windows) return false; // aí o Tab é que sai
+    final v = widget.controller?.value;
+    if (v == null || !v.selection.isValid || !v.selection.isCollapsed) return false;
+    return v.selection.extentOffset == (baixo ? v.text.length : 0);
+  }
+
   KeyEventResult _tecla(FocusNode _, KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
@@ -121,7 +130,8 @@ class _CampoTvState extends State<CampoTv> {
       widget.onSubmitted!(widget.controller?.text ?? '');
       return KeyEventResult.handled;
     }
-    if ((k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowUp) && !(variasLinhas && _aEscrever)) {
+    if ((k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowUp) &&
+        !(variasLinhas && _aEscrever && !_naPonta(baixo: k == LogicalKeyboardKey.arrowDown))) {
       final moveu =
           _foco.focusInDirection(k == LogicalKeyboardKey.arrowDown ? TraversalDirection.down : TraversalDirection.up);
       // sem nada nessa direção, quem está à volta decide (por exemplo CIMA no topo de uma secção

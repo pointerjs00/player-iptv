@@ -185,6 +185,16 @@ void main() {
       expect(textosFocados(), contains('001A'));
     });
 
+    testWidgets('a primeira entrada em Ver TV põe o foco na primeira lista, não nos filtros', (t) async {
+      ecraTvTeste(t);
+      await t.runAsync(() => bib.adicionar([Importada(contaDeLinha('http://a.com/l.m3u')!)]));
+      await t.pumpWidget(appTeste(_casca(verTv: TelaInicio(biblioteca: bib), inicial: Seccao.gestor)));
+      await t.pumpAndSettle();
+      await t.binding.handlePopRoute(); // Voltar no Gestor: Ver TV
+      await t.pumpAndSettle();
+      expect(textosFocados(), contains('001A'));
+    });
+
     testWidgets('D-pad: ESQUERDA no conteúdo chega à barra; DIREITA volta ao conteúdo', (t) async {
       ecraTvTeste(t);
       await t.runAsync(() => bib.adicionar([

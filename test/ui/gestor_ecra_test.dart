@@ -207,6 +207,15 @@ void main() {
       await t.pump(const Duration(seconds: 10));
     });
 
+    testWidgets('Enviar com Ver TV vazio e nenhuma a falhar: vai logo, sem perguntar', (t) async {
+      final a = await ApoioGestor.criar(t, gestor: {'boa1': 'funciona', 'boa2': 'funciona'});
+      await a.abrir(t);
+      await t.tap(barra('enviar'));
+      await esperar(t, () => a.emVerTv.length == 2);
+      expect(find.text('Adicionar às listas de Ver TV'), findsNothing);
+      await t.pump(const Duration(seconds: 10));
+    });
+
     testWidgets('Enviar: substituir mantém as favoritas por omissão', (t) async {
       final a = await ApoioGestor.criar(t,
           gestor: {'boa1': 'funciona'}, verTv: {'fav': 'funciona', 'outra': 'funciona'});
@@ -276,12 +285,17 @@ void main() {
       expect(find.byType(LinhaGestor).evaluate().length, lessThan(40));
     });
 
-    testWidgets('sem listas nenhumas: diz o que fazer e a barra está apagada', (t) async {
+    testWidgets('sem listas nenhumas: diz o que fazer, sem pesquisa, filtros nem barra', (t) async {
       final a = await ApoioGestor.criar(t);
       await a.abrir(t);
       expect(find.textContaining('Ainda não há listas aqui'), findsOneWidget);
-      expect(t.widget<ButtonStyleButton>(barra('enviar')).onPressed, isNull);
-      expect(alvo(t), 'Nenhuma lista');
+      expect(barra('enviar'), findsNothing);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byKey(const Key('marcar-todas')), findsNothing);
+      // ↓ nas origens não salta para o cimo
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await t.pump();
+      expect(t.takeException(), isNull);
     });
   });
 
@@ -410,7 +424,7 @@ void main() {
       await t.pump(const Duration(seconds: 20));
     });
 
-    testWidgets('remover a linha com o foco passa-o à seguinte; sem nenhuma, ao filtro', (t) async {
+    testWidgets('remover a linha com o foco passa-o à seguinte; sem nenhuma, ao cartão', (t) async {
       final a = await tv(t, {'boa1': 'funciona', 'boa2': 'funciona'});
       await baixo(t, 3);
       expect(textosFocados(), contains('boa1.tv'));
@@ -419,7 +433,7 @@ void main() {
       expect(textosFocados(), contains('boa2.tv'));
       await t.runAsync(() => a.area.remover([a.area.listas.first.id]));
       await assentar(t);
-      expect(textosFocados(), 'Todas 0');
+      expect(textosFocados(), 'Atualizar tudo');
     });
 
     testWidgets('a rotina a mudar de momento nunca deixa o foco perdido', (t) async {

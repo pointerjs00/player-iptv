@@ -435,7 +435,7 @@ void main() {
       expect(find.text('‹ Início'), findsOneWidget);
       expect(find.text('54 canais'), findsOneWidget);
       expect(find.text('Ordem: da lista'), findsOneWidget);
-      expect(find.text('Grupos escondidos: 0'), findsOneWidget);
+      expect(find.textContaining('Grupos escondidos'), findsNothing, reason: 'não há nenhum escondido');
       expect(find.text('Pesquisar canais ou número'), findsOneWidget);
       expect(find.text('Filtrar grupos'), findsOneWidget);
     });

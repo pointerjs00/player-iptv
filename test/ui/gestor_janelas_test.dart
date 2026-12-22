@@ -204,7 +204,7 @@ void main() {
   });
 
   testWidgets('«Como verificar»: muda e guarda, com as mesmas opções das Definições', (t) async {
-    final a = await ApoioGestor.criar(t);
+    final a = await ApoioGestor.criar(t, gestor: {'boa1': 'funciona'});
     await a.abrir(t);
     await tocar(t, _k('como-verificar'));
     for (final k in ['pausar-ao-ver', 'comecar-pelas-boas', 'retestar-inconclusivas']) {

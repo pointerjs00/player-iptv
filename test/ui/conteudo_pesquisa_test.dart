@@ -79,7 +79,7 @@ void main() {
 
   /// A lista aberta por cima de um ecrã "base" (para o Voltar ter para onde ir).
   Future<Lista> abrir(WidgetTester t,
-      {ConteudoLista? conteudo, double largura = 960, double altura = 540, List<String> favoritos = const []}) async {
+      {ConteudoLista? conteudo, double largura = 960, double altura = 540, List<String> favoritos = const [], String? esconder}) async {
     ecraTvTeste(t, largura: largura, altura: altura);
     await t.runAsync(() async {
       await bib.adicionar([Importada(contaDeLinha('http://x.com/l.m3u')!)]);
@@ -87,6 +87,7 @@ void main() {
       for (final f in favoritos) {
         await bib.alternarFavorito(bib.listas.single.id, f);
       }
+      if (esconder != null) await bib.esconderGrupo(bib.listas.single.id, esconder, true);
     });
     final l = bib.listas.single;
     await t.runAsync(() async {
@@ -142,7 +143,7 @@ void main() {
 
   for (final largura in [1100.0, 1800.0]) {
     testWidgets('a $largura px, «Ordem» e «Grupos escondidos» ficam no canto direito do topo', (t) async {
-      await abrir(t, largura: largura, altura: 900);
+      await abrir(t, largura: largura, altura: 900, esconder: _conteudo.canais.first.grupo);
       final ecra = t.getRect(find.byType(TelaConteudo));
       final ordem = t.getRect(find.ancestor(of: find.textContaining('Ordem:'), matching: find.byType(OutlinedButton)));
       final escondidos =

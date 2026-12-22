@@ -1074,10 +1074,16 @@ class _TelaConteudoState extends State<TelaConteudo> {
         child: Text(tr('Ordem: {0}', [l.ordemCanais == OrdemCanais.az ? 'A–Z' : tr('da lista')]), style: estilo),
       ),
     );
-    final escondidos = OutlinedButton(
-      onPressed: carregado && (l.gruposEscondidos.isNotEmpty || _verEscondidos) ? _alternarEscondidos : null,
-      child: Text(tr('Grupos escondidos: {0}', [l.gruposEscondidos.length]), style: estilo),
-    );
+    // só havendo grupos escondidos (esconder um faz-se no menu dele)
+    final escondidos = [
+      if (l.gruposEscondidos.isNotEmpty || _verEscondidos) ...[
+        const SizedBox(width: Tokens.e8),
+        OutlinedButton(
+          onPressed: carregado ? _alternarEscondidos : null,
+          child: Text(tr('Grupos escondidos: {0}', [l.gruposEscondidos.length]), style: estilo),
+        ),
+      ],
+    ];
     final atualizar = IconButton(
       tooltip: tr('Atualizar a lista de canais'),
       onPressed: _atualizar,
@@ -1103,7 +1109,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                 if (contagem != null) ...[const SizedBox(width: Tokens.e12), contagem],
               ]),
             ),
-            if (!medio) ...[ordem, const SizedBox(width: Tokens.e8), escondidos, atualizar],
+            if (!medio) ...[ordem, ...escondidos, atualizar],
           ]),
           const SizedBox(height: Tokens.e4),
           // ecrã médio: as três opções juntas no canto da linha do estado (CIMA na pesquisa dos
@@ -1112,8 +1118,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
             Row(children: [
               Expanded(child: info()),
               ordem,
-              const SizedBox(width: Tokens.e8),
-              escondidos,
+              ...escondidos,
               atualizar,
             ])
           else
@@ -1132,7 +1137,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
         ]),
         Padding(
           padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e8, Tokens.e8, 0),
-          child: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e4, children: [ordem, escondidos]),
+          child: Wrap(runSpacing: Tokens.e4, children: [ordem, ...escondidos]),
         ),
         Padding(padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e8, Tokens.e8, 0), child: info()),
       ]),

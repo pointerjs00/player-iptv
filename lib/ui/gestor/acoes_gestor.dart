@@ -81,9 +81,11 @@ class AcoesGestor {
       return ([for (final l in ls) if (!servico.aVerificar(l.id)) l], ls.where((l) => servico.aVerificar(l.id)).length);
     }
 
-    final (prontas, _) = ponto();
+    final (prontas, emCurso) = ponto();
     if (prontas.isEmpty) return _aviso(context, tr('Ainda estão a ser verificadas. Espera pelo resultado para as enviar.'));
     final falham = prontas.where((l) => estadoDe(l) == EstadoLista.naoFunciona).length;
+    // Ver TV vazio e todas a funcionar (ou por saber): não há nada a escolher
+    if (biblioteca.listas.isEmpty && falham == 0) return enviarJa(context, prontas, aDecorrer: emCurso);
     final escolha = await perguntarEnvio(context, n: prontas.length, falham: falham);
     if (escolha == null || !context.mounted) return;
     // o estado pode ter mudado com a janela aberta: conta-se de novo

@@ -688,7 +688,8 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e4),
-                child: _pesquisaEFiltros(),
+                // o foco, ao entrar, vai para a primeira lista
+                child: ForaDaEntrada(child: _pesquisaEFiltros()),
               ),
             ),
             if (vis.isEmpty) ...[

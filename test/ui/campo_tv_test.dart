@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/ui/campo_tv.dart';
@@ -51,5 +52,33 @@ void main() {
     await t.testTextInput.receiveAction(TextInputAction.next);
     await t.pumpAndSettle();
     expect(b.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('várias linhas: ↓ com o cursor no fim sai do campo; a meio, anda no texto', (t) async {
+    final foco = FocusNode(), botao = FocusNode();
+    final texto = TextEditingController();
+    addTearDown(foco.dispose);
+    addTearDown(botao.dispose);
+    addTearDown(texto.dispose);
+    await t.pumpWidget(appTeste(Scaffold(
+      body: Column(children: [
+        CampoTv(focusNode: foco, controller: texto, minLines: 3, maxLines: 3, decoration: const InputDecoration()),
+        TextButton(focusNode: botao, onPressed: () {}, child: const Text('Juntar')),
+      ]),
+    )));
+    await t.tap(find.byType(TextField));
+    await t.pump();
+    await t.pump();
+    await t.enterText(find.byType(TextField), 'um\ndois');
+    texto.selection = const TextSelection.collapsed(offset: 1);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump();
+    expect(foco.hasPrimaryFocus, isTrue);
+    texto.selection = TextSelection.collapsed(offset: texto.text.length);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump();
+    expect(botao.hasPrimaryFocus, isTrue);
   });
 }

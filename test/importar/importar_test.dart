@@ -44,6 +44,12 @@ http://c.com/lista.m3u
     expect(() => importarFicheiro('vazio.txt', 'nada aqui'), throwsA(isA<ErroImportacao>()));
   });
 
+  test('várias na mesma linha, separadas por espaços (com MAC ou sem ele)', () {
+    final contas = lerLinhas('http://a.com/c/ 00:1a:79:00:00:01 http://b.com/l.m3u  http://c.com/c/ 00:1A:79:00:00:02');
+    expect([for (final c in contas) c.nome], ['a.com', 'b.com', 'c.com']);
+    expect([for (final c in contas) c.mac], ['00:1A:79:00:00:01', '', '00:1A:79:00:00:02']);
+  });
+
   test('histórico do verificador: a entrada mais recente ganha', () {
     Map r(String estado, String validade) => {
           'nome': 'x', 'estado': estado, 'motivo': 'm', 'validade': validade,
