@@ -230,6 +230,15 @@ class MedidasLista {
 - Medido só em **simulação** (112 listas com a distribuição da ronda real, tempos aproximados, relógio virtual): antigo 1329 s; novo «Pronto»
   aos 198 s e fim aos 456 s, com as mesmas 49 boas. Estimativa até ao «Pronto»: erro até 15 s; depois dele, exagera até cerca de 90 s.
   Suite 2144 de 2144, `analyze` limpo. Falta uma ronda real e ver em aparelhos.
-- Próximo passo: o João escolhe entre as sugestões para a espera ser menos seca (perguntou; nada implementado) e diz se quer a 1.0.44
-  (novidades + versão + pacotes; leva também o commit `aa7fbc2` do player). Falta ele experimentar no telemóvel e na box. Sugestões por
-  aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha, descanso das inconclusivas.
+- 22/12: o João pediu a maquete da espera (ver já + contador + frases) e «publica já a 1.0.44». Versão em `d22a53e`; pacotes a construir em
+  `C:/TVIntel-completa` (`pac.sh`). Falta: copiar para `dist/TVIntel-1.0.44`, conferir, push, `v1.0.44` e `partilha-v1.0.44` com
+  `--target d22a53e`, comparar SHA-256, apagar a cópia.
+- Maquete em `docs/maquetes/2026-12-22-gestor-espera/` (artefacto `F7EiGb3LvsZzjs2VtvVDxn`). O João quer mais destaque na contagem das que
+  funcionam e no tempo que resta: feito na maquete, dois números grandes. Preocupa-o verificar 500 a 1000+ listas (7 dias de Telegram).
+- Simulação do serviço novo em grande (44 % boas, otimista): 560 listas, «Pronto» aos 9 a 14 min e fim aos 20 a 30; 1008 listas, 15 a 24 min e
+  35 a 55 min (antigo: 59 min no melhor caso). 50 boas aos 53 s e 100 aos 2 min. 16 em simultâneo reduz para metade só se houver muitos servidores.
+- Proposta (por aprovar, nada na app): (1) meta «Parar quando houver 50/100/200», o resto fica por verificar; (2) mais recentes primeiro e uma
+  de cada servidor antes de repetir; (3) não repetir as que falharam há pouco; (4) mais em simultâneo no PC com muitas; (5) no ecrã, pontos
+  por grupos e «Ver já» com 20.
+- Próximo passo: acabar a publicação; depois, resposta do João à maquete e à proposta. Falta ele experimentar no telemóvel e na box. Sugestões
+  por aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.
