@@ -63,7 +63,7 @@ function render(seco){
  set('ti',ct.ok==1?'lista a funcionar':'listas a funcionar',v=>$('#ti').textContent=v);
  const[a,u]=S.parado?['Parada','']:mt||pr?['Pronto','']:falta(t);
  set('nv',feitas,v=>$('#nv').textContent=v);set('nf',N-feitas,v=>$('#nf').textContent=v);
- set('tp',S.parado?'<b>Parada</b>':fim?`<b>Pronto</b>, ${N} listas em ${G?'35 min':'7 min 36 s'}`:mt?'<b>Pronto</b>, as outras ficam guardadas':pr?`<b>Pronto</b>, só ${N-feitas==1?'falta 1 difícil':'faltam as difíceis'}`:a=='quase'?'Está quase':`Cerca de ${a} ${u} para ${G&&S.meta&&!S.cont?`chegar às ${S.meta}`:'ficar pronto'}`,v=>$('#tp').innerHTML=v);
+ set('tp',S.parado?'<b>Parada</b>':fim?`<b>Pronto</b>, ${N} listas em ${G?'35 min':'7 min 36 s'}`:mt?'<b>Pronto</b>, as outras ficam guardadas':pr?`<b>Pronto</b>, só ${N-feitas==1?'falta 1 difícil':'faltam as difíceis'}`:a=='quase'?'<b>Está quase</b>':`Cerca de <b>${a} ${u}</b> para ${G&&S.meta&&!S.cont?`chegar às ${S.meta}`:'ficar pronto'}`,v=>$('#tp').innerHTML=v);
  set('me',G?`${S.meta}|${S.cont}`:'',v=>{const e=$('#meta');e.hidden=!v;if(v){const tem=foco&&foco.dataset?.m;e.innerHTML='<span>Parar quando houver</span>'+[50,100,200,0].map(m=>`<button data-m="${m}" aria-pressed="${(S.cont?0:S.meta)==m}">${m||'Verificar todas'}</button>`).join('');if(tem&&tv())focar($(`[data-m="${tem}"]`))}});
  $('#pts').setAttribute('aria-label',`${feitas} de ${N} verificadas`);
  set('leg',`${ct.ok}|${ct.inc}|${ct.mau}|${N}`,()=>$('#leg').innerHTML=`<span class="ok">${ct.ok} ${ct.ok==1?'funciona':'funcionam'}</span><span class="inc">${ct.inc} ${ct.inc==1?'inconclusiva':'inconclusivas'}</span><span class="mau">${ct.mau} não ${ct.mau==1?'funciona':'funcionam'}</span>${G?'<span class="rst">Cada ponto são 9 listas</span>':''}`);

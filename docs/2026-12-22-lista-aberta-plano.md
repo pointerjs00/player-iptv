@@ -234,7 +234,7 @@ class MedidasLista {
   (`v1.0.44`, latest, e `partilha-v1.0.44`, SHA-256 confirmados), a partir de `d22a53e`, com push. Não aberta nem vista em aparelhos.
 - Maquete em `docs/maquetes/2026-12-22-gestor-espera/` (artefacto `F7EiGb3LvsZzjs2VtvVDxn`). O João quer mais destaque na contagem das que
   funcionam e no tempo que resta: feito na maquete. Depois pediu menos destaque ao
-  tempo e mais às verificadas e por verificar: três números (que funcionam em grande) e o tempo numa linha. Preocupa-o verificar 500 a 1000+ listas (7 dias de Telegram).
+  tempo e mais às verificadas e por verificar: três números (que funcionam em grande) e o tempo numa linha, com o valor a 26 px (pediu «só um pouco mais»). Preocupa-o verificar 500 a 1000+ listas (7 dias de Telegram).
 - Simulação do serviço novo em grande (44 % boas, otimista): 560 listas, «Pronto» aos 9 a 14 min e fim aos 20 a 30; 1008 listas, 15 a 24 min e
   35 a 55 min (antigo: 59 min no melhor caso). 50 boas aos 53 s e 100 aos 2 min. 16 em simultâneo reduz para metade só se houver muitos servidores.
 - Proposta (por aprovar, nada na app): (1) meta «Parar quando houver 50/100/200», o resto fica por verificar; (2) mais recentes primeiro e uma
