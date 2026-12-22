@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8">
 <title>Maquete da lista aberta</title>
-<meta name="claude:search" content="Maquete interativa do ecrã de canais de uma app de televisão em direto, em telemóvel, Windows e TV. Dá para mudar de grupo, pesquisar, abrir canais, usar as setas como um comando e comparar dois lugares para o canal em destaque. Fundo azul-escuro dentro dos aparelhos, página cinzenta à volta.">
+<meta name="claude:search" content="Maquete interativa do ecrã de canais de uma app de televisão em direto, em telemóvel, Windows e TV. Dá para mudar de grupo, pesquisar, abrir canais, usar as setas como um comando e ver o canal em destaque encolher ao descer na lista. Fundo azul-escuro dentro dos aparelhos, página cinzenta à volta.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
 <link rel="stylesheet" href="page.css"><link rel="stylesheet" href="lista.css">
@@ -10,7 +10,7 @@
   <h1>Maquete: lista aberta</h1>
   <div class="tools">
     <div class="seg" role="group" aria-label="Aparelho" id="segDev"><button data-v="phone">Telemóvel</button><button data-v="win">Windows</button><button data-v="tv">TV</button></div>
-    <div class="seg" role="group" aria-label="Lugar do destaque" id="segPos"><button data-v="lado">Destaque ao lado</button><button data-v="cima">Destaque em cima</button></div>
+    <button class="tog" id="tMin" aria-pressed="true">Encolher ao descer</button>
     <button class="tog" id="tGuia" aria-pressed="false">Lista sem guia</button>
     <button class="tog" id="tSlow" aria-pressed="false">Câmara lenta</button>
   </div>

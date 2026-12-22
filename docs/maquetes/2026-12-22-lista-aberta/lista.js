@@ -1,7 +1,7 @@
 (()=>{
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
 const dev=$('#dev'),calm=matchMedia('(prefers-reduced-motion: reduce)');
-const S={dev:innerWidth<760?'phone':'win',pos:'lado',guia:true,g:'Portugal',gq:'',q:'',c:1,az:false,hid:new Set(['Rádios']),showHid:false,slow:false};
+const S={dev:innerWidth<760?'phone':'win',pos:'cima',min:true,guia:true,g:'Todos',gq:'',q:'',c:1,az:false,hid:new Set(['Rádios']),showHid:false,slow:false};
 let pl=null,lay=null,cur=null,scale=1,ht,rt,hold,held=false,hov,p0,okDown=false;
 const K=()=>calm.matches?.001:S.slow?4:1,IN='cubic-bezier(.05,.7,.1,1)',MV='cubic-bezier(.4,0,.1,1)';
 const an=(e,f,d,o={})=>e.animate(f,{duration:d*K(),easing:IN,fill:'both',...o});
@@ -24,7 +24,9 @@ function view(){
  const q=query(),l=inG(S.g);
  if(q)return l.filter(c=>plain(c.name).includes(q)||''+c.n==q||S.guia&&(plain(c.now).includes(q)||plain(c.next).includes(q)));
  if(S.az)return[...l].sort((a,b)=>a.name.localeCompare(b.name,'pt'));
- return S.g=='Todos'||S.g=='Portugal'?CH.filter(c=>c.sep||l.includes(c)):l}
+ if(S.g!='Todos'&&S.g!='Portugal')return l;
+ /* um título só aparece se tiver canais à vista por baixo */
+ const r=CH.filter(c=>c.sep||l.includes(c));return r.filter((c,i)=>!c.sep||r[i+1]&&!r[i+1].sep)}
 const chans=()=>view().filter(c=>!c.sep);
 const groups=()=>GR.filter(g=>(S.showHid||!S.hid.has(g))&&plain(g).includes(plain(S.gq.trim())));
 
@@ -42,18 +44,24 @@ const more=`<button class="ib" data-f data-menu aria-label="Mais opções">${I('
 /* --- montagem --- */
 function mount(){
  shut(true);stop(true);dev.className=S.dev+(phone()?'':' '+S.pos);dev.style.setProperty('--k',K());
- $('#remote').hidden=!tv();$('#segPos').style.display=phone()?'none':'';$('#tGuia').setAttribute('aria-pressed',!S.guia);
- $$('#segDev button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==S.dev));$$('#segPos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==S.pos));
- const up=S.pos=='cima',hero='<div class="hero" data-hero><canvas width="720" height="405"></canvas></div>',find=field('q','find',phone()?'Pesquisar canais ou programas':'Canal, número ou programa',S.q,'find');
- const name=`<button class="ib" data-f data-back aria-label="Voltar a Ver TV">${I('back')}</button><div class="nm">Casa<small><i class="dot"></i>Funciona, válida até 14 de março</small></div><span class="sp"></span>`;
+ $('#remote').hidden=!tv();$('#tMin').style.display=phone()?'none':'';$('#tMin').setAttribute('aria-pressed',S.min);$('#tGuia').setAttribute('aria-pressed',!S.guia);
+ $$('#segDev button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==S.dev));
+ const up=S.pos=='cima',hero='<div class="hero" data-hero><canvas width="720" height="405"></canvas></div>',find=field('q','find',phone()?'Pesquisar canais ou programas':'Pesquisar canais',S.q,'find');
+ const name=`<button class="ib" data-f data-back aria-label="Voltar a Ver TV">${I('back')}</button><div class="nm">Casa<small><i class="dot"></i>${phone()?'Funciona, válida até 14 de março':'Funciona até 14 mar'}</small></div><span class="sp"></span>`;
  dev.innerHTML=phone()
  ?`<div class="app"><div class="glow"></div><div class="stat"><span>20:12</span><span>5G</span></div><div class="ph"><div class="top">${name}${more}</div>${find}<div class="chips"></div></div><div class="cols"><div class="cs"><div class="hd"></div><div class="sc fade" id="cl"></div></div></div></div>`
  :`${tv()?'':'<div class="tit"><span>TVIntel</span><i>–</i><i>□</i><i>✕</i></div>'}<div class="app"><div class="glow"></div>${up?hero:''}<div class="top">${name}${find}${up?more:''}</div>
  <div class="cols"><div class="gs">${field('gq','','Filtrar grupos',S.gq)}<div class="sc fade" id="gl"></div></div><div class="cs">${up?'<div class="info"></div>':''}<div class="hd"></div><div class="sc fade" id="cl"></div></div>${up?'':`<div class="sd">${hero}<div class="info"></div></div>`}</div>
  ${tv()?'<div class="hint"><span><kbd>OK</kbd>ver</span><span><kbd>OK mantido</kbd>favorito</span><span><kbd>◀</kbd>grupos</span></div>':''}</div>`;
- fit();paintG();paintC();info(true);
+ fit();paintG();paintC();info(true);$('#cl').onscroll=slim;
  $('#q').oninput=e=>{S.q=e.target.value;paintC(true)};const f=$('#gq');if(f)f.oninput=e=>{S.gq=e.target.value;paintG()};
  tries();if(tv())focusOn($('.r.sel')||$('.r'),true)}
+/* a descer, o destaque passa a uma faixa; no topo da lista volta a crescer. Só encolhe se a lista
+   continuar a precisar de andar depois disso, senão ficava a abrir e a fechar */
+function slim(){
+ if(phone()||S.pos!='cima')return;const b=$('#cl'),on=dev.classList.contains('min'),gain=tv()?106:102;
+ const want=S.min&&(on?b.scrollTop>2:b.scrollTop>24&&b.scrollHeight-b.clientHeight>gain+30);
+ if(want==on)return;dev.classList.toggle('min',want);once($('.info'),[{opacity:.2},{opacity:1}],240)}
 function pill(box){const p=box&&$('.pill',box),b=box&&$('[aria-pressed=true]',box);if(!p)return;p.style.opacity=b?1:0;if(!p.on){p.style.transition='none';requestAnimationFrame(()=>requestAnimationFrame(()=>p.style.transition=''));p.on=1}if(b){p.style.height=b.offsetHeight+'px';p.style.transform=`translateY(${b.offsetTop}px)`}}
 function paintG(keep){
  if(phone()){const b=$('.chips');b.innerHTML=`<button data-sheet>${I('list')}Grupos</button>`+['Todos','Favoritos','Vistos',...groups()].map(g=>`<button data-g="${g}" aria-pressed="${g==S.g}">${g}</button>`).join('');const a=$('[aria-pressed=true]',b);if(a)b.scrollLeft=a.offsetLeft-$('[data-sheet]',b).offsetWidth-6;return}
@@ -69,7 +77,7 @@ function head(){
  $('.hd').innerHTML=`<b class="ell">${label(S.g)}</b><em>${tv()&&i>=0?`${i+1} de ${r.length}`:r.length==1?'1 canal':r.length+' canais'}</em><span class="sp"></span>${phone()?'':`<button class="ib" data-f data-ord style="padding:0 10px">${I('sort')}${S.az?'A–Z':'Ordem da lista'}</button>${S.pos=='lado'?more:''}`}`}
 function info(quiet){
  const c=CH[S.c],e=$('.info',$('.app'));dev.style.setProperty('--hue',c.hue);if(!e)return;const g=S.guia;
- e.innerHTML=`<div class="w">${lg(c)}<b class="ell">${g?c.name:`Canal ${c.n}`}</b><span class="ell">${c.grp}</span></div><h2>${g?c.now:c.name}</h2>${g?`<div class="time"><span>${c.from}</span>${bar(c.p)}<span>${c.to}</span>${S.pos=='cima'?`<span>Faltam ${c.left} min</span>`:''}</div><p>${c.desc}</p><div class="nx"><span>${c.to}</span><b class="ell">${c.next}</b>${S.pos=='lado'?c.later.map(([h,t])=>`<span>${h}</span><i class="ell">${t}</i>`).join(''):''}</div>`:'<p>Esta lista não traz programação.</p>'}`;
+ e.innerHTML=`<div class="w">${lg(c)}<b class="ell">${g?c.name:`Canal ${c.n}`}</b><span class="ell">${c.grp}</span></div><h2>${g?c.now:c.name}</h2>${g?`<div class="time"><span>${c.from}</span>${bar(c.p)}<span>${c.to}</span>${S.pos=='cima'?`<span class="lf">Faltam ${c.left} min</span>`:''}</div><p>${c.desc}</p><div class="nx"><span>${c.to}</span><b class="ell">${c.next}</b>${S.pos=='lado'?c.later.map(([h,t])=>`<span>${h}</span><i class="ell">${t}</i>`).join(''):''}</div>`:'<p>Esta lista não traz programação.</p>'}`;
  draw($('.hero canvas'),c.sc,c.i*40+3);if(!quiet)once($('.hero'),[{opacity:.35},{opacity:1}],220);arm()}
 /* o vídeo só começa ao fim de 1,5 s parado no mesmo canal */
 function arm(){clearTimeout(ht);const h=$('.hero');if(!h)return;h.classList.remove('play');if(!pl&&!calm.matches)ht=setTimeout(()=>h.classList.add('play'),1500)}
@@ -150,7 +158,8 @@ dev.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clien
 /* --- comando da TV --- */
 function focusOn(b,quiet){
  if(!b)return;cur?.classList.remove('foc');cur=b;b.classList.add('foc');const s=b.closest('.sc');
- if(s){const o=b.offsetTop,h=s.clientHeight;if(o<s.scrollTop+30||o+b.offsetHeight>s.scrollTop+h-60)s.scrollTop=o<100?0:o-h*.42}
+ if(s){const o=b.offsetTop,h=s.clientHeight;if(o<s.scrollTop+30||o+b.offsetHeight>s.scrollTop+h-60){/* pára sempre no começo de uma linha: nenhuma fica cortada em cima */
+  const t=[...s.children].find(x=>x.offsetTop>=o-h*.42&&!x.matches('.pill'));s.scrollTop=o<100?0:(t||b).offsetTop-10}}
  if(b.dataset.c&&!quiet)pick(+b.dataset.c)}
 function move(k){
  const root=lay||$('.app',dev);if(!cur?.isConnected||!root.contains(cur))return focusOn(lay?$('[data-f]',lay):$('.r.sel')||$('.g'));
@@ -193,11 +202,16 @@ function tries(){
  ['Mudar de grupo',phone()?'Os grupos ficam numa fila. «Grupos» abre a lista toda, com pesquisa.':'Os grupos perdem a caixa. O azul desliza até ao grupo novo.',()=>{reset();const g=['Portugal','Desporto','Cinema','Documentários'];group(g[(g.indexOf(S.g)+1)%4]);if(phone())paintG()}],
  phone()?['Abrir um canal','A imagem cresce para cima e a lista continua por baixo. É esse o destaque no telemóvel.',()=>{reset();play(next())}]
  :['Passar para outro canal',tv()?'O texto muda logo. O vídeo só começa ao fim de 1,5 s parado.':'O destaque segue o rato só quando ele pára. Clicar abre o canal, como hoje.',()=>{reset();const i=next();tv()?focusOn($(`.r[data-c="${i}"]`)):pick(i)}],
+ ...phone()?[]:[['Descer na lista','O destaque encolhe para uma faixa e cabem mais canais. No topo volta a crescer.',descend]],
  ['Pesquisar «baleias»','Encontra também pelo programa que vem a seguir.',search],
  phone()?['Detalhes de um canal','Manter o dedo num canal, como hoje.',()=>{reset();details(S.c)}]:['Mais opções','Ordem, grupos escondidos e atualizar juntam-se num só menu.',()=>{reset();$('[data-menu]').click()}]];
  $('#tries').innerHTML=t.map(x=>`<button><b>${x[0]}</b><span>${x[1]}</span></button>`).join('');$$('#tries button').forEach((b,i)=>b.onclick=t[i][2])}
+function descend(){
+ reset();group('Todos');paintG();const c=$('#cl');
+ if(!tv())return c.scrollTo({top:320,behavior:'smooth'});
+ let i=0;const f=()=>{focusOn($$('#cl .r')[i]);if(++i<11)setTimeout(f,170*K())};f()}
 function search(){reset();S.g='Todos';S.q=$('#q').value='baleias';paintG();paintC();if(tv())focusOn($('.r'))}
-$('#segDev').onclick=e=>{const v=e.target.dataset.v;if(v){S.dev=v;S.q=S.gq='';mount()}};$('#segPos').onclick=e=>{const v=e.target.dataset.v;if(v){S.pos=v;mount()}};
+$('#segDev').onclick=e=>{const v=e.target.dataset.v;if(v){S.dev=v;S.q=S.gq='';mount()}};$('#tMin').onclick=e=>{S.min=!S.min;e.target.setAttribute('aria-pressed',S.min);slim()};
 $('#tGuia').onclick=()=>{S.guia=!S.guia;mount()};$('#tSlow').onclick=e=>{S.slow=!S.slow;e.target.setAttribute('aria-pressed',S.slow);dev.style.setProperty('--k',K())};
 addEventListener('resize',fit);
 let lf=0;
@@ -206,7 +220,7 @@ function loop(n){
  if(pl){if(!calm.matches||pl.dr!=pl.i)draw($('.pv canvas',pl.e),CH[pl.i].sc,now()+pl.i*40);pl.dr=pl.i;return}
  const h=$('.hero.play canvas');if(h)draw(h,CH[S.c].sc,now()+S.c*40)}
 /* #tv-cima, #phone-player… abrem logo nesse sítio */
-const H=location.hash.slice(1).split('-');if(['phone','win','tv'].includes(H[0]))S.dev=H[0];if(H.includes('cima'))S.pos='cima';if(H.includes('semguia'))S.guia=false;
+const H=location.hash.slice(1).split('-');if(['phone','win','tv'].includes(H[0]))S.dev=H[0];if(H.includes('lado'))S.pos='lado';if(H.includes('semguia'))S.guia=false;
 mount();requestAnimationFrame(loop);document.fonts?.ready.then(()=>pill($('#gl')));
-if(H.includes('player'))play(next());if(H.includes('menu'))$('[data-menu]').click();if(H.includes('grupos'))sheet();if(H.includes('detalhes'))details(2);if(H.includes('pesquisa'))search();
+if(H.includes('player'))play(next());if(H.includes('menu'))$('[data-menu]').click();if(H.includes('grupos'))sheet();if(H.includes('detalhes'))details(2);if(H.includes('pesquisa'))search();if(H.includes('descer'))descend();
 })();

@@ -92,6 +92,9 @@ origem. O vídeo no destaque fica ligado de origem.
   `docs/maquetes/2026-12-22-lista-aberta/` (abrir `index.html`; `#tv-cima`, `#phone-player`, `#win-lado-menu`… abrem logo nesse sítio).
   Proposto por mim: destaque ao lado (7 canais à vista na TV; em cima só 4), sem botões no destaque (com o rato, ir até eles trocava o
   canal), no telemóvel o destaque é o próprio player, grupos sem caixa, cor fixa por canal tirada do nome, opções num só menu ⋮.
-- Próximo: o João escolhe «ao lado» ou «em cima» e diz o que muda; depois plano e app (`lib/ui/conteudo/tela_conteudo.dart`,
+- Decisão do João (22/12): destaque **em cima**, a mostrar mais canais. Maquete refeita: o destaque começa no topo, ao lado do nome da
+  lista, linhas de 60 (TV) e 52 (Windows), e encolhe para uma faixa ao descer (volta a crescer no topo; nunca em listas curtas, para não
+  abrir e fechar). TV: 6 canais no topo e 8 a descer (eram 4); Windows: 7 e 9 a 10. Pára sempre no começo de uma linha.
+- Próximo: o João confirma a maquete (encolher ou não); depois plano e app (`lib/ui/conteudo/tela_conteudo.dart`,
   `painel_canal.dart`). A seguir, também por aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral
   (curvas do fundo, «1» dos títulos, nomes das listas); a grelha do guia fica para depois, com desenho próprio.
