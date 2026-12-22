@@ -68,7 +68,6 @@ void main() {
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
     expect(textosFocados(), contains('RTP 1'));
     expect(find.text('1 de 2'), findsOneWidget, reason: 'o contador é só dos canais');
-    expect(find.text('2 canais'), findsOneWidget, reason: 'e o total do topo também');
     await teclaDpad(t, k);
     expect(textosFocados(), contains('SPORT TV 1'));
     expect(find.text('2 de 2'), findsOneWidget);
@@ -94,11 +93,13 @@ void main() {
     ]);
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
     await teclaDpad(t, k);
+    await t.pump(); // o SIC só se constrói depois do salto: o realce aparece no frame a seguir
     expect(textosFocados(), contains('SIC'));
     final vista = t.getRect(find.byKey(const Key('lista-canais')));
     expect(vista.contains(FocusManager.instance.primaryFocus!.rect.center), isTrue);
     expect(t.widgetList<MolduraFoco>(find.byType(MolduraFoco)).where((m) => m.focado), hasLength(1));
     await teclaDpad(t, cima);
+    await t.pump();
     expect(textosFocados(), contains('RTP 1'));
     expect(t.widgetList<MolduraFoco>(find.byType(MolduraFoco)).where((m) => m.focado), hasLength(1));
   });

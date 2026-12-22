@@ -128,13 +128,13 @@ void main() {
       await mostrar(t, l);
       // abre em «Todos os canais»
       expect(find.text('1 de 5'), findsOneWidget);
-      await t.tap(find.text('Portugal'));
+      await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Portugal')));
       await t.pump();
       expect(find.text('1 de 2'), findsOneWidget);
       expect(find.text('PT: RTP 1 HD'), findsOneWidget);
       expect(find.text('BBC One'), findsNothing);
 
-      await t.tap(find.text('UK'));
+      await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('UK')));
       await t.pump();
       expect(find.text('BBC One'), findsOneWidget);
       // com um grupo escolhido, a pesquisa só procura nele
@@ -172,7 +172,7 @@ void main() {
         aberto = (c, i);
         return null;
       });
-      await t.tap(find.text('Portugal'));
+      await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Portugal')));
       await t.pump();
       await t.tap(find.byTooltip('Pôr nos favoritos').first);
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
@@ -247,7 +247,10 @@ void main() {
       // cabeçalho: nome da lista, estado da última verificação e validade
       expect(find.text(l.nomeMostrado), findsWidgets);
       expect(find.descendant(of: find.byType(PilulaEstado), matching: find.text('Funciona')), findsOneWidget);
-      expect(find.text('até 16/10/2027'), findsOneWidget);
+      expect(find.textContaining('até 16/10/2027'), findsOneWidget);
+      // e, no ⋮, de quando é a verificação
+      await t.tap(find.byKey(const Key('menu-lista-aberta')));
+      await t.pumpAndSettle();
       expect(find.textContaining('Verificada hoje'), findsOneWidget);
     });
 
@@ -277,18 +280,17 @@ void main() {
       expect(logoTv.width, greaterThan(logo.width));
     });
 
-    testWidgets('no telemóvel os grupos estão num botão que abre uma folha (sem chips)', (t) async {
+    testWidgets('no telemóvel «Grupos» abre a folha, e o escolhido fica no cabeçalho', (t) async {
       _tamanho(t, 400, 800);
       final l = await preparar(t);
       await mostrar(t, l);
-      expect(find.byType(ChoiceChip), findsNothing);
       await t.tap(find.byKey(const Key('botao-grupo')));
       await t.pumpAndSettle();
       expect(find.descendant(of: find.byKey(const Key('folha-grupos')), matching: find.text('Portugal')), findsOneWidget);
       await t.tap(find.descendant(of: find.byKey(const Key('folha-grupos')), matching: find.text('Desporto')));
       await t.pumpAndSettle();
       expect(find.text('Sport TV 1'), findsOneWidget);
-      expect(find.text('Grupo: Desporto'), findsOneWidget);
+      expect(find.text('Desporto'), findsNWidgets(2), reason: 'na fila e no cabeçalho');
     });
 
     testWidgets('setas navegam até um canal e OK abre-o', (t) async {

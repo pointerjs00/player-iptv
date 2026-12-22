@@ -130,16 +130,25 @@ void main() {
       expect(find.text('RTP 1'), findsOneWidget);
       expect(loader, findsNothing);
       expect(srv.pedidos, isEmpty);
-      expect(find.textContaining(RegExp(r'^canais de hoje às \d\d:\d\d$')), findsOneWidget);
-      expect(find.byTooltip('Atualizar a lista de canais'), findsOneWidget);
+      await t.pump(const Duration(milliseconds: 400)); // o ecrã acaba de entrar
+      await t.tap(find.byKey(const Key('menu-lista-aberta')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining(RegExp(r'^canais de hoje às \d\d:\d\d$', multiLine: true)), findsOneWidget);
+      expect(find.text('Atualizar canais'), findsOneWidget);
     });
 
     testWidgets('Atualizar com cache: o loader por cima; Cancelar volta aos canais da cache', (t) async {
       final l = await lista(t, comCache: true);
       await abrir(t, l);
       await esperar(t, () => find.text('RTP 1').evaluate().isNotEmpty);
-      await t.tap(find.byTooltip('Atualizar a lista de canais'));
+      await t.pump(const Duration(milliseconds: 400)); // o ecrã acaba de entrar
+      await t.tap(find.byKey(const Key('menu-lista-aberta')));
       await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.tap(find.text('Atualizar canais'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
       expect(loader, findsOneWidget);
       expect(srv.pedidos, hasLength(1));
       await t.tap(find.widgetWithText(OutlinedButton, 'Cancelar'));

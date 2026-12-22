@@ -292,10 +292,6 @@ const textosIngles = <String, String>{
       'Channel options',
   'Ordem: {0}':
       'Order: {0}',
-  'Grupos escondidos: {0}':
-      'Hidden groups: {0}',
-  'Atualizar a lista de canais':
-      'Update the channel list',
   'Mais opções':
       'More options',
   'Ordem: da lista':
@@ -320,8 +316,6 @@ const textosIngles = <String, String>{
       'All',
   'Todos os canais':
       'All channels',
-  'Grupo: {0}':
-      'Group: {0}',
   'Pesquisar grupos':
       'Search groups',
   'Nenhum grupo':
@@ -2342,4 +2336,6 @@ const textosIngles = <String, String>{
       'Smoother animations, lighter type and clearer messages across the app.',
   'Jogos: resultados maiores, deslizar para mudar de dia e «Esconder resultados», para não saber como ficou.':
       'Matches: larger scores, swipe to change day, and "Hide scores" if you would rather not know the result.',
+  'Programação': 'Programme guide',
+  'Grupos': 'Groups',
 };

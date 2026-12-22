@@ -116,13 +116,33 @@ class ImagemDestaqueLista extends StatelessWidget {
         child: DeslizarCom(
           p: p,
           distancia: -curso,
-          child: ClipRect(
-            child: _esbater(Alignment.bottomCenter, Alignment.topCenter, const [0, .5, 1], const [.04, .38, .7],
-                _esbater(Alignment.centerLeft, Alignment.centerRight, const [0, .55, 1], const [0, .3, .55],
-                    DeslizarCom(p: p, distancia: curso * .6, child: child))),
+          child: _esbater(
+            Alignment.bottomCenter,
+            Alignment.topCenter,
+            const [0, .5, 1],
+            const [.04, .38, .7],
+            _esbater(
+              Alignment.centerLeft,
+              Alignment.centerRight,
+              const [0, .55, 1],
+              const [0, .3, .55],
+              // o corte fica dentro das máscaras e um pouco antes da borda delas: o que a imagem desce
+              // para lá da máscara não é esbatido, e na borda via-se como uma linha
+              ClipRect(clipper: const _SemBorda(), child: DeslizarCom(p: p, distancia: curso * .6, child: child)),
+            ),
           ),
         ),
       );
+}
+
+class _SemBorda extends CustomClipper<Rect> {
+  const _SemBorda();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(1, 0, size.width, math.max(0, size.height - 3));
+
+  @override
+  bool shouldReclip(_SemBorda antes) => false;
 }
 
 /// O que está a dar no canal em destaque, por cima da lista. Com `p` de 0 a 1 passa de inteiro
@@ -249,14 +269,17 @@ class _DestaqueListaState extends State<DestaqueLista> {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(horaCurta(atual.inicio), style: _numeros(apoio)),
                 const SizedBox(width: 12),
-                SizedBox(
-                  width: tv ? 180 : 160,
-                  child: LinearProgressIndicator(
-                    key: const Key('detalhe-progresso'),
-                    value: atual.progresso(agora),
-                    minHeight: 4,
-                    color: Tokens.anelFoco,
-                    backgroundColor: const Color(0x2EFFFFFF),
+                // numa janela estreita ou com a letra grande, encolhe a barra e nunca as horas
+                Flexible(
+                  child: SizedBox(
+                    width: tv ? 180 : 160,
+                    child: LinearProgressIndicator(
+                      key: const Key('detalhe-progresso'),
+                      value: atual.progresso(agora),
+                      minHeight: 4,
+                      color: Tokens.anelFoco,
+                      backgroundColor: const Color(0x2EFFFFFF),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

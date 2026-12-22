@@ -29,6 +29,7 @@ final _pesquisa = find.byKey(const Key('pesquisa-canais'));
 final _filtro = find.byKey(const Key('filtro-grupos'));
 final _grupos = find.byKey(const Key('lista-grupos'));
 final _canais = find.byKey(const Key('lista-canais'));
+final _fila = find.byKey(const Key('fila-grupos'));
 
 /// O texto do ListTile (canal ou grupo) com o foco.
 String? _focado() {
@@ -142,15 +143,12 @@ void main() {
   }
 
   for (final largura in [1100.0, 1800.0]) {
-    testWidgets('a $largura px, «Ordem» e «Grupos escondidos» ficam no canto direito do topo', (t) async {
-      await abrir(t, largura: largura, altura: 900, esconder: _conteudo.canais.first.grupo);
+    testWidgets('a $largura px, a pesquisa e o ⋮ ficam no canto direito do topo', (t) async {
+      await abrir(t, largura: largura, altura: 900);
       final ecra = t.getRect(find.byType(TelaConteudo));
-      final ordem = t.getRect(find.ancestor(of: find.textContaining('Ordem:'), matching: find.byType(OutlinedButton)));
-      final escondidos =
-          t.getRect(find.ancestor(of: find.textContaining('Grupos escondidos:'), matching: find.byType(OutlinedButton)));
-      expect(escondidos.left, greaterThan(ordem.right - 1), reason: 'a ordem antes dos escondidos');
-      // só o botão de atualizar (≈48) e a margem cabem à direita dos dois
-      expect(ecra.right - escondidos.right, lessThan(80), reason: 'encostados à direita, não a meio');
+      final menu = t.getRect(find.byKey(const Key('menu-lista-aberta')));
+      expect(t.getRect(_pesquisa).right, lessThanOrEqualTo(menu.left));
+      expect(ecra.right - menu.right, lessThan(40), reason: 'encostado à direita, não a meio');
     });
   }
 
@@ -368,17 +366,18 @@ void main() {
     expect(_focado(), 'Desporto 1', reason: textosFocados());
   });
 
-  testWidgets('no ecrã estreito há só a pesquisa de canais, e os grupos vão numa fila de chips', (t) async {
+  testWidgets('no ecrã estreito há só a pesquisa de canais, e os grupos vão numa fila', (t) async {
     await abrir(t, largura: 400, altura: 800);
     expect(_filtro, findsNothing);
     expect(_pesquisa, findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, 'Desporto'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, 'Desporto Internacional'), findsOneWidget);
+    expect(find.descendant(of: _fila, matching: find.text('Desporto')), findsOneWidget);
+    final internacional = find.descendant(of: _fila, matching: find.text('Desporto Internacional'));
+    await t.dragUntilVisible(internacional, _fila, const Offset(-60, 0));
     await escrever(t, 'desp');
     expect(find.text('Canais · 31'), findsOneWidget);
     // os chips continuam (a pesquisa é só dos canais) e ficam por cima dos canais
-    expect(find.widgetWithText(ChoiceChip, 'Desporto Internacional'), findsOneWidget);
-    expect(t.getRect(find.widgetWithText(ChoiceChip, 'Desporto')).bottom,
+    expect(find.descendant(of: _fila, matching: find.text('Desporto Internacional')), findsOneWidget);
+    expect(t.getRect(internacional).bottom,
         lessThanOrEqualTo(t.getRect(find.text('Canais · 31')).top));
   });
 
@@ -570,7 +569,7 @@ void main() {
     expect(_nomes(t, _canais).first, 'Canal 00000');
   });
 
-  testWidgets('na TV, com a coluna dos detalhes, «A ordenar…» e «1 de 100000» cabem no cabeçalho', (t) async {
+  testWidgets('na TV, «A ordenar…» e «1 de 100000» cabem no cabeçalho', (t) async {
     final grande = ConteudoLista(['G'], [
       for (var i = 0; i < 100000; i++) Canal(id: '$i', nome: 'Canal $i', grupo: 'G'),
     ]);
@@ -590,7 +589,6 @@ void main() {
     });
     await t.pump();
     await esperar(t, comCanais);
-    expect(find.byKey(const Key('coluna-detalhes')), findsOneWidget);
     expect(find.text('A ordenar…'), findsOneWidget);
     expect(find.text('1 de 100000'), findsOneWidget);
     expect(t.takeException(), isNull, reason: 'nada transborda');
@@ -600,7 +598,16 @@ void main() {
   String? dica(WidgetTester t) =>
       t.widget<TextField>(find.descendant(of: _pesquisa, matching: find.byType(TextField))).decoration?.hintText;
 
-  bool chipEscolhido(WidgetTester t, String texto) => t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, texto)).selected;
+  Finder naFila(String texto) => find.descendant(of: _fila, matching: find.text(texto));
+
+  bool chipEscolhido(WidgetTester t, String texto) =>
+      t
+          .widget<Semantics>(find
+              .ancestor(of: naFila(texto), matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true))
+              .first)
+          .properties
+          .selected ==
+      true;
 
   group('a pesquisa procura só no grupo escolhido', () {
     testWidgets('ao abrir, «Todos os canais» está escolhido (com o foco) e a dica é a de todos', (t) async {
@@ -664,18 +671,19 @@ void main() {
       expect(find.text('$grupoFavoritos · 1'), findsOneWidget);
     });
 
-    testWidgets('no ecrã estreito o 1.º chip é «Todos» e tira a escolha do grupo', (t) async {
+    testWidgets('no ecrã estreito o 1.º da fila é «Todos» e tira a escolha do grupo', (t) async {
       await abrir(t, largura: 400, altura: 800);
-      final chips = find.byType(ChoiceChip);
-      expect(find.descendant(of: chips.first, matching: find.text('Todos')), findsOneWidget);
+      expect(t.widget<Text>(find.descendant(of: _fila, matching: find.byType(Text)).first).data, 'Todos');
       expect(chipEscolhido(t, 'Todos'), isTrue);
-      await t.tap(find.widgetWithText(ChoiceChip, 'Desporto'));
+      await t.tap(naFila('Desporto'));
       await t.pumpAndSettle();
       expect(chipEscolhido(t, 'Todos'), isFalse);
       expect(chipEscolhido(t, 'Desporto'), isTrue);
       await escrever(t, '1');
       expect(find.text('Desporto · 11'), findsOneWidget);
-      await t.tap(find.widgetWithText(ChoiceChip, 'Todos'));
+      await t.dragUntilVisible(naFila('Todos'), _fila, const Offset(60, 0));
+      await t.pumpAndSettle();
+      await t.tap(naFila('Todos'));
       await t.pumpAndSettle();
       expect(chipEscolhido(t, 'Todos'), isTrue);
       await escrever(t, '1');
@@ -709,7 +717,10 @@ void main() {
       await t.tap(find.descendant(of: _grupos, matching: find.text('Notícias')));
       await t.pumpAndSettle();
       expect(dica(t), 'Pesquisar em Notícias');
-      await t.tap(find.byTooltip('Atualizar a lista de canais'));
+      await t.tap(find.byKey(const Key('menu-lista-aberta')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Atualizar canais'));
+      await t.pump();
       // a gravação da cache é IO real: pumps pelo meio até o loader fechar
       for (var i = 0; i < 40 && find.text('A atualizar os canais').evaluate().isNotEmpty || i == 0; i++) {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
@@ -738,10 +749,10 @@ void main() {
     });
   });
 
-  testWidgets('‹ Início sai logo, mesmo com texto na pesquisa', (t) async {
+  testWidgets('← sai logo, mesmo com texto na pesquisa', (t) async {
     await abrir(t);
     await escrever(t, 'desp');
-    await t.tap(find.text('‹ Início'));
+    await t.tap(find.byTooltip('Voltar ao Início'));
     await t.pumpAndSettle();
     expect(find.byType(TelaConteudo), findsNothing);
     expect(find.text('base'), findsOneWidget);

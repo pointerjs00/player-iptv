@@ -518,7 +518,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
 
   void _abrir(Lista l, {bool atualizar = false, String? continuar, String? mostrar}) => Navigator.of(context).push(rotaSuave<void>(
         TelaConteudo(biblioteca: widget.biblioteca, lista: l, atualizar: atualizar, abrirLista: widget.abrirLista,
-            abrir: widget.abrirCanal, continuar: continuar, mostrar: mostrar),
+            abrir: widget.abrirCanal, continuar: continuar, mostrar: mostrar, verificacoes: widget.verificacoes),
       ));
 
   /// Abre o player por cima de Ver TV, no canal [canal] e com os canais do grupo dele (Voltar volta

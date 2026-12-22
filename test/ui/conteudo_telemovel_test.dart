@@ -13,8 +13,8 @@ import 'ajuda_dpad.dart';
 import 'apoio_telemovel.dart';
 
 /// A lista aberta num telemóvel ao alto (360×800 e 412×915, letra a 1 e a 1,3, com a Roboto): o
-/// topo com o nome em duas linhas, ⟳ e um menu ⋮; os grupos num botão que abre um bottom sheet
-/// com pesquisa; o nome do canal em duas linhas; e nada transborda. A TV fica com as duas colunas.
+/// topo com o nome em duas linhas e um menu ⋮; os grupos numa fila que desliza, com um botão que abre
+/// um bottom sheet com pesquisa; o nome do canal em duas linhas; e nada transborda. A TV fica com as duas colunas.
 
 const _nomeLista = '001ALFA 070927 A lista com um nome bem comprido';
 const _canalLongo = '|PT| SPORT TV 1 FHD (DIRETO)';
@@ -28,6 +28,7 @@ final _conteudo = ConteudoLista(_grupos, [
 ]);
 
 final _botaoGrupo = find.byKey(const Key('botao-grupo'));
+final _fila = find.byKey(const Key('fila-grupos'));
 final _folha = find.byKey(const Key('folha-grupos'));
 final _menu = find.byKey(const Key('menu-lista-aberta'));
 
@@ -105,14 +106,22 @@ void main() {
   Finder linhaDaFolha(String texto) =>
       find.ancestor(of: find.descendant(of: _folha, matching: find.text(texto)), matching: find.byType(ListTile));
 
-  noAndroid('topo: ← , o nome em até 2 linhas, «N canais», ⟳ e ⋮', (t, ecra) async {
+  /// O grupo escolhido: o que está marcado na fila e o nome no cabeçalho dos canais.
+  void escolhido(WidgetTester t, String naFila, String noCabecalho) {
+    final marcado = find.descendant(
+        of: _fila, matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true));
+    expect(find.descendant(of: marcado, matching: find.text(naFila)).hitTestable(), findsOneWidget,
+        reason: 'marcado na fila, e à vista');
+    expect(find.text(noCabecalho), findsWidgets);
+  }
+
+  noAndroid('topo: ← , o nome em até 2 linhas e ⋮; «N canais» no cabeçalho deles', (t, ecra) async {
     await abrir(t);
     final nome = find.text(_nomeLista);
     expect(nome, findsOneWidget);
     expect(t.widget<Text>(nome).maxLines, 2);
-    expect(find.text('${_conteudo.canais.length} canais'), findsOneWidget);
+    expect(find.text('${_conteudo.canais.length - 12} canais'), findsOneWidget, reason: 'sem os escondidos');
     alvo48(t, botao('Voltar ao Início'));
-    alvo48(t, botao('Atualizar a lista de canais'));
     alvo48(t, find.descendant(of: _menu, matching: find.byType(IconButton)));
     noEcra(t, _menu, ecra);
     // os botões «Ordem» e «Grupos escondidos» saíram do topo (estão no ⋮)
@@ -159,11 +168,10 @@ void main() {
     expect(linhaDaFolha('Grupo 12'), findsNothing);
   });
 
-  noAndroid('os grupos: um botão «Grupo: …» abre a folha com pesquisa e contagens; escolher fecha-a',
+  noAndroid('os grupos: «Grupos» abre a folha com pesquisa e contagens; escolher fecha-a',
       (t, ecra) async {
     await abrir(t);
-    expect(find.byType(ChoiceChip), findsNothing, reason: 'sem a fila de chips');
-    expect(find.descendant(of: _botaoGrupo, matching: find.text('Grupo: Todos os canais')), findsOneWidget);
+    escolhido(t, 'Todos', 'Todos os canais');
     alvo48(t, _botaoGrupo);
     await abrirFolha(t);
     // pesquisa, «Todos os canais», Favoritos, Vistos e cada grupo com a contagem
@@ -186,7 +194,7 @@ void main() {
     await t.tap(linhaDaFolha('Grupo 10'));
     await t.pumpAndSettle();
     expect(_folha, findsNothing);
-    expect(find.descendant(of: _botaoGrupo, matching: find.text('Grupo: Grupo 10')), findsOneWidget);
+    escolhido(t, 'Grupo 10', 'Grupo 10');
     expect(find.text('Grupo 10 canal 1'), findsOneWidget);
     expect(find.text('Grupo 3 canal 1'), findsNothing);
     // e «Todos os canais» volta a mostrar todos
@@ -198,7 +206,7 @@ void main() {
     await t.tap(linhaDaFolha('Todos os canais'));
     await t.pumpAndSettle();
     expect(_folha, findsNothing);
-    expect(find.descendant(of: _botaoGrupo, matching: find.text('Grupo: Todos os canais')), findsOneWidget);
+    escolhido(t, 'Todos', 'Todos os canais');
     expect(find.text(_canalLongo), findsOneWidget);
   });
 
@@ -210,7 +218,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(linhaDaFolha('Grupo 11'));
     await t.pumpAndSettle();
-    expect(find.descendant(of: _botaoGrupo, matching: find.text('Grupo: Grupo 11')), findsOneWidget);
+    escolhido(t, 'Grupo 11', 'Grupo 11');
     await abrirFolha(t);
     final linha = linhaDaFolha('Grupo 11');
     expect(linha.hitTestable(), findsOneWidget, reason: 'o grupo escolhido à vista, sem deslizar');
@@ -249,7 +257,21 @@ void main() {
     await t.flingFrom(pega, const Offset(0, 600), 2000);
     await t.pumpAndSettle();
     expect(_folha, findsNothing);
-    expect(find.descendant(of: _botaoGrupo, matching: find.text('Grupo: Todos os canais')), findsOneWidget);
+    escolhido(t, 'Todos', 'Todos os canais');
+  });
+
+  noAndroid('tocar num grupo da fila mostra os canais dele, sem abrir a folha', (t, ecra) async {
+    await abrir(t);
+    final grupo = find.descendant(of: _fila, matching: find.text('Grupo 1'));
+    await t.dragUntilVisible(grupo, _fila, const Offset(-80, 0));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.ancestor(of: grupo, matching: find.byType(InkWell)).first).height, greaterThanOrEqualTo(48));
+    await t.tap(grupo);
+    await t.pumpAndSettle();
+    expect(_folha, findsNothing);
+    escolhido(t, 'Grupo 1', 'Grupo 1');
+    expect(find.text('2 canais'), findsOneWidget);
+    expect(find.text('Grupo 2 canal 1'), findsNothing);
   });
 
   noAndroid('os canais: o nome em até 2 linhas, inteiro; sem o contador «1 de N»', (t, ecra) async {
@@ -277,26 +299,31 @@ void main() {
     dentroDaLinha(t, find.descendant(of: linhaDoCanal(find.text(_canalLongo)), matching: find.text('Grupo 1')));
   });
 
-  testWidgets('na TV continuam as duas colunas, os botões do topo e o contador', (t) async {
+  testWidgets('na TV: as duas colunas, o destaque, o ⋮ e o contador', (t) async {
     ecraTvTeste(t, largura: 960, altura: 540);
     await abrir(t, app: appTeste);
     expect(find.byKey(const Key('lista-grupos')), findsOneWidget);
     expect(find.byKey(const Key('filtro-grupos')), findsOneWidget);
     expect(_botaoGrupo, findsNothing);
-    expect(_menu, findsNothing);
-    expect(find.text('Ordem: da lista'), findsOneWidget);
+    expect(_fila, findsNothing);
+    expect(_menu, findsOneWidget);
+    expect(find.byKey(const Key('destaque-lista')), findsOneWidget);
+    expect(find.byKey(const Key('ordem-canais')), findsNothing, reason: 'na TV a ordem está no menu');
     expect(find.byKey(const Key('contador-canais')), findsOneWidget);
-    expect(find.text('‹ Início'), findsOneWidget);
+    expect(find.byTooltip('Voltar ao Início'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
-  testWidgets('no Windows (largo, sem TV) também fica tudo igual', (t) async {
+  testWidgets('no Windows (largo, sem TV): o mesmo, com a ordem à mão', (t) async {
     t.view.physicalSize = const Size(1280, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await abrir(t, app: appTeste);
     expect(find.byKey(const Key('lista-grupos')), findsOneWidget);
     expect(_botaoGrupo, findsNothing);
-    expect(_menu, findsNothing);
+    expect(_menu, findsOneWidget);
+    expect(find.byKey(const Key('destaque-lista')), findsOneWidget);
+    expect(find.byKey(const Key('ordem-canais')), findsOneWidget);
     expect(find.byKey(const Key('contador-canais')), findsOneWidget);
   });
 }

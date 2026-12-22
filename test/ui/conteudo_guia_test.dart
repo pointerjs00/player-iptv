@@ -18,7 +18,7 @@ import '../guia/servico_guia_test.dart' show FonteFalsa, agora;
 import 'ajuda_dpad.dart';
 import 'apoio_telemovel.dart';
 
-/// O guia (EPG) em Ver TV: a coluna dos detalhes do canal com o foco (TV e computador), a
+/// O guia (EPG) em Ver TV: o destaque com o canal onde se está (TV e computador), a
 /// pesquisa pelo programa a dar ou o seguinte, e no telemóvel o «Agora: …» e a folha dos detalhes.
 
 final _conteudo = ConteudoLista(['Portugal', 'Desporto'], const [
@@ -42,9 +42,9 @@ Map<String, List<Programa>> _guia() => {
     };
 
 final _pesquisa = find.byKey(const Key('pesquisa-canais'));
-final _coluna = find.byKey(const Key('coluna-detalhes'));
+final _destaque = find.byKey(const Key('destaque-lista'));
 
-Finder _naColuna(Finder f) => find.descendant(of: _coluna, matching: f);
+Finder _noDestaque(Finder f) => find.descendant(of: _destaque, matching: f);
 
 void main() {
   late Directory pasta;
@@ -113,15 +113,18 @@ void main() {
 
     final sic = find.descendant(of: find.byKey(const Key('lista-canais')), matching: find.text('SIC'));
 
-    testWidgets('cada linha diz o programa a dar, e os detalhes seguem o rato', (t) async {
+    testWidgets('cada linha diz o programa a dar, e o destaque segue o rato', (t) async {
       try {
         await noWindows(t);
         expect(find.byKey(const Key('linha-agora')), findsNWidgets(3), reason: 'a SIC não tem guia');
         final rato = await t.createGesture(kind: PointerDeviceKind.mouse);
         await rato.addPointer(location: Offset.zero);
         await rato.moveTo(t.getCenter(sic));
+        await t.pump(const Duration(milliseconds: 100));
+        expect(_noDestaque(find.text('SIC', findRichText: true)), findsNothing, reason: 'só de passagem não muda');
+        await t.pump(const Duration(milliseconds: 600));
         await t.pumpAndSettle();
-        expect(_naColuna(find.text('SIC', findRichText: true)), findsOneWidget);
+        expect(_noDestaque(find.text('SIC', findRichText: true)), findsOneWidget);
         await rato.removePointer();
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -164,29 +167,31 @@ void main() {
     });
   });
 
-  group('TV (960×540): a coluna dos detalhes', () {
-    testWidgets('o canal com o foco: nome, número, grupo, agora (com progresso e descrição), a seguir e depois',
+  group('TV (960×540): o destaque', () {
+    testWidgets('o canal com o foco: nome, número, grupo, agora (com progresso e descrição) e a seguir',
         (t) async {
       ecraTvTeste(t);
       await abrir(t);
-      expect(_coluna, findsOneWidget);
+      expect(_destaque, findsOneWidget);
       expect(t.takeException(), isNull, reason: 'nada transborda a 960');
       // → dos grupos vai ao 1.º canal
       await tecla(t, LogicalKeyboardKey.arrowRight);
       await t.pumpAndSettle();
-      expect(_naColuna(find.text('RTP 1', findRichText: true)), findsOneWidget);
-      expect(_naColuna(find.text('Canal 1 · Portugal')), findsOneWidget);
-      expect(_naColuna(find.text('Telejornal')), findsOneWidget);
-      expect(_naColuna(find.text('As notícias do dia, com o tempo.')), findsOneWidget);
-      expect(_naColuna(find.text('${intervaloPrograma(_guia()['1']![0])} · faltam 15 min')), findsOneWidget);
+      expect(_noDestaque(find.text('RTP 1', findRichText: true)), findsOneWidget);
+      expect(_noDestaque(find.text('Canal 1 · Portugal')), findsOneWidget);
+      expect(_noDestaque(find.text('Telejornal')), findsOneWidget);
+      expect(_noDestaque(find.text('As notícias do dia, com o tempo.')), findsOneWidget);
+      expect(_noDestaque(find.text('faltam 15 min')), findsOneWidget);
+      for (final h in [agora - 900, agora + 900]) {
+        expect(_noDestaque(find.text(horaCurta(h))), findsOneWidget);
+      }
       expect(t.widget<LinearProgressIndicator>(find.byKey(const Key('detalhe-progresso'))).value, closeTo(.5, 1e-9));
-      expect(_naColuna(find.text('Novela da noite')), findsOneWidget);
-      expect(_naColuna(find.text('Filme')), findsOneWidget, reason: 'o que vem depois, numa linha');
-      // ↓ passa ao seguinte: os detalhes acompanham
+      expect(_noDestaque(find.text('Novela da noite')), findsOneWidget);
+      // ↓ passa ao seguinte: o destaque acompanha
       await tecla(t, LogicalKeyboardKey.arrowDown);
       await t.pumpAndSettle();
-      expect(_naColuna(find.text('SIC', findRichText: true)), findsOneWidget);
-      expect(_naColuna(find.text('Sem programação disponível.')), findsOneWidget);
+      expect(_noDestaque(find.text('SIC', findRichText: true)), findsOneWidget);
+      expect(_noDestaque(find.text('Sem programação disponível.')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
@@ -200,22 +205,45 @@ void main() {
       await tecla(t, LogicalKeyboardKey.arrowDown); // Sport TV 1 (tem guia)
       await t.pump(const Duration(milliseconds: 100));
       await tecla(t, LogicalKeyboardKey.arrowUp); // de volta à SIC, e fica
+      await t.pump(const Duration(milliseconds: 100)); // o destaque passa a ser a SIC
       await t.pump(PainelCanal.atraso + const Duration(milliseconds: 100));
       await t.pumpAndSettle();
       expect(fonte.pedidosCanal, ['2']);
     });
 
-    testWidgets('uma lista sem guia (M3U): os detalhes do canal e «Esta lista não tem programação.»', (t) async {
+    testWidgets('uma lista sem guia (M3U): o canal e «Esta lista não tem programação.»', (t) async {
       ecraTvTeste(t);
       await abrir(t, comGuia: false);
-      expect(_naColuna(find.text('RTP 1', findRichText: true)), findsOneWidget);
-      expect(_naColuna(find.byKey(const Key('sem-guia'))), findsOneWidget);
+      expect(_noDestaque(find.text('RTP 1', findRichText: true)), findsOneWidget);
+      expect(_noDestaque(find.byKey(const Key('sem-guia'))), findsOneWidget);
     });
 
-    testWidgets('numa janela estreita (< 900) não há coluna dos detalhes', (t) async {
+    testWidgets('numa janela estreita (800) o destaque encolhe e nada transborda', (t) async {
       ecraTvTeste(t, largura: 800, altura: 600);
       await abrir(t);
-      expect(_coluna, findsNothing);
+      expect(_noDestaque(find.text('Telejornal')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('«Programação», no menu do canal, mostra o que dá agora, a seguir e depois', (t) async {
+      ecraTvTeste(t);
+      await abrir(t);
+      await tecla(t, LogicalKeyboardKey.arrowRight);
+      await t.pumpAndSettle();
+      await tecla(t, LogicalKeyboardKey.contextMenu);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Programação'));
+      await t.pumpAndSettle();
+      final janela = find.byKey(const Key('programacao-canal'));
+      for (final p in ['Telejornal', 'Novela da noite', 'Filme']) {
+        expect(find.descendant(of: janela, matching: find.text(p)), findsOneWidget);
+      }
+      // fechar devolve o foco ao canal
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(janela, findsNothing);
+      expect(textosFocados(), contains('RTP 1'));
+      expect(t.takeException(), isNull);
     });
   });
 
@@ -240,7 +268,7 @@ void main() {
     testWidgets('a pesquisa num grupo procura o programa só nesse grupo', (t) async {
       ecraTvTeste(t);
       await abrir(t);
-      await t.tap(find.text('Portugal'));
+      await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Portugal')));
       await t.pumpAndSettle();
       await escrever(t, 'benfica');
       expect(find.text('Nenhum canal.'), findsOneWidget);
@@ -270,7 +298,7 @@ void main() {
 
     noAndroid('«Agora: …» por baixo do nome; o toque longo abre os detalhes, com Ver e os favoritos', (t, ecra) async {
       final l = await abrir(t, app: appTelemovel);
-      expect(_coluna, findsNothing);
+      expect(_destaque, findsNothing);
       expect(find.text('Agora: Telejornal'), findsOneWidget);
       expect(find.text('Agora: Futebol: Benfica x Porto'), findsOneWidget);
       await t.longPress(find.widgetWithText(ListTile, 'RTP 1'));

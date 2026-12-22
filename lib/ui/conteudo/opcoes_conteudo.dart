@@ -12,14 +12,15 @@ import '../design/design.dart';
 import '../realce_foco.dart';
 import '../../idioma/idioma.dart';
 
-enum OpcaoCanais { esconderGrupo, mostrarGrupo, ordemLista, ordemAz, verEscondidos, ocultarEscondidos }
+enum OpcaoCanais { programacao, esconderGrupo, mostrarGrupo, ordemLista, ordemAz, verEscondidos, ocultarEscondidos }
 
-/// O menu (centrado, para o comando). `grupo` null = sem ações de grupo; `soGrupo` = só as do grupo.
+/// O menu (centrado, para o comando). `canal` = o nome do que tem programação para ver; `grupo` null = sem ações de grupo; `soGrupo` = só as do grupo.
 /// Devolve a opção escolhida (null = Voltar).
 Future<OpcaoCanais?> mostrarOpcoesCanais(BuildContext context,
-    {String? grupo, bool grupoEscondido = false, bool soGrupo = false, required OrdemCanais ordem,
+    {String? canal, String? grupo, bool grupoEscondido = false, bool soGrupo = false, required OrdemCanais ordem,
     required bool verEscondidos, required int escondidos}) {
   final itens = <(OpcaoCanais, String, String?, IconData, bool)>[
+    if (canal != null) (OpcaoCanais.programacao, tr('Programação'), canal, Icons.calendar_view_day_outlined, false),
     if (grupo != null)
       grupoEscondido
           ? (OpcaoCanais.mostrarGrupo, tr('Mostrar o grupo'), grupo, Icons.visibility_outlined, false)

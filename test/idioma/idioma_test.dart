@@ -74,9 +74,9 @@ void main() {
   });
 
   test('tr: português por omissão, inglês com Idioma.en, marcas trocadas pelos argumentos', () {
-    expect(tr('Grupo: {0}', ['Desporto']), 'Grupo: Desporto');
+    expect(tr('Canal {0}', ['Desporto']), 'Canal Desporto');
     idiomaApp.value = Idioma.en;
-    expect(tr('Grupo: {0}', ['Desporto']), 'Group: Desporto');
+    expect(tr('Canal {0}', ['Desporto']), 'Channel Desporto');
     expect(tr('um texto sem tradução'), 'um texto sem tradução');
   });
 

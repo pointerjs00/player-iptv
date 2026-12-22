@@ -22,6 +22,7 @@ class CampoTv extends StatefulWidget {
     this.onSubmitted,
     this.textInputAction,
     this.aoSeta,
+    this.aoDescer,
   });
 
   final InputDecoration decoration;
@@ -46,6 +47,9 @@ class CampoTv extends StatefulWidget {
   /// ESQUERDA/DIREITA antes de o campo as tratar: recebe a tecla e se o campo está a escrever;
   /// devolve true se já tratou (por exemplo, saltou para o campo ao lado).
   final bool Function(LogicalKeyboardKey tecla, bool aEscrever)? aoSeta;
+
+  /// BAIXO, antes da procura do costume: devolve true se já levou o foco para algum lado.
+  final bool Function()? aoDescer;
 
   @override
   State<CampoTv> createState() => _CampoTvState();
@@ -134,6 +138,7 @@ class _CampoTvState extends State<CampoTv> {
     }
     if ((k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowUp) &&
         !(variasLinhas && _aEscrever && !_naPonta(baixo: k == LogicalKeyboardKey.arrowDown))) {
+      if (k == LogicalKeyboardKey.arrowDown && (widget.aoDescer?.call() ?? false)) return KeyEventResult.handled;
       final moveu =
           _foco.focusInDirection(k == LogicalKeyboardKey.arrowDown ? TraversalDirection.down : TraversalDirection.up);
       // sem nada nessa direção, quem está à volta decide (por exemplo CIMA no topo de uma secção

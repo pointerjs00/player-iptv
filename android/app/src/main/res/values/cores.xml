@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- O fundo da app: abre escura, sem um clarão branco antes do primeiro ecrã -->
+    <color name="fundo">#040A19</color>
+</resources>

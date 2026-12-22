@@ -312,17 +312,26 @@ void main() {
   });
 
   testWidgets('I6/Task 8: "Atualizar" abre o loader com o foco em "Cancelar"; Cancelar devolve o foco ao '
-      '"Atualizar"', (t) async {
+      'menu', (t) async {
     _tamanho(t, 1200, 800);
     final l = await comCache(t, pequena);
     await mostrar(t, l);
-    await _irPara(t, 'Atualizar');
+    // está no menu ⋮ («Atualizar canais»)
+    await _irPara(t, 'Mais opções');
+    await _tecla(t, LogicalKeyboardKey.select);
+    await t.pumpAndSettle();
+    for (var i = 0; i < 6 && !_focado().contains('Atualizar canais'); i++) {
+      await _tecla(t, LogicalKeyboardKey.arrowDown);
+    }
+    expect(_focado(), contains('Atualizar canais'));
     await _tecla(t, LogicalKeyboardKey.select);
     await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
     expect(_focado(), contains('Cancelar'));
     await _tecla(t, LogicalKeyboardKey.select);
     await t.pump();
-    expect(_focado(), contains('Atualizar'));
+    await t.pump();
+    expect(_focado(), contains('Mais opções'));
     expect(find.text('PT: RTP 1 HD'), findsOneWidget, reason: 'os canais da cache continuam');
     await _fechar(t);
   });
@@ -570,13 +579,13 @@ void main() {
       final vistos = <String>{};
       final falhas = await _semRealceAoPercorrer(t, 14, vistos: vistos);
       expect(falhas, isEmpty);
-      expect(vistos, containsAll(['Portugal | 2', 'PT: RTP 1 HD', 'Atualizar a lista de canais']), reason: '$vistos');
+      expect(vistos, containsAll(['Portugal | 2', 'PT: RTP 1 HD', 'Mais opções']), reason: '$vistos');
       expect(vistos, isNot(contains('Pôr nos favoritos')));
     });
 
-    testWidgets('T1: Conteúdo estreito — os grupos em chips têm realce', (t) async {
+    testWidgets('T1: Conteúdo estreito — os grupos na fila têm realce', (t) async {
       _realceTv();
-      // estreito mas não telemóvel (este, < 600, tem o botão «Grupo: …» em vez dos chips)
+      // estreito mas não telemóvel (este, < 600, é só para o toque)
       _tamanho(t, 650, 800);
       final l = await comCache(t, pequena);
       await mostrar(t, l);

@@ -208,7 +208,7 @@ void main() {
     expect(_focado(), 'Todos os canais');
 
     // as opções no topo (ao alcance das setas): mostrar os escondidos
-    await t.tap(find.byTooltip('Opções dos canais'));
+    await t.tap(find.byKey(const Key('menu-lista-aberta')));
     await t.pumpAndSettle();
     await t.tap(find.text('Mostrar grupos escondidos (1)'));
     await t.pumpAndSettle();
@@ -245,14 +245,14 @@ void main() {
     expect(cabecalho, findsNWidgets(2));
 
     // 2. ocultar os escondidos com um deles escolhido
-    await t.tap(find.byTooltip('Opções dos canais'));
+    await t.tap(find.byKey(const Key('menu-lista-aberta')));
     await t.pumpAndSettle();
     await t.tap(find.text('Mostrar grupos escondidos (1)'));
     await t.pumpAndSettle();
     await t.tap(grupo('Desporto'));
     await t.pumpAndSettle();
     expect(_nomesCanais(t), ['Sport TV 1', 'Eleven']);
-    await t.tap(find.byTooltip('Opções dos canais'));
+    await t.tap(find.byKey(const Key('menu-lista-aberta')));
     await t.pumpAndSettle();
     await t.tap(find.text('Ocultar grupos escondidos'));
     await t.pumpAndSettle();
@@ -278,28 +278,20 @@ void main() {
     await mostrar(t, l);
     // abre em «Todos os canais», pela ordem da lista
     expect(_nomesCanais(t), ['SIC', 'RTP 1', 'Sport TV 1', 'BBC One', 'Eleven']);
-    // de «Todos os canais», CIMA leva ao filtro dos grupos e outra vez ao "‹ Início"
+    // de «Todos os canais», CIMA leva ao filtro dos grupos e outra vez ao ← do topo
     await _tecla(t, LogicalKeyboardKey.arrowUp);
     await _tecla(t, LogicalKeyboardKey.arrowUp);
-    expect(textosFocados(), '‹ Início');
-    // as opções (Ordem, Grupos escondidos, Atualizar) estão juntas no canto direito, por cima da
-    // coluna dos canais: BAIXO volta ao filtro dos grupos, DIREITA vai à pesquisa dos canais, CIMA
-    // chega às opções e ESQUERDA anda até à "Ordem"
-    await _tecla(t, LogicalKeyboardKey.arrowDown);
-    await _tecla(t, LogicalKeyboardKey.arrowRight);
-    await _tecla(t, LogicalKeyboardKey.arrowUp);
-    for (var i = 0; i < 4; i++) {
-      final ctx = FocusManager.instance.primaryFocus?.context;
-      if (ctx?.findAncestorWidgetOfExactType<Tooltip>()?.message == 'Opções dos canais') break;
-      await _tecla(t, LogicalKeyboardKey.arrowLeft);
+    expect(textosFocados(), 'Voltar ao Início');
+    // o ⋮ está no canto direito, ao lado da pesquisa
+    for (var i = 0; i < 4 && textosFocados() != 'Mais opções'; i++) {
+      await _tecla(t, LogicalKeyboardKey.arrowRight);
     }
-    expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<Tooltip>()?.message,
-        'Opções dos canais');
+    expect(textosFocados(), 'Mais opções');
     await _tecla(t, LogicalKeyboardKey.select);
-    for (var i = 0; i < 5 && _focado() != 'Ordenar A–Z'; i++) {
+    for (var i = 0; i < 5 && textosFocados() != 'Ordem: A–Z'; i++) {
       await _tecla(t, LogicalKeyboardKey.arrowDown);
     }
-    expect(_focado(), 'Ordenar A–Z');
+    expect(textosFocados(), 'Ordem: A–Z');
     await _tecla(t, LogicalKeyboardKey.select);
     expect(_nomesCanais(t), ['BBC One', 'Eleven', 'RTP 1', 'SIC', 'Sport TV 1']);
     expect(l.ordemCanais, OrdemCanais.az);
@@ -397,7 +389,7 @@ void main() {
       return bib.listas.single;
     }
 
-    testWidgets('cada canal ocupa uma linha inteira (mesmo dx, dy diferente); os detalhes ficam numa coluna à direita',
+    testWidgets('cada canal ocupa uma linha inteira (mesmo dx, dy diferente); o destaque fica por cima da lista',
         (t) async {
       final l = await comCanais(t, 54);
       await mostrar(t, l);
@@ -405,17 +397,14 @@ void main() {
       final b = t.getTopLeft(find.widgetWithText(ListTile, 'Canal 2'));
       expect(b.dx, a.dx);
       expect(b.dy, greaterThan(a.dy));
-      expect(b.dy - a.dy, 56);
-      // a linha vai de ponta a ponta da área dos canais, e a coluna dos detalhes fica à direita dela
+      expect(b.dy - a.dy, 52);
+      // a linha vai de ponta a ponta da área dos canais, e o destaque fica por cima dela
       final linha = t.getRect(find.widgetWithText(ListTile, 'Canal 1'));
-      final detalhes = t.getRect(find.byKey(const Key('coluna-detalhes')));
-      expect(linha.width, greaterThan(450));
-      expect(detalhes.left, greaterThan(linha.right));
-      expect(
-          find.descendant(
-              of: find.byKey(const Key('coluna-detalhes')), matching: find.text('Canal 1', findRichText: true)),
-          findsOneWidget,
-          reason: 'sem foco num canal, os detalhes são os do primeiro');
+      final destaque = t.getRect(find.byKey(const Key('destaque-lista')));
+      expect(linha.width, greaterThan(900));
+      expect(destaque.bottom, lessThanOrEqualTo(linha.top));
+      expect(t.widget<RichText>(find.byKey(const Key('detalhe-nome'))).text.toPlainText(), 'Canal 1',
+          reason: 'sem foco num canal, o destaque é o primeiro');
     });
 
     testWidgets('o cabeçalho mostra o grupo e "2 de 54" com o foco no 2.º canal', (t) async {
@@ -429,15 +418,25 @@ void main() {
       expect(find.text('Canal 1'), findsOneWidget);
     });
 
-    testWidgets('o topo tem a ordem, os grupos escondidos e o contador de canais', (t) async {
+    testWidgets('no computador, a ordem muda-se com um toque por cima da lista; os escondidos estão no ⋮', (t) async {
       final l = await comCanais(t, 54);
       await mostrar(t, l);
-      expect(find.text('‹ Início'), findsOneWidget);
-      expect(find.text('54 canais'), findsOneWidget);
-      expect(find.text('Ordem: da lista'), findsOneWidget);
-      expect(find.textContaining('Grupos escondidos'), findsNothing, reason: 'não há nenhum escondido');
+      expect(find.byTooltip('Voltar ao Início'), findsOneWidget);
       expect(find.text('Pesquisar canais ou número'), findsOneWidget);
       expect(find.text('Filtrar grupos'), findsOneWidget);
+      final ordem = find.byKey(const Key('ordem-canais'));
+      expect(t.getRect(ordem).right, greaterThan(t.getRect(find.byKey(const Key('lista-canais'))).right - 40),
+          reason: 'encostada à direita');
+      await t.tap(find.text('Ordem da lista'));
+      await t.pumpAndSettle();
+      expect(l.ordemCanais, OrdemCanais.az);
+      expect(find.descendant(of: ordem, matching: find.text('A–Z')), findsOneWidget);
+      await t.tap(ordem);
+      await t.pumpAndSettle();
+      expect(l.ordemCanais, OrdemCanais.lista);
+      await t.tap(find.byKey(const Key('menu-lista-aberta')));
+      await t.pumpAndSettle();
+      expect(find.text('Mostrar grupos escondidos (0)'), findsOneWidget);
     });
 
     testWidgets('OK mantido põe nos favoritos, avisa com "Desfazer", e Desfazer repõe', (t) async {
