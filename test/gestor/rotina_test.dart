@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
@@ -16,6 +17,7 @@ import 'package:player_iptv/verificar/estado.dart';
 import 'package:player_iptv/ui/gestor/cartao_rotina.dart' show MomentoRotina, momentoDe;
 import 'package:player_iptv/verificar/servico.dart';
 import 'package:player_iptv/verificar/verificador.dart';
+import 'package:player_iptv/verificar/video.dart' show AmostraVideo, amostraZona;
 
 const _sa = 'https://a.pt/', _sb = 'https://b.pt/';
 
@@ -48,6 +50,9 @@ class _Falso extends Verificador {
   final comecadas = <String>[];
   final porta = Completer<void>();
 
+  /// Deixa o nome do servidor como se fosse o início do vídeo.
+  bool comVideo = false;
+
   /// Com ela, a 2.ª volta das «inc…» espera e depois funciona.
   Completer<void>? prenderSegunda;
 
@@ -56,6 +61,7 @@ class _Falso extends Verificador {
       {Duration timeout = const Duration(seconds: 8), Cancelamento? cancelamento, Aviso? aviso}) async {
     final h = Uri.parse(conta.endereco).host;
     comecadas.add(h);
+    if (comVideo) (Zone.current[amostraZona] as AmostraVideo?)?.bytes = Uint8List.fromList(h.codeUnits);
     if (h.startsWith('presa')) {
       while (!porta.isCompleted) {
         cancelamento?.verificar();
@@ -95,7 +101,7 @@ void main() {
   late Rotina r;
 
   Rotina criar(Map<String, List<String>?> dao,
-      {Duration espera = const Duration(milliseconds: 5), int muitas = 200, int? workers}) {
+      {Duration espera = const Duration(milliseconds: 5), int muitas = 200, int? workers, Future<Uint8List?> Function(Uint8List)? tirarImagem}) {
     fontes = _Fontes(dao);
     falso = _Falso();
     servico = ServicoVerificacao(bib,
@@ -113,6 +119,7 @@ void main() {
         preferencias: prefs,
         espera: espera,
         muitas: muitas,
+        tirarImagem: tirarImagem,
         agora: () => DateTime(2026, 3, 10, 20));
     addTearDown(r.dispose);
     return r;
@@ -229,6 +236,69 @@ void main() {
       await _ate(() => r.naMeta && r.fase == FaseRotina.fim);
       expect(servico.aVerificar(area.listas.first.id), isTrue);
       falso.porta.complete();
+    });
+  });
+
+  group('imagem do canal', () {
+    test('só das que funcionam, uma de cada vez, sem a verificação esperar; sem imagem não há nada', () async {
+      var aoMesmoTempo = 0, pior = 0;
+      final porta = Completer<void>();
+      criar({_sa: ['boa1', 'ma1', 'boa2', 'boa3']}, tirarImagem: (v) async {
+        pior = ++aoMesmoTempo > pior ? aoMesmoTempo : pior;
+        await porta.future;
+        aoMesmoTempo--;
+        final h = String.fromCharCodes(v);
+        if (h.startsWith('boa2')) return null;
+        if (h.startsWith('boa3')) throw StateError('vídeo cortado');
+        return v;
+      });
+      falso.comVideo = true;
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      Lista l(String h) => bib.listas.firstWhere((l) => _host(l) == h);
+      expect(r.imagemDe(l('boa1')), isNull);
+      porta.complete();
+      await _ate(() => r.imagemDe(l('boa1')) != null);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(String.fromCharCodes(r.imagemDe(l('boa1'))!), 'boa1.tv');
+      expect(r.imagemDe(l('boa2')), isNull);
+      expect(r.imagemDe(l('boa3')), isNull);
+      expect(pior, 1);
+    });
+
+    test('não guarda mais do que as que se mostram', () async {
+      var pedidas = 0;
+      criar({_sa: [for (var i = 0; i < 26; i++) 'boa$i']}, tirarImagem: (v) async {
+        pedidas++;
+        return v;
+      });
+      falso.comVideo = true;
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim && pedidas >= Rotina.maximoImagens);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(pedidas, Rotina.maximoImagens);
+    });
+
+    test('outra vez «Atualizar tudo»: a imagem é a de agora', () async {
+      final abertas = <Completer<void>>[];
+      var n = 0;
+      criar({_sa: ['boa1']}, tirarImagem: (v) async {
+        final minha = ++n;
+        await (abertas..add(Completer<void>())).last.future;
+        return Uint8List.fromList([minha]);
+      });
+      falso.comVideo = true;
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim && n == 1);
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect(n, 1);
+      abertas[0].complete();
+      await _ate(() => n == 2);
+      expect(r.imagemDe(bib.listas.single), isNull, reason: 'a antiga não serve');
+      abertas[1].complete();
+      await _ate(() => r.imagemDe(bib.listas.single) != null);
+      expect(r.imagemDe(bib.listas.single), [2]);
     });
   });
 

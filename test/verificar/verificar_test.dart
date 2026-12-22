@@ -105,6 +105,17 @@ void main() {
       expect(await e('/proibido', inc: true), EstadoV.inconclusivo);
       expect(await e('/naoexiste'), EstadoV.naoFunciona);
     });
+    test('o início do vídeo fica para a imagem do canal, só quando é vídeo', () async {
+      srv.responder = (p) => p.uri.path == '/ts' ? (200, ts()) : (200, '<html>${'x' * 500}</html>');
+      Future<int?> lido(String c) async {
+        final a = AmostraVideo();
+        await runZoned(() => lerStream('${srv.url}$c', const {}), zoneValues: {amostraZona: a});
+        return a.bytes?.length;
+      }
+
+      expect(await lido('/ts'), ts().length);
+      expect(await lido('/html'), isNull);
+    });
     test('eVideo e syncTs', () {
       expect(syncTs(ts().codeUnits), 0);
       expect(eVideo(ts(1).codeUnits), isFalse); // curto demais

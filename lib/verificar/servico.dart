@@ -11,6 +11,7 @@ import '../modelo/conta.dart';
 import '../rede/http.dart';
 import 'estado.dart';
 import 'verificador.dart';
+import 'video.dart' show AmostraVideo, amostraZona;
 
 /// Corre verificações e guarda os resultados na coleção verificada, como a `Analise` do Python:
 /// - no máximo `workers` ao mesmo tempo, um MAC de cada vez, preferindo servidores que não
@@ -137,6 +138,9 @@ class ServicoVerificacao extends ChangeNotifier {
   /// O canal que deu imagem em cada lista desta ronda (id da lista → canal e quantos canais ela tem).
   /// Sem a lista de canais (uma M3U lida aos bocados), não se sabe.
   final canalVisto = <String, (Canal, int)>{};
+
+  /// Recebe o início do vídeo de cada lista que funcionou (até 1 MB), já lido para a verificar.
+  void Function(String id, Uint8List video)? aoDarImagem;
 
   /// Quantas vezes se carregou em Parar.
   int paragens = 0;
@@ -623,6 +627,7 @@ class ServicoVerificacao extends ChangeNotifier {
       zoneValues: {
         ritmoZona: ritmo,
         progressoZona: t.progresso,
+        if (aoDarImagem != null) amostraZona: t.amostra,
         if (t.r1 == null && _dificil(t)) semInsistirZona: true,
       });
 
@@ -650,6 +655,9 @@ class ServicoVerificacao extends ChangeNotifier {
       final canal = c.canais.where((x) => x.nome == r.canal).firstOrNull;
       if (canal != null) canalVisto[t.id] = (canal, c.totalCanais);
     }
+    final video = t.amostra.bytes;
+    t.amostra.bytes = null;
+    if (video != null && r.estado == EstadoV.funciona) aoDarImagem?.call(t.id, video);
     if (entregar == null || t.canaisEntregues || r.estado == EstadoV.naoFunciona) return;
     if (c == null || !c.completa || c.canais.isEmpty) return;
     t.canaisEntregues = true;
@@ -762,6 +770,7 @@ class _Tarefa {
 
   /// O que as voltas desta lista já conseguiram (a 2.ª continua daí).
   final progresso = ProgressoVerificacao();
+  final amostra = AmostraVideo();
 
   /// Os canais lidos já seguiram para [ServicoVerificacao.aoLerCanais].
   bool canaisEntregues = false;

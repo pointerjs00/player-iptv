@@ -38,6 +38,7 @@ import 'ui/design/mensagens.dart';
 import 'ui/design/revelar_topo.dart';
 import 'ui/gestor/acoes_gestor.dart';
 import 'ui/gestor/tela_gestor.dart';
+import 'ui/gestor/tirar_imagem.dart';
 import 'ui/esc_volta.dart';
 import 'ui/inicio/tela_inicio.dart';
 import 'ui/jogos/tela_jogos.dart';
@@ -219,7 +220,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   // ver um canal faz pausa na verificação do Gestor (a de uma lista, pedida em Ver TV, segue)
   late final PausaDuranteOPlayer _pausa;
   // «Atualizar tudo» do Gestor: continua a correr ao sair do ecrã
-  late final _rotina = Rotina(biblioteca: widget.biblioteca, area: widget.area, servico: _servico);
+  late final _rotina = Rotina(biblioteca: widget.biblioteca, area: widget.area, servico: _servico, tirarImagem: tirarImagem);
   // trabalho longo fora dos ecrãs; os ecrãs só observam
   final _tarefas = ServicoTarefas();
   late final _acoes = AcoesGestor(

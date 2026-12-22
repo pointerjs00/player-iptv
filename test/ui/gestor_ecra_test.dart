@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,6 +121,22 @@ void main() {
       expect(x, [...x]..sort(), reason: 'pela ordem em que apareceram');
       await tocar(t, find.byKey(ValueKey('ver-${a.bib.listas.firstWhere((l) => hostDaLista(l) == 'boa2').id}')));
       expect(a.abertos.single.$1, 'boa2');
+    });
+
+    testWidgets('«Ver já»: a imagem do canal no cartão; sem ela, o logótipo', (t) async {
+      final png = base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+      final a = await ApoioGestor.criar(t,
+          fontes: {siteA: ['boa1', 'boa2']},
+          tirarImagem: (v) async => String.fromCharCodes(v).startsWith('boa1') ? png : null);
+      await a.abrir(t);
+      await t.tap(acao(AcaoRotina.atualizar));
+      await esperar(t, () => a.rotina.boasEmVerTv == 2 && a.rotina.fase == FaseRotina.fim);
+      Finder no(String h) => find.descendant(
+          of: find.byKey(ValueKey('ver-${a.bib.listas.firstWhere((l) => hostDaLista(l) == h).id}')),
+          matching: find.byKey(const Key('imagem-canal')));
+      expect(no('boa1'), findsOneWidget);
+      expect(no('boa2'), findsNothing);
     });
 
     testWidgets('com muitas listas: a meta à vista, pára nela e «Verificar o resto» continua', (t) async {

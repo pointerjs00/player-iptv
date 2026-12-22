@@ -28,6 +28,7 @@ import 'package:player_iptv/ui/tema.dart';
 import 'package:player_iptv/verificar/estado.dart';
 import 'package:player_iptv/verificar/servico.dart';
 import 'package:player_iptv/verificar/verificador.dart';
+import 'package:player_iptv/verificar/video.dart' show AmostraVideo, amostraZona;
 
 const siteA = 'https://a.pt/', siteB = 'https://b.pt/';
 final hojeTeste = DateTime(2026, 3, 10, 20);
@@ -69,6 +70,7 @@ class VerificadorFalso extends Verificador {
   Future<ResultadoVerificacao> verificarUmaVez(Conta conta, List<String> canaisTeste,
       {Duration timeout = const Duration(seconds: 8), Cancelamento? cancelamento, Aviso? aviso}) async {
     final h = Uri.parse(conta.endereco).host;
+    (Zone.current[amostraZona] as AmostraVideo?)?.bytes = Uint8List.fromList(h.codeUnits);
     if (h.startsWith('presa')) {
       aviso?.call('canal 2/3 · a abrir o stream');
       await _porta.future;
@@ -108,7 +110,8 @@ class ApoioGestor {
       {Map<String, String> gestor = const {},
       Map<String, String> verTv = const {},
       Map<String, List<String>?> fontes = const {siteA: [], siteB: []},
-      int muitas = 200}) async {
+      int muitas = 200,
+      Future<Uint8List?> Function(Uint8List)? tirarImagem}) async {
     final a = ApoioGestor();
     Importada nova(MapEntry<String, String> e) => Importada(
         contaDe(e.key), e.value.isEmpty ? null : resultado(e.value, motivo: e.value == 'funciona' ? '' : 'motivo'));
@@ -146,6 +149,7 @@ class ApoioGestor {
         preferencias: a.prefs,
         espera: const Duration(milliseconds: 5),
         muitas: muitas,
+        tirarImagem: tirarImagem,
         agora: () => hojeTeste);
     addTearDown(() async {
       a.verificador.soltar();

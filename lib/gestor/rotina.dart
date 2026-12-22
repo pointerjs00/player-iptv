@@ -53,10 +53,12 @@ class Rotina extends ChangeNotifier {
     Preferencias? preferencias,
     this.espera = const Duration(seconds: 3),
     this.muitas = ServicoVerificacao.muitasListas,
+    this.tirarImagem,
     DateTime Function()? agora,
   })  : _prefs = preferencias,
         _agora = agora ?? DateTime.now {
     servico.aoConcluir.add(_concluiu);
+    if (tirarImagem != null) servico.aoDarImagem = _guardarVideo;
     servico.addListener(_aoMudarServico);
     biblioteca.addListener(_aoMudarListas);
     _opcoes.addListener(_verMeta);
@@ -75,6 +77,9 @@ class Rotina extends ChangeNotifier {
 
   /// Acima disto são «muitas listas»: há uma meta ([meta]).
   final int muitas;
+
+  /// Tira uma imagem do início de um vídeo (null = não se mostram imagens dos canais).
+  final Future<Uint8List?> Function(Uint8List video)? tirarImagem;
 
   late final Preferencias _opcoes = _prefs ?? Preferencias.atual;
 
@@ -133,6 +138,8 @@ class Rotina extends ChangeNotifier {
     _porEnviar.clear();
     _chaves.clear();
     _canais.clear();
+    _imagens.clear();
+    _videos.clear();
     _quandoBoas.clear();
     _inicio = _agora();
     _demorou = null;
@@ -508,6 +515,46 @@ class Rotina extends ChangeNotifier {
   (Canal, int)? canalDe(Lista l) => _canais[chave(l.conta)];
   final _canais = <String, (Canal, int)>{};
 
+  /// Uma imagem (PNG) do canal que a verificação abriu nesta lista de Ver TV (null = não há).
+  Uint8List? imagemDe(Lista l) => _imagens[chave(l.conta)];
+  final _imagens = <String, Uint8List>{};
+  final _videos = <String, Uint8List>{};
+  bool _aTirar = false;
+
+  /// As que se mostram em «Ver já»: das outras não se guarda nada.
+  static const maximoImagens = 20;
+
+  /// Uma de cada vez, à parte da verificação, que não espera por elas.
+  void _guardarVideo(String id, Uint8List video) {
+    final k = _chaves[id];
+    if (k == null || !_ids.contains(id) || _imagens.length + _videos.length >= maximoImagens) return;
+    _videos[k] = video;
+    if (!_aTirar) unawaited(_tirarImagens());
+  }
+
+  Future<void> _tirarImagens() async {
+    _aTirar = true;
+    try {
+      while (_videos.isNotEmpty && !_fechada) {
+        final k = _videos.keys.first, video = _videos[k]!;
+        Uint8List? png;
+        try {
+          png = await tirarImagem!(video);
+        } catch (_) {
+          // fica o logótipo
+        }
+        // outra rotina entretanto: o vídeo já não é desta
+        if (!identical(_videos[k], video)) continue;
+        _videos.remove(k);
+        if (png == null) continue;
+        _imagens[k] = png;
+        notifyListeners();
+      }
+    } finally {
+      _aTirar = false;
+    }
+  }
+
   /// Quando se viu funcionar cada uma das últimas: o ritmo a que aparecem.
   final _quandoBoas = <DateTime>[];
   DateTime? _inicio;
@@ -572,6 +619,8 @@ class Rotina extends ChangeNotifier {
     _corrida++;
     _temporizador?.cancel();
     servico.aoConcluir.remove(_concluiu);
+    if (tirarImagem != null) servico.aoDarImagem = null;
+    _videos.clear();
     servico.removeListener(_aoMudarServico);
     biblioteca.removeListener(_aoMudarListas);
     _opcoes.removeListener(_verMeta);

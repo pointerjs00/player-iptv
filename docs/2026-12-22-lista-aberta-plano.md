@@ -259,9 +259,10 @@ Maquete: `docs/maquetes/2026-12-22-gestor-espera/`. Tarefas:
   4 ao mesmo tempo). Sem se saber a conta, pausa como antes.
 - [x] T3 cartão novo (`cartao_rotina.dart`, `placar.dart`) e fila «Ver já» (`ver_ja.dart`). Os pontos «a testar» mudam de cor mas não
   pulsam, para não redesenhar o ecrã durante minutos.
-- [ ] T3b (pedido do João, 22/12): no cartão de «Ver já», uma imagem do canal aberto na verificação em vez da sigla. Desenho: a verificação já
-  lê até 1 MB do canal; esses bytes vão para um ficheiro temporário, o mpv tira uma imagem, uma de cada vez, só para as primeiras 20, sem
-  ligações novas nem atraso; sem imagem fica o logótipo ou a sigla. `video.dart`, `servico.dart`, `rotina.dart`, `ver_ja.dart`.
+- [x] T3b (pedido do João, 22/12): no cartão de «Ver já», uma imagem do canal aberto na verificação em vez da sigla. `lerStream` deixa os bytes
+  que já leu em `AmostraVideo` (zona), `servico.aoDarImagem` → `Rotina.imagemDe` (até 20, uma de cada vez, em memória) → `tirar_imagem.dart`
+  (mpv sobre um ficheiro temporário apagado a seguir). Medido no PC em profile: cerca de 0,1 s por imagem, sem prender o ecrã; H.264, HEVC e
+  MPEG-2, com vídeos feitos por mim. Aparelhos fracos ficam com o logótipo. Por provar com canais verdadeiros e em Android.
 - [ ] T4 lista por servidor, motivos curtos, filtro por motivo.
 - [ ] T5 Detalhes.
 - [ ] T6 imagens nos três formatos, fluidez, simulação com 1000 listas, suite. Depois perguntar pela 1.0.45.

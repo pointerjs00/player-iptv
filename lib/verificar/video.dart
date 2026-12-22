@@ -11,6 +11,14 @@ import '../rede/raizes.dart';
 import 'estado.dart';
 import '../idioma/idioma.dart';
 
+/// Onde fica o início do último vídeo recebido, para quem o quiser (uma imagem do canal): só se
+/// guarda se a zona trouxer uma.
+class AmostraVideo {
+  Uint8List? bytes;
+}
+
+const amostraZona = #amostraVideo;
+
 int? syncTs(List<int> b) {
   for (var i = 0; i < 188 && i < b.length; i++) {
     if (b[i] == 0x47 && i + 188 < b.length && b[i + 188] == 0x47) return i;
@@ -43,7 +51,7 @@ bool _ePlaylist(List<int> b) => ascii.decode(_inicio(b), allowInvalid: true).sta
 
 class _Leitura {
   _Leitura(this.corpo, this.urlFinal, this.cortado);
-  final List<int> corpo;
+  final Uint8List corpo;
   final Uri urlFinal;
   final Object? cortado; // o erro que cortou a leitura a meio (não é prova)
 }
@@ -123,5 +131,6 @@ Future<ResultadoVerificacao> lerStream(String url, Map<String, String> headers,
     if (l.cortado != null) return classificarFalha(l.cortado!);
     return ResultadoVerificacao(EstadoV.naoFunciona, tr('resposta não é vídeo'));
   }
+  (Zone.current[amostraZona] as AmostraVideo?)?.bytes = l.corpo;
   return ResultadoVerificacao(EstadoV.funciona, tr('vídeo recebido'));
 }

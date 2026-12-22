@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -71,7 +73,7 @@ class VerJa extends StatelessWidget {
                                 color: Tokens.texto)),
                       ),
                       SizedBox(
-                        height: (telemovel ? 62 : 74) + 24 + 10 + (tv ? 52 : 44) * fatorTexto(context) + 16,
+                        height: _alto(tv: tv, telemovel: telemovel) + 24 + 10 + (tv ? 52 : 44) * fatorTexto(context) + 16,
                         child: aEspera ? _vazio() : _fila(context, todas, tv: tv, telemovel: telemovel),
                       ),
                     ]),
@@ -128,12 +130,16 @@ class VerJa extends StatelessWidget {
     );
   }
 
+  /// A caixa da imagem tem a forma de um ecrã (16:9).
+  static double _alto({required bool tv, required bool telemovel}) => telemovel ? 81 : tv ? 113 : 97;
+
   Widget _cartao(Lista l, {required bool tv, required bool telemovel}) {
     final visto = rotina.canalDe(l);
     final canal = visto?.$1;
     // sem os canais, o nome vem do resultado («abriu RTP 1»)
     final nome = canal?.nome ?? l.nomeMostrado;
-    final alto = telemovel ? 62.0 : 74.0;
+    final alto = _alto(tv: tv, telemovel: telemovel);
+    final imagem = rotina.imagemDe(l);
     return letraPresa(CartaoModerno(
       raio: 18,
       padding: const EdgeInsets.all(Tokens.e12),
@@ -142,8 +148,10 @@ class VerJa extends StatelessWidget {
         Container(
           height: alto,
           decoration: BoxDecoration(color: _cor(l.nomeMostrado), borderRadius: BorderRadius.circular(11)),
+          clipBehavior: Clip.antiAlias,
           child: Stack(alignment: Alignment.center, children: [
-            LogoCanal(canal?.logo ?? '', nome, tamanho: alto - 16),
+            LogoCanal(canal?.logo ?? '', nome, tamanho: math.min(alto - 24, 64)),
+            if (imagem != null) Positioned.fill(child: _ImagemCanal(imagem)),
             const Positioned(
               right: 8,
               bottom: 8,
@@ -182,6 +190,29 @@ class VerJa extends StatelessWidget {
 
   /// Uma cor por lista, sempre a mesma.
   static Color _cor(String nome) => _cores[nome.codeUnits.fold(0, (a, c) => (a * 31 + c) & 0xFFFF) % _cores.length];
+}
+
+/// O que o canal estava a dar quando se verificou: aparece por cima do logótipo, sem salto.
+class _ImagemCanal extends StatelessWidget {
+  const _ImagemCanal(this.png);
+  final Uint8List png;
+
+  @override
+  Widget build(BuildContext context) => Image.memory(
+        png,
+        key: const Key('imagem-canal'),
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        frameBuilder: (context, imagem, frame, jaEstava) => jaEstava
+            ? imagem
+            : AnimatedOpacity(
+                opacity: frame == null ? 0 : 1,
+                duration: duracaoAnimada(context, const Duration(milliseconds: 350)),
+                curve: Tokens.curva,
+                child: imagem),
+      );
 }
 
 /// A entrada de um cartão novo: sobe e cresce um pouco, uma vez.
