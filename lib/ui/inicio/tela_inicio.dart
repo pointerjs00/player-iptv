@@ -331,6 +331,13 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     });
   }
 
+  /// O destaque deixa o favorito e volta ao último visto, com o programa dele.
+  void _voltarAoVisto() {
+    if (!mounted || _favoritoEmDestaque == null) return;
+    setState(() => _favoritoEmDestaque = null);
+    unawaited(_lerPrograma());
+  }
+
   static Future<GuiaLista?> _guiaDoAparelho(Lista l) async => (await ArmazemGuia.doAparelho())?.ler(chaveGuia(l));
 
   void _abrirEstatisticas() => Navigator.of(context)
@@ -520,7 +527,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       final (canais, i) = achado;
       if (widget.abrirCanal case final abrir?) {
         await abrir(canais, i);
-        if (mounted) setState(() => _favoritoEmDestaque = null);
+        _voltarAoVisto();
         return;
       }
       _guiaDoPlayer?.dispose();
@@ -532,7 +539,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
           aoVer: (x) => unawaited(widget.biblioteca.registarVisto(l.id, x).catchError((Object _) {})),
           programasDe: _guiaDoPlayer?.programasAgora);
       // o canal que se acabou de ver passa a ser o do destaque
-      if (mounted && _favoritoEmDestaque != null) setState(() => _favoritoEmDestaque = null);
+      _voltarAoVisto();
     } finally {
       _aAbrirCanal = false;
     }
