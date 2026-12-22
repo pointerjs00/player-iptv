@@ -14,6 +14,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,7 +144,7 @@ Future<void> main() async {
       _ServicoJogos(ClienteDesporto(await ArmazemDesporto.abrir(Directory('${pd.path}/cache'))), pj),
       IndiceCanais(bib, pd, pj));
   SchedulerBindingTempos.ligar();
-  runApp(AppPlayerIptv(biblioteca: bib, area: area, jogos: jogos));
+  runApp(RepaintBoundary(key: _raiz, child: AppPlayerIptv(biblioteca: bib, area: area, jogos: jogos)));
   try {
     await _guiao(bib);
   } catch (e, s) {
@@ -151,6 +152,16 @@ Future<void> main() async {
   }
   _linha('FIM');
   if (!Platform.isAndroid) exit(0);
+}
+
+final _raiz = GlobalKey();
+
+/// Uma imagem do que está no ecrã, ao lado do ficheiro dos tempos.
+Future<void> _foto(String nome) async {
+  final b = _raiz.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final img = await b.toImage(pixelRatio: 1);
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  await File('$_ficheiro.$nome.png').writeAsBytes(png!.buffer.asUint8List());
 }
 
 final _ficheiro = Platform.environment['FLUIDEZ_SAIDA'];
@@ -334,6 +345,29 @@ Future<void> _guiao(Biblioteca bib) async {
     }
   }
 
+  // só imagens da lista aberta, para ver o ecrã
+  if (_so == 'fotos') {
+    await _tocar(_chave('destaque-lista'));
+    await _ms(300);
+    await _foto('0');
+    await _ms(1500);
+    await _foto('1');
+    if (tv) await _tecla(LogicalKeyboardKey.arrowRight);
+    await _ms(2500);
+    await _foto('2');
+    for (var i = 0; i < 12; i++) {
+      tv ? await _tecla(LogicalKeyboardKey.arrowDown) : await _roda(meio, i == 0 ? 1 : 0, passo: 60);
+      await _ms(60);
+      if (i == 0 || i == 6 || i == 7) await _foto('3-$i');
+    }
+    await _ms(900);
+    await _foto('4');
+    await _tocar(_chave('menu-lista-aberta'));
+    await _ms(600);
+    await _foto('5');
+    await voltar();
+    return;
+  }
   // Ver TV
   await _medir('ver tv: descer', () => _rolar(meio));
   await _medir('ver tv: subir', () => _rolar(meio, cima: true));
