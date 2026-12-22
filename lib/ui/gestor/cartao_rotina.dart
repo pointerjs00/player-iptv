@@ -33,6 +33,8 @@ enum MomentoRotina {
 
 MomentoRotina momentoDe(Rotina r, ServicoVerificacao s) {
   if (r.aLerFontes) return MomentoRotina.aProcurar;
+  // o «Pronto» fica, com as difíceis a continuar por trás
+  if (r.aInsistir) return MomentoRotina.fim;
   if (s.ocupado && s.emPausa) return MomentoRotina.emPausa;
   if (r.fase == FaseRotina.aVerificar) return MomentoRotina.aVerificar;
   // depois de Parar, as que estavam a meio ainda demoram um instante a sair
@@ -115,7 +117,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
           MomentoRotina.interrompida => [
               AcaoRotina.atualizar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuar],
           MomentoRotina.fim => [
-              if (_r.fontesFalhadas.isNotEmpty) AcaoRotina.detalhes, AcaoRotina.atualizar,
+              if (_r.fontesFalhadas.isNotEmpty || _r.aInsistir) AcaoRotina.detalhes, AcaoRotina.atualizar,
               if (_r.deixaramDeFuncionar.isNotEmpty) AcaoRotina.tirarFalhadas, AcaoRotina.verTv],
         },
       ];
@@ -258,11 +260,11 @@ class CartaoRotinaState extends State<CartaoRotina> {
       MomentoRotina.semFontes => (
           tr('Escolhe onde procurar'), [tr('Junta um site ou um canal de Telegram e a app trata do resto.')]),
       MomentoRotina.aProcurar => (tr('A procurar listas'), [_aProcurar()]),
-      MomentoRotina.aVerificar => (_boasAteAgora(), [_progresso(_r.feitas, _r.total)]),
+      MomentoRotina.aVerificar => (_boasAteAgora(), [_progresso(_r.feitas, _r.total, _r.funcionam > 0 ? _s.estimativaSemDificeis : _s.estimativaRestante)]),
       MomentoRotina.aMao => (
           tr('A verificar listas'),
           [
-            _progresso(_s.feitas, _s.total),
+            _progresso(_s.feitas, _s.total, _s.estimativaRestante),
             tr('No fim podes enviar para Ver TV as que funcionam.'),
           ]),
       MomentoRotina.aMaoFeita => (
@@ -287,7 +289,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
               : _r.boasEmVerTv == 1
                   ? tr('Pronto: 1 lista a funcionar em Ver TV')
                   : tr('Pronto: {0} listas a funcionar em Ver TV', [_r.boasEmVerTv]),
-          [_resumo()]),
+          [_resumo(), if (_r.aInsistir) _aInsistir(_r.porVerificar)]),
       MomentoRotina.semNada => (
           _r.total == 0 ? tr('Nenhuma lista encontrada') : tr('Nenhuma lista funcionou'),
           [
@@ -352,11 +354,14 @@ class CartaoRotinaState extends State<CartaoRotina> {
     return n == 1 ? tr('1 já funciona e está em Ver TV') : tr('{0} já funcionam e estão em Ver TV', [n]);
   }
 
-  String _progresso(int feitas, int total) {
-    final e = _s.estimativaRestante;
+  static String _progresso(int feitas, int total, Duration? e) {
     final base = tr('{0} de {1} verificadas', [feitas, total]);
     return tr('{0}. Podes sair deste ecrã, continua sozinha.', [e == null ? base : '$base, ${textoEstimativa(e)}']);
   }
+
+  static String _aInsistir(int n) => n == 1
+      ? tr('Falta 1 lista difícil. A app continua a tentar sozinha e, se funcionar, junta-a.')
+      : tr('Faltam {0} listas difíceis. A app continua a tentar sozinha e junta as que funcionarem.', [n]);
 
   static String _porVerificar(int n) =>
       n == 1 ? tr('1 por verificar. Continua quando fechares o canal.')

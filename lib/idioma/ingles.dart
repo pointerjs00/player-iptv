@@ -2379,4 +2379,20 @@ const textosIngles = <String, String>{
       'All windows share the same look and clearer texts. The ones that delete say what they do on the button and start on “Cancel”.',
   'Telemóvel: as janelas sobem de baixo, e os avisos com botão atiram-se para cima com o dedo.':
       'Phone: windows slide up from the bottom, and notices with a button can be flicked away upwards.',
+  'está quase':
+      'almost done',
+  'falta cerca de 1 min':
+      'about 1 min left',
+  'Falta 1 lista difícil. A app continua a tentar sozinha e, se funcionar, junta-a.':
+      '1 difficult list left. The app keeps trying on its own and adds it if it works.',
+  'Faltam {0} listas difíceis. A app continua a tentar sozinha e junta as que funcionarem.':
+      '{0} difficult lists left. The app keeps trying on its own and adds the ones that work.',
+  'Um servidor que falha com várias contas e quase nenhuma funciona fica para o fim: as contas que faltam testam-se uma só vez cada, sem insistir.':
+      'A server that fails with several accounts, with almost none working, is left for last: its remaining accounts are tested only once each.',
+  'Com o resto verificado, a app diz «Pronto» e continua sozinha com as difíceis.':
+      'Once the rest is checked, the app says “Done” and carries on with the difficult ones by itself.',
+  'Mais 1 lista a funcionar em Ver TV':
+      '1 more list working in Watch TV',
+  'Mais {0} listas a funcionar em Ver TV':
+      '{0} more lists working in Watch TV',
 };

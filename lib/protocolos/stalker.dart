@@ -120,7 +120,8 @@ class Stalker implements Protocolo {
     }
     // só "todos 404" é prova: um 401/403 no handshake pode ser WAF ou bloqueio de IP
     if (todos404) throw ErroLista(tr('portal não encontrado'), definitivo: true);
-    throw ErroLista(tr('não foi possível entrar no portal: {0}', [ultimoErro == null ? tr('sem resposta') : descreverErro(ultimoErro)]));
+    throw ErroLista(tr('não foi possível entrar no portal: {0}', [ultimoErro == null ? tr('sem resposta') : descreverErro(ultimoErro)]),
+        fixo: respostaFixa(ultimoErro));
   }
 
   @override
@@ -161,8 +162,8 @@ class Stalker implements Protocolo {
       erro = erroPaginas ?? erro;
     }
     if (dados.isEmpty) {
-      if (erro != null) throw ErroLista(tr('não foi possível listar os canais ({0})', [descreverErro(erro)]));
-      throw ErroLista(tr('o portal não devolveu canais'));
+      if (erro != null) throw ErroLista(tr('não foi possível listar os canais ({0})', [descreverErro(erro)]), fixo: respostaFixa(erro));
+      throw ErroLista(tr('o portal não devolveu canais'), fixo: true);
     }
 
     final canais = <Canal>[];

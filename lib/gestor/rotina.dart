@@ -183,6 +183,9 @@ class Rotina extends ChangeNotifier {
   int get total => _ids.length;
   int get feitas => _resultados.length;
   int get porVerificar => total - feitas;
+
+  /// Já se disse «Pronto» e faltam só listas difíceis, que continuam em segundo plano.
+  bool get aInsistir => _fase == FaseRotina.fim && porVerificar > 0;
   int _n(String estado) => _resultados.values.where((e) => e == estado).length;
   int get funcionam => _n('funciona');
   int get inconclusivas => _n('inconclusivo');
@@ -243,7 +246,8 @@ class Rotina extends ChangeNotifier {
       _pausada = servico.emPausa;
       if (_pausada) unawaited(_enviar());
     }
-    if (_fase != FaseRotina.aVerificar) return;
+    if (aInsistir && servico.paragens != _paragens) return _largarDificeis();
+    if (_fase != FaseRotina.aVerificar && !aInsistir) return;
     if (servico.paragens != _paragens) {
       _interrompida();
       return;
@@ -264,12 +268,32 @@ class Rotina extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Parou-se com o «Pronto» já dito: as difíceis ficam com o que se soube delas (as que esperavam a
+  /// 2.ª volta têm o resultado da 1.ª) e as outras saem das contas.
+  void _largarDificeis() {
+    _paragens = servico.paragens;
+    final ate = servico.concluidas.toSet();
+    for (final id in [..._ids]) {
+      if (_resultados.containsKey(id)) continue;
+      if (ate.contains(id)) {
+        _concluiu(id);
+      } else {
+        _ids.remove(id);
+      }
+    }
+    unawaited(_enviar());
+    notifyListeners();
+  }
+
+  /// Não falta nada, ou só faltam as difíceis e já há listas boas para ver.
+  bool get _chega => porVerificar == 0 || (funcionam > 0 && servico.soDificeis);
+
   /// Só se diz «Pronto» com as últimas já em Ver TV.
   void _verSeAcabou() {
-    if (_fase != FaseRotina.aVerificar || aRepetir || porVerificar > 0) return;
+    if (_fase != FaseRotina.aVerificar || aRepetir || !_chega) return;
     final minha = _corrida;
     unawaited(_enviar().then((_) {
-      if (minha != _corrida || _fase != FaseRotina.aVerificar || aRepetir || porVerificar > 0) return;
+      if (minha != _corrida || _fase != FaseRotina.aVerificar || aRepetir || !_chega) return;
       _fase = FaseRotina.fim;
       notifyListeners();
     }));

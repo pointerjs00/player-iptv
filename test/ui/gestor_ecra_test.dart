@@ -32,7 +32,7 @@ void main() {
       expect(
           find.text('Procura listas de hoje em 2 sites, verifica-as com a de Ver TV e envia as boas.'), findsOneWidget);
       await t.tap(acao(AcaoRotina.atualizar));
-      await esperar(t, () => a.rotina.fase == FaseRotina.fim);
+      await esperar(t, () => a.rotina.fase == FaseRotina.fim && !a.rotina.aInsistir);
       expect(a.emVerTv, ['boa0', 'boa1', 'inc1']);
       expect(find.text('Pronto: 2 listas a funcionar em Ver TV'), findsOneWidget);
       expect(find.text('1 é nova. Há mais 1 inconclusiva.'), findsOneWidget);

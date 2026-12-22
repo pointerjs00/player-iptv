@@ -179,7 +179,7 @@ void main() {
       expect(bib.listas.single.ultima!.motivo, 'conta sem canais');
     });
 
-    test('a ordem: as que funcionavam, as novas, as inconclusivas (com o dobro do tempo) e as que não funcionavam',
+    test('a ordem: as que funcionavam, as novas, as inconclusivas e as que não funcionavam',
         () async {
       await juntar(['http://morta.com/c/ 00:1A:79:00:00:01', 'http://inc.com/c/ 00:1A:79:00:00:02',
           'http://nova.com/c/ 00:1A:79:00:00:03', 'http://boa.com/c/ 00:1A:79:00:00:04']);
@@ -193,7 +193,7 @@ void main() {
       await s.verificarVarias(bib.listas).timeout(const Duration(seconds: 5));
       final inicios = f.eventos.where((e) => e.$1 == 'início').toList();
       expect(inicios.map((e) => Uri.parse(e.$2).host), ['boa.com', 'nova.com', 'inc.com', 'morta.com']);
-      expect(inicios.map((e) => e.$3), [1, 1, 2, 1], reason: 'o _Falso vê o dobro do tempo como 2.ª volta');
+      expect(inicios.map((e) => e.$3), [1, 1, 1, 1], reason: 'todas com o mesmo tempo');
     });
 
     test('a 2.ª volta só começa quando não há primeiras para começar', () async {

@@ -94,6 +94,9 @@ const List<_Seccao> _seccoes = [
       'Se o servidor recusou por excesso de ligações, espera-se um pouco antes de tentar outra vez.',
       'A segunda volta fica para quando já não há listas à espera da primeira e o servidor dessa '
           'lista está livre.',
+      'Um servidor que falha com várias contas e quase nenhuma funciona fica para o fim: as contas que '
+          'faltam testam-se uma só vez cada, sem insistir.',
+      'Com o resto verificado, a app diz «Pronto» e continua sozinha com as difíceis.',
       'Se na segunda volta o tempo voltar a acabar, fica o resultado da primeira.',
     ]
   ),

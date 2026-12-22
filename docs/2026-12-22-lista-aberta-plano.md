@@ -213,13 +213,23 @@ class MedidasLista {
   O João preferiu publicar sem a verificação nos emuladores: os avisos e as janelas novos não foram vistos em Android.
 - 22/12, por publicar: no player, um toque fora do cartão dos comandos esconde-os (as camadas escuras à volta ficavam com os toques) e o
   cursor do rato some 2 s depois dos comandos (`controlos_player.dart`). Suite 2134 de 2134. Não visto num telemóvel.
-- **Verificações lentas (o João pediu para rever; à espera da decisão dele, nada mudado).** Medido na ronda real dele de 22/12 às 21:46 (cerca
+- **Verificações lentas (diagnóstico a pedido do João).** Medido na ronda real dele de 22/12 às 21:46 (cerca
   de 110 listas, só pelas horas gravadas): 48 das que funcionam em 2 min 36 s (43 no primeiro minuto) e as 2 últimas aos 4 min 11 s. Aos 9 min
-  faltavam 17, todas do mesmo servidor, a cerca de 110 s cada: mais uns 30 min. Causas em `servico.dart`/`verificador.dart`: um pedido de
+  faltavam 17, todas do mesmo servidor, a cerca de 110 s cada (acabou aos 15 min). Causas em `servico.dart`/`verificador.dart`: um pedido de
   cada vez por servidor; as que já eram inconclusivas começam com o dobro do tempo (60 s) e ainda fazem 2.ª volta; cada conta insiste até
   6 leituras (3 variantes × 2); e nada se aprende de uma conta para as outras do mesmo servidor.
   Proposta: (1) memória por servidor na ronda: 3 contas seguidas com a mesma falha de servidor e nenhuma a funcionar → as outras fazem uma
   só tentativa curta; (2) 2.ª volta só para falhas de rede ou de tempo, e sem começar com o dobro; (3) «Pronto» quando acabar a 1.ª volta,
   com as difíceis a continuar em segundo plano; (4) opcional: descanso de uns dias para as inconclusivas várias vezes seguidas.
-- Próximo passo: resposta do João à proposta; depois, implementar. Falta também ele experimentar a 1.0.43 no telemóvel e na box. Sugestões por
-  aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.
+- 22/12: **o João aprovou (1), (2) e (3), mais uma estimativa melhor; (4) fica para depois. Feito, por publicar.** `servico.dart`: memória por
+  servidor na ronda (`_Servidor`, `soDificeis`; difícil = inconclusivas ≥ 3 × (boas + 1)); as difíceis vão para o fim, com uma leitura por
+  variante (`semInsistirZona`) e sem 2.ª volta (menos uma sonda); no máximo 2 do mesmo servidor ao mesmo tempo; ninguém começa com o dobro
+  do tempo; recusas definitivas (4xx, 456) não repetem. `rotina.dart`: «Pronto» quando só sobram as difíceis (`aInsistir`), que continuam em
+  segundo plano; parar aí larga-as. Estimativa por servidor (`estimativaSemDificeis` até ao «Pronto», `estimativaRestante` depois).
+- Decisão minha: as difíceis mantêm o tempo limite normal (30 s), porque uma das 17 contas do servidor problemático acabou por funcionar.
+- Medido só em **simulação** (112 listas com a distribuição da ronda real, tempos aproximados, relógio virtual): antigo 1329 s; novo «Pronto»
+  aos 198 s e fim aos 456 s, com as mesmas 49 boas. Estimativa até ao «Pronto»: erro até 15 s; depois dele, exagera até cerca de 90 s.
+  Suite 2144 de 2144, `analyze` limpo. Falta uma ronda real e ver em aparelhos.
+- Próximo passo: o João escolhe entre as sugestões para a espera ser menos seca (perguntou; nada implementado) e diz se quer a 1.0.44
+  (novidades + versão + pacotes; leva também o commit `aa7fbc2` do player). Falta ele experimentar no telemóvel e na box. Sugestões por
+  aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha, descanso das inconclusivas.

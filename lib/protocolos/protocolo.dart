@@ -34,6 +34,11 @@ abstract class Protocolo {
       };
 }
 
+/// Um 4xx (menos «demorou», «cedo demais» e «pedidos a mais») é uma resposta clara: daqui a um minuto
+/// é a mesma.
+bool respostaFixa(Object? e) =>
+    e is ErroHttp && e.status >= 400 && e.status < 500 && !const {408, 425, 429}.contains(e.status);
+
 class ErroLista implements Exception, ErroLegivel {
   ErroLista(this.mensagem, {this.definitivo = false, this.fixo = false});
   @override

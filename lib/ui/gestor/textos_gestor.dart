@@ -78,7 +78,10 @@ String _data(DateTime d) =>
 /// «faltam cerca de 3 min» (de 1 min para cima) ou «faltam cerca de 40 s».
 String textoEstimativa(Duration d) {
   final s = d.inSeconds;
-  if (s < 60) return tr('faltam cerca de {0} s', [s < 1 ? 1 : s]);
+  if (s < 10) return tr('está quase');
+  // de 10 em 10: um número que salta a cada segundo não diz mais
+  if (s <= 50) return tr('faltam cerca de {0} s', [(s / 10).ceil() * 10]);
+  if (s < 90) return tr('falta cerca de 1 min');
   return tr('faltam cerca de {0} min', [(s / 60).round()]);
 }
 

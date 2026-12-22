@@ -14,7 +14,9 @@ import 'verificador.dart';
 /// - no máximo `workers` ao mesmo tempo, um MAC de cada vez, preferindo servidores que não
 ///   estejam já a ser testados, e um pedido de cada vez por servidor;
 /// - a ordem é a do último resultado: as que funcionavam, as nunca verificadas, as inconclusivas
-///   (que começam logo com o dobro do tempo) e as que não funcionavam;
+///   e as que não funcionavam;
+/// - aprende com cada servidor: se várias contas dele ficaram inconclusivas e quase nenhuma funcionou,
+///   as outras ficam para o fim e testam-se uma só vez, sem insistir ([soDificeis]);
 /// - as inconclusivas cujo motivo pode mudar voltam a ser testadas (com o dobro do tempo) quando
 ///   não há primeiras voltas para começar; a 2.ª volta continua onde a 1.ª ficou
 ///   ([ProgressoVerificacao]) e só espera uma pausa se o servidor recusou por limite;
@@ -95,6 +97,10 @@ class ServicoVerificacao extends ChangeNotifier {
   DateTime? _inicioRonda;
   int _nTerminadas = 0;
 
+  /// O que já se sabe de cada servidor nesta ronda.
+  final _servidores = <String, _Servidor>{};
+  final _tempos1 = <Duration>[], _tempos2 = <Duration>[];
+
   /// A ronda acabou porque o utilizador carregou em Parar (não merece o aviso de "terminada").
   bool parada = false;
 
@@ -108,15 +114,72 @@ class ServicoVerificacao extends ChangeNotifier {
   bool aVerificar(String id) => passos.containsKey(id);
   bool get ocupado => passos.isNotEmpty;
 
-  /// O tempo que falta, ao ritmo real da ronda: (tempo desde que a ronda começou ÷ 1.as
-  /// voltas terminadas nela) × as que faltam acabar (`null` antes da primeira). Assim conta o
-  /// paralelismo dos `workers`; as 2.as voltas não contam como terminadas. Em pausa não há
-  /// estimativa, e o tempo parado não conta.
-  Duration? get estimativaRestante {
-    final inicio = _inicioRonda;
-    if (inicio == null || _nTerminadas == 0 || emPausa) return null;
-    final porFazer = total - feitas;
-    return _agora().difference(inicio) ~/ _nTerminadas * (porFazer < 0 ? 0 : porFazer);
+  /// Já só faltam as difíceis: as que ficaram inconclusivas e esperam a 2.ª volta, e as de servidores
+  /// que estão a falhar. O resto da ronda já tem resultado.
+  bool get soDificeis =>
+      ocupado && _fila.every(_dificil) && _emCurso.every((t) => t.r1 != null || _dificil(t));
+
+  bool _dificil(_Tarefa t) => _servidores[_host(t.lista.conta)]?.dificil ?? false;
+
+  /// O tempo que falta para acabar tudo (`null` antes de a primeira acabar e em pausa).
+  Duration? get estimativaRestante => _estimar(comDificeis: true);
+
+  /// O tempo que falta para só sobrarem as difíceis (ver [soDificeis]).
+  Duration? get estimativaSemDificeis => _estimar(comDificeis: false);
+
+  /// Cada servidor atende um pedido de cada vez, por isso as listas dele fazem-se em série; as de
+  /// servidores diferentes, ao mesmo tempo. O que falta é o mais demorado de dois: o trabalho todo a
+  /// dividir pelas listas em simultâneo, ou o servidor com mais trabalho pela frente. O tempo de cada
+  /// lista é o que as outras do mesmo servidor demoraram ou, sem nenhuma, o do meio da ronda.
+  ///
+  /// Sem as difíceis, um servidor que está a falhar só conta até às falhas que lhe faltam para passar
+  /// para o fim: contá-lo inteiro fazia o tempo saltar para o triplo e voltar a cair. As que ficaram
+  /// inconclusivas da última vez contam como falhas prováveis.
+  Duration? _estimar({required bool comDificeis}) {
+    if (_inicioRonda == null || _nTerminadas == 0 || emPausa) return null;
+    final agora = _agora();
+    final meio = _mediana(_tempos1) ?? Duration.zero;
+    final meio2 = _mediana(_tempos2) ?? meio * 2;
+    final porServidor = <String, Duration>{};
+    final contadas = <String, int>{}, provaveis = <String, int>{};
+    if (!comDificeis) {
+      for (final t in [..._emCurso, ..._fila]) {
+        if (t.r1 == null && t.lista.ultima?.estado == 'inconclusivo') {
+          provaveis.update(_host(t.lista.conta), (n) => n + 1, ifAbsent: () => 1);
+        }
+      }
+    }
+    void somar(_Tarefa t, {bool aCorrer = false}) {
+      if (!comDificeis && (t.r1 != null || _dificil(t))) return;
+      final h = _host(t.lista.conta);
+      final ate = comDificeis ? null : _servidores[h]?.falhasAteDificil(provaveis[h] ?? 0);
+      if (ate != null && contadas.update(h, (n) => n + 1, ifAbsent: () => 1) > ate) return;
+      var d = t.r1 != null ? meio2 : _servidores[h]?.media ?? meio;
+      if (aCorrer) {
+        final falta = d - agora.difference(t.inicio) ~/ t.nServidor;
+        // passou do normal: já não se sabe, mas ainda falta alguma coisa
+        d = falta > d ~/ 4 ? falta : d ~/ 4;
+      }
+      porServidor.update(h, (x) => x + d, ifAbsent: () => d);
+    }
+
+    for (final t in _emCurso) {
+      somar(t, aCorrer: !t.interrompida); // uma interrompida recomeça
+    }
+    [..._fila, ..._reteste].forEach(somar);
+    var total = Duration.zero, maior = Duration.zero;
+    for (final d in porServidor.values) {
+      total += d;
+      if (d > maior) maior = d;
+    }
+    final emParalelo = total ~/ workers;
+    return emParalelo > maior ? emParalelo : maior;
+  }
+
+  static Duration? _mediana(List<Duration> ds) {
+    if (ds.isEmpty) return null;
+    final o = [...ds]..sort();
+    return (o[(o.length - 1) ~/ 2] + o[o.length ~/ 2]) ~/ 2;
   }
 
   Future<void> verificar(Lista l) {
@@ -124,6 +187,9 @@ class ServicoVerificacao extends ChangeNotifier {
     final t = _Tarefa(l, _opcoes.comecarPelasBoas ? _prioridade(l) : 0);
     if (passos.isEmpty) {
       _inicioRonda = _agora();
+      _servidores.clear();
+      _tempos1.clear();
+      _tempos2.clear();
       concluidas.clear();
       fimRonda = null;
     } else if (concluidas.remove(l.id)) {
@@ -286,6 +352,8 @@ class ServicoVerificacao extends ChangeNotifier {
       ..aGravar = false
       ..interrompida = false
       ..nComeco = _nComecadas++
+      ..inicio = _agora()
+      ..nServidor = _hostsOcupados[_host(c)]!
       ..cancelamento = _cancelamento.filho();
     _emCurso.add(t);
   }
@@ -309,17 +377,29 @@ class ServicoVerificacao extends ChangeNotifier {
     _aCorrer--;
   }
 
-  /// A próxima da fila cujo MAC não esteja em uso; entre essas, uma de um servidor livre.
+  /// Mais do que isto ao mesmo tempo no mesmo servidor não adianta (atende um pedido de cada vez) e
+  /// atrasa saber-se que ele está a falhar.
+  static const _maxPorServidor = 2;
+
+  /// A próxima da fila cujo MAC não esteja em uso: primeiro as de um servidor livre e, no fim, as de um
+  /// que está a falhar.
   int? _proxima() {
-    int? primeira;
+    int? ocupado, dificil;
     for (var i = 0; i < _fila.length; i++) {
       final c = _fila[i].lista.conta;
       final m = _mac(c);
       if (m.isNotEmpty && _macsOcupados.contains(m)) continue;
-      if ((_hostsOcupados[_host(c)] ?? 0) == 0) return i;
-      primeira ??= i;
+      final n = _hostsOcupados[_host(c)] ?? 0;
+      if (n >= _maxPorServidor) continue;
+      if (_dificil(_fila[i])) {
+        dificil ??= i;
+      } else if (n == 0) {
+        return i;
+      } else {
+        ocupado ??= i;
+      }
     }
-    return primeira;
+    return ocupado ?? dificil;
   }
 
   /// A próxima à espera da 2.ª volta com o MAC e o servidor livres: a 2.ª volta não junta
@@ -345,6 +425,7 @@ class ServicoVerificacao extends ChangeNotifier {
         _ocupar(t);
         _segundaVolta(t).whenComplete(() {
           _largar(t);
+          if (!t.cancelamento!.cancelado) _tempos2.add(_duracao(t));
           if (t.cancelada) {
             // já saiu das contas ao cancelar
           } else if (t.interrompida) {
@@ -361,6 +442,7 @@ class ServicoVerificacao extends ChangeNotifier {
       _ocupar(t);
       _primeiraVolta(t).then((r) {
         _largar(t);
+        if (!t.cancelamento!.cancelado) _aprender(t, r);
         if (t.cancelada) {
           // já saiu das contas ao cancelar
         } else if (t.interrompida) {
@@ -374,6 +456,7 @@ class ServicoVerificacao extends ChangeNotifier {
             r.estado == EstadoV.inconclusivo &&
             r.repeticao != Repeticao.inutil &&
             _opcoes.retestarInconclusivas &&
+            !_dificil(t) &&
             !t.cancelamento!.cancelado) {
           passos[t.id] = _passoReteste;
           t.r1 = r;
@@ -385,6 +468,25 @@ class ServicoVerificacao extends ChangeNotifier {
         notifyListeners();
         _servir();
       });
+    }
+  }
+
+  Duration _duracao(_Tarefa t) => _agora().difference(t.inicio) ~/ t.nServidor;
+
+  /// Junta esta 1.ª volta ao que se sabe do servidor. Se ele passou a difícil, as que esperavam a 2.ª
+  /// volta ficam como estão, menos uma: se o servidor só esteve em baixo um bocado, é ela que o mostra.
+  void _aprender(_Tarefa t, ResultadoVerificacao? r) {
+    final d = _duracao(t);
+    _tempos1.add(d);
+    final h = _host(t.lista.conta);
+    final s = _servidores.putIfAbsent(h, _Servidor.new);
+    final antes = s.dificil;
+    s.juntar(r?.estado, d);
+    if (antes || !s.dificil) return;
+    final esperam = [for (final x in _reteste) if (_host(x.lista.conta) == h) x];
+    for (final x in esperam.skip(1)) {
+      _reteste.remove(x);
+      _concluir(x);
     }
   }
 
@@ -413,7 +515,11 @@ class ServicoVerificacao extends ChangeNotifier {
   Future<ResultadoVerificacao> _umaVolta(_Tarefa t, Duration timeout, Duration limite) => runZoned(
       () => verificador.verificarComLimite(t.lista.conta, biblioteca.canaisTeste,
           timeout: timeout, limite: limite, cancelamento: t.cancelamento, aviso: _aviso(t)),
-      zoneValues: {ritmoZona: ritmo, progressoZona: t.progresso});
+      zoneValues: {
+        ritmoZona: ritmo,
+        progressoZona: t.progresso,
+        if (t.r1 == null && _dificil(t)) semInsistirZona: true,
+      });
 
   /// Grava o resultado da volta; enquanto grava, `cancelar` ignora-a. Devolve false se a
   /// gravação falhou (a lista acaba na mesma, com o resultado que tinha).
@@ -453,11 +559,8 @@ class ServicoVerificacao extends ChangeNotifier {
     notifyListeners();
     ResultadoVerificacao r;
     var falhou = false;
-    // já era inconclusiva: começa logo com o tempo da 2.ª volta (os tempos são máximos, um
-    // servidor rápido acaba depressa na mesma)
-    final dobro = t.lenta ? 2 : 1;
     try {
-      r = await _umaVolta(t, _timeout * dobro, _limiteLista * dobro);
+      r = await _umaVolta(t, _timeout, _limiteLista);
     } on Cancelado {
       return null; // parada: fica o resultado anterior
     } catch (e) {
@@ -485,6 +588,8 @@ class ServicoVerificacao extends ChangeNotifier {
       if (r2.tempoEsgotado) return;
       // o reteste pode não chegar à data
       final r = r2.validade.isEmpty && r1.validade.isNotEmpty ? r2.com(validade: r1.validade) : r2;
+      // o servidor tinha voltado: as que faltam dele já podem valer a pena
+      if (r.estado == EstadoV.funciona) _servidores[_host(t.lista.conta)]?.recuperou();
       await _gravar(t, r); // se falhar, fica o resultado da 1.ª volta
     } on Cancelado {
       // parada: fica o resultado da 1.ª volta
@@ -494,10 +599,37 @@ class ServicoVerificacao extends ChangeNotifier {
   }
 }
 
+/// O que as 1.as voltas de uma ronda disseram de um servidor.
+class _Servidor {
+  int _inconclusivas = 0, _boas = 0, _n = 0;
+  Duration _soma = Duration.zero;
+
+  void juntar(EstadoV? e, Duration demorou) {
+    if (e == EstadoV.inconclusivo) _inconclusivas++;
+    if (e == EstadoV.funciona) _boas++;
+    _n++;
+    _soma += demorou;
+  }
+
+  /// Uma 2.ª volta deu imagem.
+  void recuperou() => _boas++;
+
+  /// Três inconclusivas por cada uma que funciona (e mais três). Uma prova de que a lista não funciona
+  /// não conta: aí o servidor respondeu.
+  bool get dificil => _inconclusivas >= _limite;
+  int get _limite => 3 * (_boas + 1);
+
+  /// Quantas inconclusivas faltam para ser difícil, se com as `provaveis` falha mais do que funciona
+  /// (null: não falha).
+  int? falhasAteDificil(int provaveis) => _inconclusivas + provaveis > _boas ? _limite - _inconclusivas : null;
+
+  /// Quanto demora uma lista dele (null: ainda não se sabe).
+  Duration? get media => _n == 0 ? null : _soma ~/ _n;
+}
+
 /// Uma lista pedida ao serviço, da fila até acabar.
 class _Tarefa {
-  _Tarefa(this.lista, this.prioridade)
-      : lenta = lista.ultima?.estado == EstadoV.inconclusivo.valor;
+  _Tarefa(this.lista, this.prioridade);
   final Lista lista;
   final acabou = Completer<void>();
 
@@ -512,11 +644,12 @@ class _Tarefa {
   /// A ordem por que começou a última volta.
   int nComeco = 0;
 
+  /// Quando começou a última volta, e quantas do mesmo servidor corriam então (com ela).
+  DateTime inicio = DateTime(0);
+  int nServidor = 1;
+
   /// O lugar na fila, pelo último resultado (o menor primeiro).
   final int prioridade;
-
-  /// Já era inconclusiva na verificação anterior: começa com o dobro do tempo.
-  final bool lenta;
 
   /// O que as voltas desta lista já conseguiram (a 2.ª continua daí).
   final progresso = ProgressoVerificacao();

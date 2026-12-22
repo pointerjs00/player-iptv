@@ -48,6 +48,9 @@ class _Falso extends Verificador {
   final comecadas = <String>[];
   final porta = Completer<void>();
 
+  /// Com ela, a 2.ª volta das «inc…» espera e depois funciona.
+  Completer<void>? prenderSegunda;
+
   @override
   Future<ResultadoVerificacao> verificarUmaVez(Conta conta, List<String> canaisTeste,
       {Duration timeout = const Duration(seconds: 8), Cancelamento? cancelamento, Aviso? aviso}) async {
@@ -61,6 +64,13 @@ class _Falso extends Verificador {
       return const ResultadoVerificacao(EstadoV.funciona, 'ok');
     }
     if (h.startsWith('boa')) return const ResultadoVerificacao(EstadoV.funciona, 'ok');
+    if (h.startsWith('inc') && prenderSegunda != null && timeout > const Duration(seconds: 8)) {
+      while (!prenderSegunda!.isCompleted) {
+        cancelamento?.verificar();
+        await Future<void>.delayed(const Duration(milliseconds: 3));
+      }
+      return const ResultadoVerificacao(EstadoV.funciona, 'ok');
+    }
     if (h.startsWith('inc')) return const ResultadoVerificacao(EstadoV.inconclusivo, 'demorou');
     return const ResultadoVerificacao(EstadoV.naoFunciona, 'acesso recusado');
   }
@@ -125,6 +135,42 @@ void main() {
   });
 
   List<String> verTv() => [for (final l in bib.listas) _host(l)];
+
+  test('diz «Pronto» com as difíceis ainda por acabar; as boas que apareçam depois também vão para Ver TV', () async {
+    criar({_sa: ['boa1', 'inc1'], _sb: []});
+    prefs.enviarInconclusivas = false;
+    falso.prenderSegunda = Completer<void>();
+    await r.atualizarTudo();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect((r.aInsistir, r.porVerificar, r.aCorrer), (true, 1, false));
+    expect(momentoDe(r, servico), MomentoRotina.fim);
+    expect(verTv(), ['boa1']);
+    falso.prenderSegunda!.complete();
+    await _ate(() => !servico.ocupado && verTv().length == 2);
+    expect((r.aInsistir, r.total, r.funcionam), (false, 2, 2));
+  });
+
+  test('parar com o «Pronto» já dito fica pronto, com o que se soube das difíceis', () async {
+    criar({_sa: ['boa1', 'inc1'], _sb: []});
+    falso.prenderSegunda = Completer<void>();
+    await r.atualizarTudo();
+    await _ate(() => r.aInsistir);
+    r.parar();
+    await _ate(() => !servico.ocupado);
+    expect((r.fase, r.aInsistir), (FaseRotina.fim, false));
+    expect(momentoDe(r, servico), MomentoRotina.fim);
+    falso.prenderSegunda!.complete();
+  });
+
+  test('sem nenhuma boa ainda, espera pelas difíceis antes de dizer que acabou', () async {
+    criar({_sa: ['inc1', 'ma1'], _sb: []});
+    falso.prenderSegunda = Completer<void>();
+    await r.atualizarTudo();
+    await _ate(() => servico.soDificeis);
+    expect(r.fase, FaseRotina.aVerificar);
+    falso.prenderSegunda!.complete();
+    await _ate(() => r.fase == FaseRotina.fim);
+  });
 
   test('procura, verifica só o que encontrou e as de Ver TV, e envia as boas', () async {
     await bib.adicionar([Importada(_conta('boa0'), null), Importada(_conta('ma0'), null)]);

@@ -82,7 +82,9 @@ ResultadoVerificacao classificarFalha(Object e) {
     if (d != null) return ResultadoVerificacao(EstadoV.naoFunciona, tr(d));
     final limite = _httpInconclusivos[e.status];
     return limite != null
-        ? ResultadoVerificacao(EstadoV.inconclusivo, tr(limite), repeticao: Repeticao.depoisDePausa)
+        ? ResultadoVerificacao(EstadoV.inconclusivo, tr(limite),
+            // o 456 é o painel a recusar a conta inteira: uns segundos depois é igual
+            repeticao: e.status == 456 ? Repeticao.inutil : Repeticao.depoisDePausa)
         : ResultadoVerificacao(EstadoV.inconclusivo, tr('erro do servidor ({0})', [e.status]));
   }
   if (e is TimeoutException) return ResultadoVerificacao(EstadoV.inconclusivo, tr('tempo esgotado'));

@@ -283,15 +283,28 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
   /// O Gestor está à vista (sem outra rota por cima)? O cartão dele já diz o que os avisos diriam.
   bool get _noGestor => _atual == Seccao.gestor && (ModalRoute.isCurrentOf(context) ?? true);
 
+  /// Quantas listas boas havia ao dizer «Pronto» (as difíceis ainda podem dar mais).
+  int _boasNoPronto = 0;
+
   void _aoMudarRotina() {
     final r = widget.rotina!;
-    if (r.fase == _faseRotina) return;
+    if (r.fase == _faseRotina) {
+      if (r.fase != FaseRotina.fim) return;
+      final mais = r.boasEmVerTv - _boasNoPronto;
+      if (mais <= 0) return;
+      _boasNoPronto += mais;
+      if (_noGestor) return;
+      _mensagens.mostrar(
+          mais == 1 ? tr('Mais 1 lista a funcionar em Ver TV') : tr('Mais {0} listas a funcionar em Ver TV', [mais]),
+          tipo: MensagemTipo.sucesso);
+      return;
+    }
     _faseRotina = r.fase;
     if (r.fase == FaseRotina.aVerificar) _daRotina = true;
     if (r.fase != FaseRotina.fim) return;
     if (!(widget.verificacao?.ocupado ?? false)) _daRotina = false;
+    final n = _boasNoPronto = r.boasEmVerTv;
     if (_noGestor) return;
-    final n = r.boasEmVerTv;
     if (n == 0) {
       _mensagens.mostrar(tr('Acabou: nenhuma lista funciona de certeza.'),
           acao: tr('Ver no Gestor'), aoAcao: _naCasca(() => _mudar(Seccao.gestor, focar: true)));

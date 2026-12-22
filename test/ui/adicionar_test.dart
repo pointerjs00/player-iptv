@@ -72,7 +72,9 @@ void main() {
   test('os textos da verificação: estimativa em minutos ou segundos, e o canal a testar', () {
     expect(textoEstimativa(const Duration(minutes: 3)), 'faltam cerca de 3 min');
     expect(textoEstimativa(const Duration(seconds: 40)), 'faltam cerca de 40 s');
-    expect(textoEstimativa(Duration.zero), 'faltam cerca de 1 s');
+    expect(textoEstimativa(const Duration(seconds: 33)), 'faltam cerca de 40 s');
+    expect(textoEstimativa(const Duration(seconds: 65)), 'falta cerca de 1 min');
+    expect(textoEstimativa(Duration.zero), 'está quase');
     expect(textoPasso('canal 2/3 · a abrir o stream'), 'A testar canal 2 de 3');
     expect(textoPasso('a resolver o DNS'), 'A resolver o DNS');
   });

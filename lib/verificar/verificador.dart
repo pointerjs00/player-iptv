@@ -73,6 +73,12 @@ const progressoZona = #progressoVerificacao;
 
 ProgressoVerificacao? get _progresso => Zone.current[progressoZona] as ProgressoVerificacao?;
 
+/// Chave da zona que diz «sem insistir»: cada variante lê-se uma só vez, e uma recusa da conta inteira
+/// acaba logo. É para as contas de um servidor que já falhou com várias (ver o serviço).
+const semInsistirZona = #semInsistir;
+
+bool get _semInsistir => Zone.current[semInsistirZona] == true;
+
 /// Lê o stream de um canal (substituível nos testes).
 typedef LerStream = Future<ResultadoVerificacao> Function(String url, Map<String, String> headers,
     {Duration timeout, Cancelamento? cancelamento, bool stream401Inc});
@@ -281,7 +287,8 @@ class Verificador {
       if (e is ErroHttp && conta.tipo != Tipo.m3u) {
         return (
           null,
-          ResultadoVerificacao(EstadoV.inconclusivo, tr('não foi possível listar os canais (a API respondeu {0})', [e.status]))
+          ResultadoVerificacao(EstadoV.inconclusivo, tr('não foi possível listar os canais (a API respondeu {0})', [e.status]),
+              repeticao: respostaFixa(e) ? Repeticao.inutil : Repeticao.imediata)
         );
       }
       return (null, classificarFalha(e));
@@ -316,6 +323,7 @@ class Verificador {
       final r = await _comRepeticao(conta, proto, c, timeout, can);
       if (r.estado == EstadoV.funciona) return r;
       resultados.add(r);
+      if (_semInsistir && r.repeticao == Repeticao.inutil && r.estado == EstadoV.inconclusivo) break;
     }
     final r = resultados.firstWhere((r) => r.estado == EstadoV.inconclusivo, orElse: () => resultados.first);
     // o active_cons não é fiável: testa-se sempre; o limite só explica uma falha
@@ -344,7 +352,7 @@ class Verificador {
     }
 
     final r1 = await uma();
-    if (r1.estado == EstadoV.funciona) return r1.com(canal: c.nome);
+    if (r1.estado == EstadoV.funciona || _semInsistir) return r1.com(canal: c.nome);
     await Future<void>.delayed(espera);
     can?.verificar();
     final r2 = await uma();

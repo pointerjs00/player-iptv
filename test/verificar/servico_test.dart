@@ -327,7 +327,7 @@ void main() {
     expect(daBib(ls[1])!.ultima, isNull, reason: 'a meio: fica como estava');
   });
 
-  test('estimativaRestante é o ritmo real da ronda: 2 de 4 feitas aos 10 s, a 2 de cada vez, faltam 10 s',
+  test('estimativaRestante conta as que correm ao mesmo tempo: 2 de 4 feitas aos 10 s, a 2 de cada vez, faltam 10 s',
       () async {
     final ls = await juntar(4);
     var agora = DateTime(2026, 11, 19, 10);
@@ -344,10 +344,10 @@ void main() {
     await _ate(() => s.feitas == 2 && f.comecadas.length == 4);
     expect((s.feitas, s.total), (2, 4));
     expect(f.comecadas, hasLength(4));
-    // 10 s ÷ 2 terminadas × 2 por fazer
+    // as duas que faltam correm ao mesmo tempo, a 10 s cada
     expect(s.estimativaRestante, const Duration(seconds: 10));
-    s.cancelar(ls[3].id); // cancelar tira uma das por fazer
-    expect(s.estimativaRestante, const Duration(seconds: 5));
+    s.cancelar(ls[3].id);
+    expect(s.estimativaRestante, const Duration(seconds: 10), reason: 'a outra demora o mesmo');
     f.soltar(ls[2].conta.endereco);
     await todas.timeout(const Duration(seconds: 5));
     expect(s.estimativaRestante, isNull, reason: 'acabou: começa do zero na próxima');
@@ -450,7 +450,7 @@ void main() {
     expect(daBib(ls[1])!.ultima?.estado, 'funciona');
   });
 
-  test('estimativaRestante só conta as 1.as voltas como terminadas', () async {
+  test('estimativaRestante de uma 2.ª volta é o que as outras 2.as voltas demoraram', () async {
     final ls = await juntar(2);
     var agora = DateTime(2026, 11, 19, 10);
     late ServicoVerificacao s;
@@ -469,8 +469,7 @@ void main() {
     });
     s = servico(f, workers: 1, agora: () => agora);
     await s.verificarVarias(ls).timeout(const Duration(seconds: 5));
-    // 20 s das 1.as voltas + 5 min do reteste = 320 s, ÷ 2 terminadas (o reteste não conta) × 1
-    expect(vista, const Duration(seconds: 160));
+    expect(vista, const Duration(minutes: 5));
   });
 
   test('dois serviços com o mesmo RitmoHost: cancelar num não liberta a vez que o outro tem', () async {
@@ -497,6 +496,160 @@ void main() {
     expect(f.pico, 1);
     expect(daBib(x)!.ultima, isNull);
     expect(daBib(y)!.ultima?.estado, 'funciona');
+  });
+
+  group('servidores difíceis', () {
+    /// `n` contas no mesmo servidor, cada uma com o seu MAC.
+    Future<List<Lista>> noServidor(String host, int n) async {
+      await bib.adicionar([
+        for (var i = 1; i <= n; i++)
+          Importada(contaDeLinha('http://$host.com/c/ 00:1A:79:00:${host.length}0:${i.toString().padLeft(2, '0')}')!),
+      ]);
+      return bib.listas.where((l) => l.conta.endereco.contains('//$host.')).toList();
+    }
+
+    const inc = ResultadoVerificacao(EstadoV.inconclusivo, 'tempo esgotado');
+    const ok = ResultadoVerificacao(EstadoV.funciona, 'ok');
+
+    test('depois de 3 inconclusivas, as outras do servidor vão para o fim e testam-se uma só vez', () async {
+      final mas = await noServidor('mau', 8);
+      final boas = await noServidor('certo', 3);
+      final ordem = <(String, int, bool)>[];
+      final f = _Funcao((c, volta, can) async {
+        ordem.add((c.endereco.contains('mau') ? 'mau' : 'certo', volta, Zone.current[semInsistirZona] == true));
+        return c.endereco.contains('mau') ? inc : ok;
+      });
+      final s = servico(f, workers: 1);
+      await s.verificarVarias([...mas, ...boas]).timeout(const Duration(seconds: 5));
+      expect(ordem.where((e) => e.$1 == 'mau' && e.$2 == 1), hasLength(8), reason: 'nenhuma fica por testar');
+      expect(ordem.where((e) => e.$1 == 'mau' && e.$2 == 2), hasLength(1), reason: 'só uma volta a ver se recuperou');
+      expect(ordem.where((e) => e.$3), hasLength(5), reason: 'as que faltavam: sem insistir');
+      final fimBoas = ordem.lastIndexWhere((e) => e.$1 == 'certo');
+      expect(ordem.sublist(0, fimBoas).where((e) => e.$1 == 'mau'), hasLength(3));
+      expect(bib.listas.where((l) => l.ultima == null), isEmpty);
+    });
+
+    test('um servidor com contas a funcionar não é difícil por ter umas inconclusivas', () async {
+      final ls = await noServidor('misto', 8);
+      var semInsistir = 0;
+      final f = _Funcao((c, volta, can) async {
+        if (Zone.current[semInsistirZona] == true) semInsistir++;
+        return c.mac.endsWith('1') || c.mac.endsWith('2') || c.mac.endsWith('5') ? ok : inc;
+      });
+      await servico(f, workers: 1).verificarVarias(ls).timeout(const Duration(seconds: 5));
+      expect(semInsistir, 0);
+    });
+
+    test('uma boa num servidor difícil encontra-se na mesma', () async {
+      final ls = await noServidor('mau', 9);
+      final f = _Funcao((c, volta, can) async => c.mac.endsWith('8') ? ok : inc);
+      await servico(f, workers: 4).verificarVarias(ls).timeout(const Duration(seconds: 5));
+      expect(bib.listas.where((l) => l.ultima?.estado == 'funciona'), hasLength(1));
+    });
+
+    test('soDificeis e a estimativa sem elas: quando o resto acaba, só faltam as do servidor que falha', () async {
+      final mas = await noServidor('mau', 6);
+      final boas = await noServidor('certo', 2);
+      var agora = DateTime(2026, 12, 22, 10);
+      final presa = Completer<void>();
+      var n = 0;
+      final f = _Funcao((c, volta, can) async {
+        agora = agora.add(const Duration(seconds: 10));
+        if (c.endereco.contains('mau') && ++n > 3) await presa.future;
+        return c.endereco.contains('mau') ? inc : ok;
+      });
+      final s = servico(f, workers: 1, agora: () => agora);
+      final vistos = <(bool, bool)>{};
+      s.addListener(() => vistos.add((s.soDificeis, bib.listas.where((l) => l.ultima?.estado == 'funciona').length == 2)));
+      final todas = s.verificarVarias([...mas, ...boas]);
+      await _ate(() => n == 4);
+      expect(s.soDificeis, isTrue);
+      expect(vistos, isNot(contains((true, false))), reason: 'não antes de as outras acabarem');
+      expect(s.estimativaSemDificeis, Duration.zero);
+      expect(s.estimativaRestante, greaterThan(const Duration(seconds: 20)));
+      presa.complete();
+      await todas.timeout(const Duration(seconds: 5));
+      expect(s.soDificeis, isFalse);
+    });
+
+    test('a estimativa sem as difíceis não conta todas as de um servidor que começou a falhar', () async {
+      final ls = await noServidor('mau', 8);
+      var agora = DateTime(2026, 12, 22, 10);
+      final portas = {for (final l in ls) l.conta.mac: Completer<void>()};
+      final comecadas = <String>[];
+      final f = _Funcao((c, volta, can) async {
+        comecadas.add(c.mac);
+        await portas[c.mac]!.future;
+        return inc;
+      });
+      final s = servico(f, workers: 1, agora: () => agora);
+      final todas = s.verificarVarias(ls);
+      await _ate(() => comecadas.length == 1);
+      agora = agora.add(const Duration(seconds: 10));
+      portas[comecadas.first]!.complete();
+      await _ate(() => comecadas.length == 2);
+      // à 3.ª falha o servidor passa a difícil: faltam duas, e não as sete
+      expect(s.estimativaSemDificeis, const Duration(seconds: 20));
+      expect(s.estimativaRestante, greaterThanOrEqualTo(const Duration(seconds: 70)));
+      for (final p in portas.values) {
+        if (!p.isCompleted) p.complete();
+      }
+      await todas.timeout(const Duration(seconds: 5));
+    });
+
+    test('a estimativa sem as difíceis conta com as que ficaram inconclusivas da última vez', () async {
+      final ls = await noServidor('mau', 12);
+      for (final l in ls.skip(1)) {
+        await bib.registarVerificacao(l.id, paraUltima(inc));
+      }
+      var agora = DateTime(2026, 12, 22, 10);
+      final portas = {for (final l in ls) l.conta.mac: Completer<void>()};
+      final comecadas = <String>[];
+      final f = _Funcao((c, volta, can) async {
+        comecadas.add(c.mac);
+        await portas[c.mac]!.future;
+        return c.mac == ls.first.conta.mac ? ok : inc;
+      });
+      final s = servico(f, workers: 1, agora: () => agora);
+      final todas = s.verificarVarias(bib.listas.where((l) => l.conta.endereco.contains('mau')));
+      await _ate(() => comecadas.length == 1);
+      expect(comecadas.single, ls.first.conta.mac);
+      agora = agora.add(const Duration(seconds: 10));
+      portas[comecadas.first]!.complete();
+      await _ate(() => comecadas.length == 2);
+      // uma boa: passa a difícil à 6.ª falha
+      expect(s.estimativaSemDificeis, const Duration(seconds: 60));
+      for (final p in portas.values) {
+        if (!p.isCompleted) p.complete();
+      }
+      await todas.timeout(const Duration(seconds: 5));
+    });
+
+    test('a estimativa soma as do mesmo servidor, que não correm ao mesmo tempo', () async {
+      final ls = await noServidor('um', 5);
+      var agora = DateTime(2026, 12, 22, 10);
+      final portas = {for (final l in ls) l.conta.mac: Completer<void>()};
+      final comecadas = <String>[];
+      final f = _Funcao((c, volta, can) async {
+        comecadas.add(c.mac);
+        await portas[c.mac]!.future;
+        return ok;
+      });
+      final s = servico(f, workers: 8, agora: () => agora);
+      final todas = s.verificarVarias(ls);
+      await _ate(() => comecadas.length == 2);
+      await _dar();
+      expect(comecadas, hasLength(2), reason: 'mais ao mesmo tempo no mesmo servidor não adianta');
+      agora = agora.add(const Duration(seconds: 10));
+      portas[comecadas.first]!.complete();
+      await _ate(() => s.feitas == 1 && comecadas.length == 3);
+      // faltam 4 em série: metade de uma e três inteiras, a 10 s
+      expect(s.estimativaRestante, const Duration(seconds: 35));
+      for (final p in portas.values) {
+        if (!p.isCompleted) p.complete();
+      }
+      await todas.timeout(const Duration(seconds: 5));
+    });
   });
 
   group('os canais lidos', () {
