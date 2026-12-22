@@ -134,6 +134,23 @@ void main() {
     await sair(t);
   });
 
+  testWidgets('deitado, os botões de baixo ficam numa linha: velocidade, canais e ⚙ sobem', (t) async {
+    for (final ecra in const [Size(892, 412), Size(780, 360)]) {
+      await montar(t, ecra, toque: true);
+      await t.tapAt(const Offset(300, 100));
+      await passar(t);
+      expect(t.takeException(), isNull);
+      final baixo = t.getCenter(find.byTooltip('Canal anterior')).dy;
+      for (final b in ['Canal seguinte', 'Canal visto antes']) {
+        expect(t.getCenter(find.byTooltip(b)).dy, moreOrLessEquals(baixo, epsilon: 4), reason: '$b $ecra');
+      }
+      for (final b in ['Definições', 'Canais', 'Velocidade']) {
+        expect(t.getCenter(find.byTooltip(b)).dy, lessThan(80), reason: '$b $ecra');
+      }
+      await sair(t);
+    }
+  });
+
   testWidgets('a barra pequena cabe em 360 com a letra a 1,3', (t) async {
     t.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);

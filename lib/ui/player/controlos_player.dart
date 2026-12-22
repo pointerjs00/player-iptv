@@ -648,6 +648,8 @@ class ControlosPlayerState extends State<ControlosPlayer> {
     // telemóvel ao alto: a pílula vai para baixo do nome, ⚙ / velocidade / canal visto antes sobem
     // para a linha do ← e em baixo ficam só ⏮ ⏪ ⏯ ⏩ ⏭ (numa linha)
     final alto = ecraTelemovel(context);
+    // deitado, a velocidade, os canais e ⚙ também sobem: em baixo partiam para uma segunda linha
+    final emCima = alto || widget.aoRodar != null;
     final e = widget.estado;
     final atraso = widget.atraso();
     final emDireto = atraso < RelogioDireto.limiar;
@@ -789,15 +791,16 @@ class ControlosPlayerState extends State<ControlosPlayer> {
           child: Row(children: [
             _Vidro(child: botao(Icons.arrow_back, tr('Voltar'), AcaoPlayer.sair, foco: _botaoVoltar)),
             const Spacer(),
-            if (alto) ...[
-              if (alternar != null) ...[_Vidro(child: alternar), const SizedBox(width: Tokens.e8)],
+            if (emCima) ...[
+              if (alto && alternar != null) ...[_Vidro(child: alternar), const SizedBox(width: Tokens.e8)],
               _Vidro(circulo: false, child: velocidade),
               const SizedBox(width: Tokens.e8),
               if (outras != null) ...[_Vidro(child: outras), const SizedBox(width: Tokens.e8)],
               if (lista != null) ...[_Vidro(child: lista), const SizedBox(width: Tokens.e8)],
               _Vidro(child: definicoes),
             ],
-            if (widget.aoRodar case final rodar?)
+            if (widget.aoRodar case final rodar?) ...[
+              const SizedBox(width: Tokens.e8),
               _Vidro(
                 child: IconButton(
                   icon: Icon(Icons.fullscreen_exit_rounded, size: icone),
@@ -807,6 +810,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                   onPressed: () => rodar(false),
                 ),
               ),
+            ],
             if (widget.comEcraInteiro)
               _Vidro(child: botao(Icons.fullscreen, tr('Ecrã inteiro (F11)'), AcaoPlayer.ecraInteiro)),
           ]),
@@ -923,10 +927,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                           ?alternar,
                           const SizedBox(width: Tokens.e16),
                           ?volume,
-                          velocidade,
-                          ?outras,
-                          ?lista,
-                          definicoes,
+                          if (!emCima) ...[velocidade, ?outras, ?lista, definicoes],
                         ],
                       ),
                     ),

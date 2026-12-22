@@ -141,12 +141,17 @@ class _Barras extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(dias[DateTime(hoje.year, hoje.month, hoje.day - (porDia.length - 1 - i)).weekday - 1],
+                LayoutBuilder(builder: (context, caixa) {
+                  final dia = dias[DateTime(hoje.year, hoje.month, hoje.day - (porDia.length - 1 - i)).weekday - 1];
+                  // sem largura para «Qua», só a inicial (cortado ficava «Qu»)
+                  final cabe = caixa.maxWidth >= MediaQuery.textScalerOf(context).scale(26);
+                  return Text(cabe ? dia : dia.substring(0, 1),
                     maxLines: 1,
                     style: TextStyle(
                         fontSize: 11,
                         color: i == porDia.length - 1 ? Tokens.texto : Tokens.texto2,
-                        fontWeight: FontWeight.w500)),
+                        fontWeight: FontWeight.w500));
+                }),
               ]),
             ),
           ),

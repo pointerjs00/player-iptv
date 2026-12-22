@@ -267,6 +267,9 @@ ButtonStyle _focoBotao(BorderSide borda) => ButtonStyle(
 
 /// Botões de contorno/texto: cantos de 14; com o comando, a borda de realce no foco.
 ButtonStyle _estiloBotao(bool realceFoco, {BorderSide? lado}) => ButtonStyle(
+      // o azul claro lê-se melhor em texto; o elétrico fica para os botões cheios
+      foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? Tokens.texto.withValues(alpha: .38) : Tokens.anelFoco),
       shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Tokens.raioBotao)))),
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
