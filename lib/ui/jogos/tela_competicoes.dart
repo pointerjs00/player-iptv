@@ -153,7 +153,7 @@ class _TelaCompeticoesState extends State<TelaCompeticoes> {
                         c.nome,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Tokens.texto),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Tokens.texto),
                       ),
                       Text(nomeDesporto(c.desporto), style: const TextStyle(fontSize: 12.5, color: Tokens.texto2)),
                     ],

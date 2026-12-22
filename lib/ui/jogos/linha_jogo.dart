@@ -79,19 +79,23 @@ class HoraJogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tam = grande ? 22.0 : (ecraTv(context) ? 17.0 : 15.0);
-    final pequeno = TextStyle(fontSize: tam * .62, fontWeight: FontWeight.w700, color: Tokens.texto2);
+    final pequeno = TextStyle(fontSize: tam * .62, fontWeight: FontWeight.w600, color: Tokens.texto2);
     // numa só linha e encolhe se não cabe (a letra grande do telemóvel cortava «● AO VIVO»)
     Widget linha(String t, TextStyle s) => FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(t, maxLines: 1, softWrap: false, style: s),
         );
-    final hora = TextStyle(fontFamily: Tokens.letraTitulos, fontSize: tam, fontWeight: FontWeight.w700, color: Tokens.texto);
+    final hora = TextStyle(fontFamily: Tokens.letraTitulos, fontSize: tam, fontWeight: FontWeight.w600, color: Tokens.texto);
     return switch (jogo.estado) {
-      EstadoJogo.aoVivo || EstadoJogo.intervalo => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          linha(tr('● AO VIVO'), pequeno.copyWith(color: Tokens.mau, letterSpacing: .6)),
-          linha(jogo.estado == EstadoJogo.intervalo ? tr('Intervalo') : (jogo.minuto ?? ''), hora.copyWith(color: Tokens.mau)),
-        ]),
+      EstadoJogo.aoVivo || EstadoJogo.intervalo => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: switch (jogo.estado == EstadoJogo.intervalo ? tr('Intervalo') : jogo.minuto ?? '') {
+            '' => SeloDireto(tr('Ao vivo'), tamanho: tam * .88),
+            final t => SeloDireto(t, lido: '${tr('Ao vivo')}, $t', tamanho: tam * .88),
+          },
+        ),
       EstadoJogo.terminado => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           linha(tr('Terminado'), pequeno),
           linha(horaLisboa(jogo.inicio), hora.copyWith(color: Tokens.texto2)),
@@ -131,7 +135,7 @@ class EquipaJogo extends StatelessWidget {
         child: Text(nome,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: tamanho, fontWeight: FontWeight.w600, color: Tokens.texto)),
+            style: TextStyle(fontSize: tamanho, fontWeight: FontWeight.w500, color: Tokens.texto)),
       ),
       if (golos != null) ...[
         const SizedBox(width: Tokens.e8),

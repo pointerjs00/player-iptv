@@ -9,7 +9,7 @@ enum TomEtiqueta { neutro, acento, contorno }
 /// Uma pílula pequena de informação («Canal 289», «STALKER», «4676 canais»): ícone opcional e
 /// um texto numa só linha, que se corta com reticências quando não cabe.
 class Etiqueta extends StatelessWidget {
-  const Etiqueta({super.key, this.icone, this.texto, this.valor, this.tom = TomEtiqueta.neutro, this.maiusculas = false});
+  const Etiqueta({super.key, this.icone, this.texto, this.valor, this.tom = TomEtiqueta.neutro});
 
   final IconData? icone;
 
@@ -20,13 +20,10 @@ class Etiqueta extends StatelessWidget {
   final String? valor;
   final TomEtiqueta tom;
 
-  /// Em maiúsculas pequenas e espaçadas (o tipo da lista).
-  final bool maiusculas;
-
   @override
   Widget build(BuildContext context) {
     final tv = ecraTv(context);
-    final tam = maiusculas ? (tv ? 11.5 : 10.5) : (tv ? 13.0 : 12.0);
+    final tam = tv ? 13.0 : 12.0;
     final (fundo, borda, cor) = switch (tom) {
       TomEtiqueta.acento => (Tokens.acento.withValues(alpha: .18), Tokens.acento.withValues(alpha: .45), Tokens.anelFoco),
       TomEtiqueta.contorno => (Colors.transparent, Tokens.acento.withValues(alpha: .5), Tokens.texto),
@@ -36,15 +33,14 @@ class Etiqueta extends StatelessWidget {
     final estilo = TextStyle(
       color: cor,
       fontSize: tam,
-      fontWeight: maiusculas ? FontWeight.w800 : FontWeight.w500,
-      letterSpacing: maiusculas ? 1.2 : null,
+      fontWeight: FontWeight.w500,
       height: 1.2,
     );
     final rotulo = v == null
-        ? Text(maiusculas ? t.toUpperCase() : t, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: estilo)
+        ? Text(t, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: estilo)
         : Text.rich(
             TextSpan(children: [
-              TextSpan(text: v, style: const TextStyle(color: Tokens.texto, fontWeight: FontWeight.w700)),
+              TextSpan(text: v, style: const TextStyle(color: Tokens.texto, fontWeight: FontWeight.w600)),
               if (t.isNotEmpty) TextSpan(text: ' $t'),
             ]),
             maxLines: 1,

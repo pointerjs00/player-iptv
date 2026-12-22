@@ -1344,10 +1344,10 @@ const textosIngles = <String, String>{
       'Loading the TV guide…',
   'Sem programação disponível.':
       'No TV guide available.',
-  'AGORA':
-      'NOW',
-  'A SEGUIR':
-      'NEXT',
+  'Agora':
+      'Now',
+  'A seguir':
+      'Next',
   'A carregar a programação: a pesquisa pelo programa ainda não está completa.':
       'Loading the TV guide: searching by programme is not complete yet.',
   'Esta lista não tem a programação de todos os canais: a pesquisa é só pelo nome.':
@@ -1452,8 +1452,8 @@ const textosIngles = <String, String>{
       'Same as the previous week',
   '{0} que na semana anterior':
       '{0} vs. the previous week',
-  'A TUA SEMANA':
-      'YOUR WEEK',
+  'A tua semana':
+      'Your week',
   'A tua semana: {0}. Abrir as estatísticas':
       'Your week: {0}. Open the statistics',
   'Ainda não há tempo de visualização. As estatísticas aparecem aqui depois de veres canais.':
@@ -1541,8 +1541,6 @@ const textosIngles = <String, String>{
       'Possible',
   'Jornada {0}':
       'Matchday {0}',
-  '● AO VIVO':
-      '● LIVE',
   'Intervalo':
       'Half-time',
   'Terminado':

@@ -79,7 +79,7 @@ class _AvisoBufferingState extends State<AvisoBuffering> {
               const AnelCarregamento(),
               const SizedBox(width: Tokens.e16),
               Text(texto,
-                  style: const TextStyle(color: Tokens.texto, fontSize: 18, fontWeight: FontWeight.w600,
+                  style: const TextStyle(color: Tokens.texto, fontSize: 18, fontWeight: FontWeight.w500,
                       fontFeatures: [FontFeature.tabularFigures()])),
             ]),
           ),

@@ -166,7 +166,7 @@ class _PainelEstatisticasState extends State<PainelEstatisticas> {
         raio: 14,
         padding: const EdgeInsets.all(14),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('Estatísticas'), style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+          Text(tr('Estatísticas'), style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           for (final (r, val) in linhas)
             Padding(
@@ -178,7 +178,7 @@ class _PainelEstatisticasState extends State<PainelEstatisticas> {
             ),
           const SizedBox(height: 8),
           Text(tr('Veredicto: {0}', [v != null ? textoVeredicto(v) : (ultima.largura > 0 ? tr('a medir…') : '—')]),
-              style: TextStyle(color: _cor(v), fontSize: 14, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: _cor(v), fontSize: 14, fontWeight: FontWeight.w500)),
         ]),
       ),
     );

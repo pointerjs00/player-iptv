@@ -68,7 +68,7 @@ class _SecaoJogosState extends State<SecaoJogos> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SwitchListTile(
         contentPadding: paddingLinhaOpcao,
-        title: Text(tr('Mostrar jogos sem canal'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        title: Text(tr('Mostrar jogos sem canal'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         subtitle: Text(tr('Também os jogos que ainda não têm canal anunciado.'),
             style: const TextStyle(fontSize: 13.5, color: Tokens.texto2)),
         value: _p.mostrarSemCanal,
@@ -79,7 +79,7 @@ class _SecaoJogosState extends State<SecaoJogos> {
         titulo: tr('Qualidade preferida'),
         explicacao: tr('Entre fontes igualmente fiáveis, experimenta primeiro esta.'),
         empilhar: true,
-        controlo: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
+        controlo: FiltrosDeslizantes.partidos(escolhido: Qualidade.values.indexOf(_p.qualidade), chips: [
           for (final q in Qualidade.values)
             ChoiceChip(label: Text(nomeQualidade(q)), selected: _p.qualidade == q, onSelected: (_) => _p.qualidade = q),
         ]),

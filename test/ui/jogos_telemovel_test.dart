@@ -24,7 +24,7 @@ void main() {
     expect(find.byType(LinhaJogo), findsWidgets);
     expect(find.text('Onde dá'), findsNothing, reason: 'o detalhe abre-se ao tocar');
     // o jogo ao vivo com o resultado, e a etiqueta do canal à vista
-    expect(find.text('● AO VIVO'), findsOneWidget);
+    expect(find.text("67'"), findsOneWidget);
     expect(find.text('Sport TV 1'), findsWidgets);
   });
 
@@ -52,12 +52,12 @@ void main() {
     expect(t.getRect(find.widgetWithText(ActionChip, 'Hoje')).right, lessThanOrEqualTo(ecra.width));
   });
 
-  noTelemovel('«● AO VIVO» cabe na coluna da hora', (t, ecra) async {
+  noTelemovel('o selo do direto cabe na coluna da hora', (t, ecra) async {
     await montar(t);
-    final hora = find.ancestor(of: find.text('● AO VIVO'), matching: find.byType(HoraJogo));
-    final texto = t.getRect(find.text('● AO VIVO'));
+    final hora = find.ancestor(of: find.text("67'"), matching: find.byType(HoraJogo));
+    final texto = t.getRect(find.text("67'"));
     expect(texto.right, lessThanOrEqualTo(t.getRect(hora).right + .5));
-    final p = t.renderObject<RenderParagraph>(find.text('● AO VIVO'));
+    final p = t.renderObject<RenderParagraph>(find.descendant(of: find.text("67'"), matching: find.byType(RichText)));
     expect(p.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(p.size.width + .5), reason: 'não é cortado');
   });
 

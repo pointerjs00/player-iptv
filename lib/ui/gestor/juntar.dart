@@ -423,7 +423,7 @@ class _JanelaEscreverState extends State<_JanelaEscrever> {
             skipTraversal: true,
             includeSemantics: false,
             onKeyEvent: (_, e) => _teclaTipos(e),
-            child: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
+            child: FiltrosDeslizantes.partidos(escolhido: _forma.index, chips: [
               for (final (i, f) in FormaLista.values.indexed)
                 ChoiceChip(
                   autofocus: i == 0,

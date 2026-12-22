@@ -69,7 +69,7 @@ class PilulaEstado extends StatelessWidget {
     final tam = compacta ? (tv ? 12.5 : 11.5) : (tv ? 15.0 : 12.5);
     final cor = estado.cor;
     final d = detalhe;
-    final estilo = TextStyle(color: cor, fontWeight: FontWeight.w600, fontSize: tam, height: compacta ? 1.2 : null);
+    final estilo = TextStyle(color: cor, fontWeight: FontWeight.w500, fontSize: tam, height: compacta ? 1.2 : null);
     final margem = discreta
         ? const EdgeInsets.symmetric(vertical: 2)
         : compacta

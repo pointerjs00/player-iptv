@@ -132,10 +132,10 @@ class _Numero extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(rotulo.toUpperCase(),
+              Text(rotulo,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Tokens.texto2, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                  style: const TextStyle(color: Tokens.texto2, fontSize: 13, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(nota, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Tokens.texto2, fontSize: 12.5)),
@@ -156,8 +156,8 @@ class _Numero extends StatelessWidget {
         child: SuperficieVidro(
           padding: const EdgeInsets.all(Tokens.e16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(rotulo.toUpperCase(),
-                style: const TextStyle(color: Tokens.texto2, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+            Text(rotulo,
+                style: const TextStyle(color: Tokens.texto2, fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: Tokens.e4),
             Text(valor,
                 style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: tv ? 38 : 32, fontWeight: FontWeight.w700)),
@@ -177,7 +177,7 @@ class _Seccao extends StatelessWidget {
         padding: const EdgeInsets.only(top: Tokens.e24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(titulo,
-              style: const TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 20, fontWeight: FontWeight.w700)),
+              style: const TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 20, fontWeight: FontWeight.w600)),
           const SizedBox(height: Tokens.e12),
           SuperficieVidro(
             padding: const EdgeInsets.all(Tokens.e16),
@@ -215,14 +215,14 @@ class _Linha extends StatelessWidget {
           width: 26,
           child: Text('$posicao',
               style: const TextStyle(
-                  fontFamily: Tokens.letraTitulos, color: Tokens.anelFoco, fontSize: 17, fontWeight: FontWeight.w700)),
+                  fontFamily: Tokens.letraTitulos, color: Tokens.anelFoco, fontSize: 17, fontWeight: FontWeight.w600)),
         ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Text(nome, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600, height: 1.25)),
+                    style: const TextStyle(fontWeight: FontWeight.w500, height: 1.25)),
               ),
               const SizedBox(width: Tokens.e8),
               Text(textoDuracao(tempo), style: const TextStyle(color: Tokens.texto2)),
@@ -244,12 +244,12 @@ class _Linha extends StatelessWidget {
           SizedBox(
             width: 32,
             child: Text('$posicao',
-                style: const TextStyle(fontFamily: Tokens.letraTitulos, color: Tokens.anelFoco, fontSize: 18, fontWeight: FontWeight.w700)),
+                style: const TextStyle(fontFamily: Tokens.letraTitulos, color: Tokens.anelFoco, fontSize: 18, fontWeight: FontWeight.w600)),
           ),
           Expanded(
             flex: 3,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
               if (detalhe != null && detalhe!.isNotEmpty)
                 Text(detalhe!, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Tokens.texto2, fontSize: 12.5)),
@@ -297,7 +297,7 @@ class _Colunas extends StatelessWidget {
                   SizedBox(
                     height: 16,
                     child: Text(rotulos[i], maxLines: 1, overflow: TextOverflow.visible, softWrap: false,
-                        style: const TextStyle(fontSize: 11, color: Tokens.texto2)),
+                        style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
                   ),
                 ]),
               ),

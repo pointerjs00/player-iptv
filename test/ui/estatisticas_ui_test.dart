@@ -93,7 +93,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(TelaEstatisticas), findsOneWidget);
     expect(find.text('Canais mais vistos · 30 dias'), findsOneWidget);
-    expect(find.text('DIAS SEGUIDOS'), findsOneWidget);
+    expect(find.text('Dias seguidos'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

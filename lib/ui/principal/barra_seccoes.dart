@@ -58,19 +58,33 @@ class BarraSeccoes extends StatelessWidget {
                 const Center(child: MarcaApp()),
                 const SizedBox(height: 28),
               ],
-              for (final (i, s) in seccoes.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _ItemSeccao(
-                    rotulo: tr(rotulosSeccoes[s]!.$1),
-                    icone: rotulosSeccoes[s]!.$2,
-                    ativa: s == atual,
-                    soIcone: soIcones,
-                    atalho: mostrarDicasComando(context) && !ecraTv(context) ? 'Ctrl+${i + 1}' : null,
-                    focusNode: focos?[s.index],
-                    aoEscolher: () => aoEscolher(s),
-                  ),
+              // o cartão branco desliza até à secção escolhida
+              DestaqueDeslizante(
+                chave: const Key('destaque-seccao'),
+                escolhido: seccoes.indexOf(atual),
+                decoracao: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(_ItemSeccao.raioDe(soIcones)),
+                  boxShadow: [
+                    BoxShadow(color: Tokens.acento.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 10)),
+                  ],
                 ),
+                dispor: (itens) => Column(children: [
+                  for (final f in itens) Padding(padding: const EdgeInsets.only(bottom: 10), child: f),
+                ]),
+                itens: [
+                  for (final (i, s) in seccoes.indexed)
+                    _ItemSeccao(
+                      rotulo: tr(rotulosSeccoes[s]!.$1),
+                      icone: rotulosSeccoes[s]!.$2,
+                      ativa: s == atual,
+                      soIcone: soIcones,
+                      atalho: mostrarDicasComando(context) && !ecraTv(context) ? 'Ctrl+${i + 1}' : null,
+                      focusNode: focos?[s.index],
+                      aoEscolher: () => aoEscolher(s),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -78,8 +92,8 @@ class BarraSeccoes extends StatelessWidget {
   }
 }
 
-/// Uma secção da barra: o ícone e o rótulo por baixo. A ativa é um cartão branco com o texto
-/// escuro (a mudança de secção anima a cor); o foco do comando tem a mira, como o resto da app.
+/// Uma secção da barra: o ícone e o rótulo por baixo. A ativa tem por baixo o cartão branco que
+/// desliza, e o texto escuro; o foco do comando tem a mira, como o resto da app.
 class _ItemSeccao extends StatelessWidget {
   const _ItemSeccao({required this.rotulo, required this.icone, required this.ativa, required this.aoEscolher,
       this.focusNode, this.soIcone = false, this.atalho});
@@ -93,24 +107,17 @@ class _ItemSeccao extends StatelessWidget {
   final VoidCallback aoEscolher;
   final FocusNode? focusNode;
 
-  double get raio => soIcone ? 16 : 22;
+  static double raioDe(bool soIcone) => soIcone ? 16 : 22;
+  double get raio => raioDe(soIcone);
 
   @override
   Widget build(BuildContext context) {
-    final cor = ativa ? Tokens.fundo : Tokens.texto2;
     final item = RealceFoco(
       raio: raio,
-      construir: (context, aoMudarFoco) => AnimatedContainer(
+      construir: (context, aoMudarFoco) => TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: ativa ? Tokens.fundo : Tokens.texto2),
         duration: duracaoAnimada(context, Tokens.duracaoMedia),
-        curve: Tokens.curva,
-        decoration: BoxDecoration(
-          color: ativa ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(raio),
-          boxShadow: ativa
-              ? [BoxShadow(color: Tokens.acento.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 10))]
-              : const [],
-        ),
-        child: Material(
+        builder: (_, cor, _) => Material(
           type: MaterialType.transparency,
           child: InkWell(
             focusNode: focusNode,
@@ -127,7 +134,7 @@ class _ItemSeccao extends StatelessWidget {
                   Text(rotulo,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, fontWeight: ativa ? FontWeight.w700 : FontWeight.w600, color: cor)),
+                      style: TextStyle(fontSize: 12, fontWeight: ativa ? FontWeight.w600 : FontWeight.w500, color: cor)),
                 ],
               ]),
             ),

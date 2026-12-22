@@ -40,6 +40,8 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
 
 ## Estado
 
+> O João aceitou a maquete a 22/12. O trabalho continua em `docs/2026-12-22-modernizar-plano.md` (ver o «Estado» de lá).
+
 - **Feito (com commit): tarefas 1 a 9.** Suite 1961 de 1961, `analyze` limpo, edição de partilha a passar. Nada enviado (sem push) e
   versão ainda 1.0.39.
 - **Tarefa 9, o que mudou fora do Gestor:** pesquisa de canais em todas as listas no Início; menu do botão direito, Ctrl+F, F2, Del, F5 e

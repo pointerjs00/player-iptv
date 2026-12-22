@@ -276,7 +276,7 @@ class _Cartao extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: Tokens.e4),
                 child: Text(ecraTv(context) ? tr('Menu: {0}', [m.acao]) : m.acao!,
-                    style: const TextStyle(color: Tokens.anelFoco, fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(color: Tokens.anelFoco, fontSize: 13, fontWeight: FontWeight.w500)),
               ),
           ]),
         ),

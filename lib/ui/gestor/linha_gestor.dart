@@ -45,7 +45,7 @@ class LinhaGestor extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-                color: espera ? Tokens.texto2 : Tokens.anelFoco, fontSize: 13, fontWeight: FontWeight.w600)),
+                color: espera ? Tokens.texto2 : Tokens.anelFoco, fontSize: 13, fontWeight: FontWeight.w500)),
       ),
       ExcludeFocus(
         child: IconButton(
@@ -70,7 +70,7 @@ class LinhaGestor extends StatelessWidget {
     final nome = Text(nomeNoGestor(lista),
         maxLines: telemovel ? 2 : 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5));
+        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14.5));
     final aqui = emVerTv
         ? Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.live_tv_rounded, size: 14, color: Tokens.anelFoco),

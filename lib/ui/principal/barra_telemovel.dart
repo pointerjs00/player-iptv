@@ -136,7 +136,7 @@ class _Item extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 12,
                                 height: 1.25,
-                                fontWeight: ativa ? FontWeight.w700 : FontWeight.w600,
+                                fontWeight: ativa ? FontWeight.w600 : FontWeight.w500,
                                 color: cor)),
                       ]),
                     ),

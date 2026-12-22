@@ -468,7 +468,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
         padding: const EdgeInsets.fromLTRB(Tokens.e24, Tokens.e16, Tokens.e24, Tokens.e8),
         child: Text(texto,
             style: TextStyle(
-                fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w700)),
+                fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600)),
       );
 
   /// Quantas listas tem cada filtro (sem a pesquisa).
@@ -520,7 +520,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       SizedBox(
         // com margem para o cartão focado crescer; cresce com a letra do sistema
         height: (tv ? 96 : 80) * fatorTexto(context) + 16,
-        child: ListView.separated(
+        child: FilaEsbatida(child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.e24, vertical: Tokens.e8),
           itemCount: f.length,
@@ -542,7 +542,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                     Text(f[i].canal.nome,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: tv ? 16.5 : 14.5, fontWeight: FontWeight.w700, height: 1.2)),
+                        style: TextStyle(fontSize: tv ? 16.5 : 14.5, fontWeight: FontWeight.w600, height: 1.2)),
                     Text(f[i].lista.nomeMostrado,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -552,7 +552,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
               ]),
             )),
           ),
-        ),
+        )),
       ),
     ]);
   }
@@ -586,6 +586,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       onChanged: _procurar,
     );
     final telemovel = ecraTelemovel(context);
+    final espaco = telemovel ? 6.0 : Tokens.e8;
     final chips = [
       for (final (v, t) in _filtros)
         ChoiceChip(
@@ -602,13 +603,22 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
               text: TextSpan(
                 text: '${_contagem(v)}',
                 style: DefaultTextStyle.of(context).style.copyWith(
-                    color: _filtro == v ? Tokens.texto : Tokens.texto2, fontWeight: FontWeight.w700, fontSize: 13),
+                    color: _filtro == v ? Tokens.texto : Tokens.texto2, fontWeight: FontWeight.w600, fontSize: 13),
               ),
             ),
           ]),
           selected: _filtro == v,
           onSelected: (_) => setState(() => _filtro = v),
         ),
+    ];
+    final fila = [
+      FiltrosDeslizantes(
+        escolhido: _filtros.indexWhere((f) => f.$1 == _filtro),
+        chips: chips,
+        dispor: (c) => Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final (i, f) in c.indexed) ...[if (i > 0) SizedBox(width: espaco), f],
+        ]),
+      ),
       // a ordem: no fim da fila dos filtros (o comando chega lá com DIREITA); no telemóvel, ao lado
       // da pesquisa
       if (!telemovel)
@@ -620,15 +630,15 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
         onPressed: _escolherOrdem,
       ),
     ];
-    final filtros = SingleChildScrollView(
+    final filtros = FilaEsbatida(child: SingleChildScrollView(
       key: const Key('fila-filtros'),
       scrollDirection: Axis.horizontal,
       // margem para o anel do foco não ser cortado
       padding: telemovel ? const EdgeInsets.only(top: Tokens.e8) : const EdgeInsets.all(Tokens.e4),
       child: Row(children: [
-        for (final (i, c) in chips.indexed) ...[if (i > 0) SizedBox(width: telemovel ? 6 : Tokens.e8), c],
+        for (final (i, c) in fila.indexed) ...[if (i > 0) SizedBox(width: espaco), c],
       ]),
-    );
+    ));
     if (telemovel) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -783,7 +793,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                         Text(c.nome,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: tv ? 16 : 14.5, fontWeight: FontWeight.w700)),
+                            style: TextStyle(fontSize: tv ? 16 : 14.5, fontWeight: FontWeight.w600)),
                         Text('${c.lista.nomeMostrado} · ${estadoDe(c.lista).rotulo}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -804,10 +814,10 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       height: 32,
       alignment: Alignment.center,
       decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Tokens.gradienteAcento),
-      child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+      child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
     );
     final textos = [
-      Text(titulo, style: TextStyle(fontSize: tv ? 19 : 16, fontWeight: FontWeight.w700)),
+      Text(titulo, style: TextStyle(fontSize: tv ? 19 : 16, fontWeight: FontWeight.w600)),
       const SizedBox(height: Tokens.e4),
       Text(texto, style: TextStyle(color: Tokens.texto2, fontSize: tv ? 15 : 13.5)),
     ];
@@ -842,7 +852,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
           constraints: const BoxConstraints(maxWidth: 860),
           child: entradaEmCascata(0, Column(mainAxisSize: MainAxisSize.min, children: [
             Text(tr('Ainda não há listas para ver'),
-                textAlign: TextAlign.center, style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 26, fontWeight: FontWeight.w700)),
+                textAlign: TextAlign.center, style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 26, fontWeight: FontWeight.w600)),
             const SizedBox(height: Tokens.e8),
             Text(
                 tr('No Gestor, «Atualizar tudo» procura listas, vê quais funcionam e põe-nas aqui.'),

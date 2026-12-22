@@ -836,19 +836,19 @@ class _Programacao extends StatelessWidget {
             borderRadius: BorderRadius.circular(Tokens.raioPilula),
           ),
           child: Text(texto,
-              style: TextStyle(fontSize: tv ? 12 : 10.5, fontWeight: FontWeight.w800, letterSpacing: .8, color: cor)),
+              style: TextStyle(fontSize: tv ? 13.5 : 12, fontWeight: FontWeight.w600, color: cor)),
         );
     final atual = this.atual, seguinte = this.seguinte;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       if (atual != null) ...[
         Row(children: [
-          rotulo(tr('AGORA'), Tokens.anelFoco),
+          rotulo(tr('Agora'), Tokens.anelFoco),
           const SizedBox(width: Tokens.e8),
           Flexible(
             child: Text(atual.titulo,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: tv ? 18 : 15, fontWeight: FontWeight.w600, color: Tokens.texto)),
+                style: TextStyle(fontSize: tv ? 18 : 15, fontWeight: FontWeight.w500, color: Tokens.texto)),
           ),
           const SizedBox(width: Tokens.e8),
           Text(intervaloPrograma(atual), style: horas),
@@ -870,7 +870,7 @@ class _Programacao extends StatelessWidget {
       if (seguinte != null) ...[
         if (atual != null) const SizedBox(height: 6),
         Row(children: [
-          rotulo(tr('A SEGUIR'), Tokens.texto2),
+          rotulo(tr('A seguir'), Tokens.texto2),
           const SizedBox(width: Tokens.e8),
           Text(horaCurta(seguinte.inicio), style: horas),
           const SizedBox(width: Tokens.e8),
@@ -894,7 +894,8 @@ class _IndicadorDireto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = emDireto ? Tokens.mau : Tokens.neutro;
+    if (emDireto) return SeloDireto(tr('Em direto'), tamanho: ecraTv(context) ? 16 : 14);
+    const cor = Tokens.neutro;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: cor.withValues(alpha: .18),
@@ -904,11 +905,11 @@ class _IndicadorDireto extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (emDireto) const PontoDireto(tamanho: 9) else Icon(Icons.history_rounded, size: 16, color: cor),
+          const Icon(Icons.history_rounded, size: 16, color: cor),
           const SizedBox(width: 6),
-          Text(emDireto ? tr('Em direto') : textoAtraso(atraso),
+          Text(textoAtraso(atraso),
               style: const TextStyle(
-                  color: Tokens.texto, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
+                  color: Tokens.texto, fontWeight: FontWeight.w500, fontFeatures: [FontFeature.tabularFigures()])),
         ]),
       ),
     );

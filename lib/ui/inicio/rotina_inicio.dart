@@ -63,7 +63,7 @@ class PastilhaRotina extends StatelessWidget {
               child: Text(texto,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Tokens.texto, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(color: Tokens.texto, fontSize: 14.5, fontWeight: FontWeight.w500)),
             ),
             const SizedBox(width: Tokens.e8),
             const Icon(Icons.chevron_right_rounded, size: 20, color: Tokens.texto2),
@@ -129,7 +129,7 @@ class _FilaAcabadasState extends State<FilaAcabadas> {
               },
               child: SizedBox(
                 height: (tv ? 76 : 68) * fatorTexto(context) + 16,
-                child: ListView.separated(
+                child: FilaEsbatida(child: ListView.separated(
                   key: const Key('acabadas'),
                   scrollDirection: Axis.horizontal,
                   padding: EdgeInsets.symmetric(
@@ -149,12 +149,12 @@ class _FilaAcabadasState extends State<FilaAcabadas> {
                           child: Text(listas[i].nomeMostrado,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: tv ? 16 : 14.5, fontWeight: FontWeight.w700, height: 1.2)),
+                              style: TextStyle(fontSize: tv ? 16 : 14.5, fontWeight: FontWeight.w600, height: 1.2)),
                         ),
                       ]),
                     )),
                   ),
-                ),
+                )),
               ),
             ),
           ]);

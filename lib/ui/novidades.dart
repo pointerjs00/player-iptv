@@ -103,7 +103,7 @@ class _VersaoState extends State<_Versao> {
                 Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                   Flexible(
                     child: Text(tr('Versão {0}', [widget.novidades.versao]),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.texto)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Tokens.texto)),
                   ),
                   const SizedBox(width: Tokens.e12),
                   Text(dataNovidades(widget.novidades),

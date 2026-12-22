@@ -95,7 +95,7 @@ class PainelDefinicoes extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(Tokens.e12, 0, Tokens.e12, Tokens.e8),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(tr(titulo),
-                        style: TextStyle(fontSize: tv ? 22 : 18, fontWeight: FontWeight.w700, color: Tokens.texto)),
+                        style: TextStyle(fontSize: tv ? 22 : 18, fontWeight: FontWeight.w600, color: Tokens.texto)),
                     if (nota != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -176,7 +176,7 @@ class LinhaDefinicao extends StatelessWidget {
     final ativo = item.ativo;
     final corTexto = ativo ? Tokens.texto : Tokens.texto2;
     final texto = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(item.titulo, style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w600, color: corTexto)),
+      Text(item.titulo, style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w500, color: corTexto)),
       if (item.nota != null)
         Padding(
           padding: const EdgeInsets.only(top: 2),

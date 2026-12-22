@@ -82,7 +82,7 @@ class _LinhaFonte extends StatelessWidget {
               Text(fonte.lista,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Tokens.texto)),
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: Tokens.texto)),
               const SizedBox(height: 2),
               Text(fonte.canal,
                   maxLines: 1,

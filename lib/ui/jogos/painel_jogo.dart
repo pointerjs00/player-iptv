@@ -46,7 +46,7 @@ class PainelJogo extends StatelessWidget {
       const SizedBox(height: Tokens.e8),
       EquipaJogo(nome: j.fora, emblema: j.emblemaFora, golos: gf, tamanho: 19),
       const SizedBox(height: Tokens.e24),
-      Text(tr('Onde dá'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Tokens.texto)),
+      Text(tr('Onde dá'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.texto)),
       if (boas > 0) ...[const SizedBox(height: 2), DaEmListas(boas, tamanho: 13)],
       const SizedBox(height: Tokens.e8),
       if (item.canais.isEmpty)
@@ -78,7 +78,7 @@ class PainelJogo extends StatelessWidget {
       if (preferencias case final p?) ...[
         const SizedBox(height: Tokens.e24),
         Text(tr('Equipas favoritas'),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Tokens.texto)),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.texto)),
         const SizedBox(height: Tokens.e8),
         ExcludeFocus(
           excluding: !focavel,
@@ -131,7 +131,7 @@ class _LinhaCanal extends StatelessWidget {
               const SizedBox(width: Tokens.e8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(nome, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(nome, style: const TextStyle(fontWeight: FontWeight.w500)),
                   Row(children: [
                     Icon(icone, size: 14, color: Tokens.anelFoco),
                     const SizedBox(width: 4),

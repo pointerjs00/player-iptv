@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'design/movimento.dart';
+import 'design/premir.dart';
 import 'design/tokens.dart';
 import 'realce_foco.dart';
 import '../idioma/idioma.dart';
@@ -51,12 +52,12 @@ ThemeData temaApp({bool realceFoco = true}) {
       displayLarge: texto.displayLarge?.copyWith(fontFamily: Tokens.letraTitulos),
       displayMedium: texto.displayMedium?.copyWith(fontFamily: Tokens.letraTitulos),
       displaySmall: texto.displaySmall?.copyWith(fontFamily: Tokens.letraTitulos),
-      headlineLarge: texto.headlineLarge?.copyWith(fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w700),
-      headlineMedium: texto.headlineMedium?.copyWith(fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w700),
-      headlineSmall: texto.headlineSmall?.copyWith(fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w700),
-      titleLarge: texto.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-      titleMedium: texto.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      titleSmall: texto.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      headlineLarge: texto.headlineLarge?.copyWith(fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w600),
+      headlineMedium: texto.headlineMedium?.copyWith(fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w600),
+      headlineSmall: texto.headlineSmall?.copyWith(fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w600),
+      titleLarge: texto.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      titleMedium: texto.titleMedium?.copyWith(fontWeight: FontWeight.w500),
+      titleSmall: texto.titleSmall?.copyWith(fontWeight: FontWeight.w500),
       labelLarge: texto.labelLarge?.copyWith(fontWeight: FontWeight.w600),
     ),
     pageTransitionsTheme: PageTransitionsTheme(builders: {
@@ -69,7 +70,7 @@ ThemeData temaApp({bool realceFoco = true}) {
       elevation: 0,
       foregroundColor: Tokens.texto,
       titleTextStyle: TextStyle(
-          fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w700, color: Tokens.texto),
+          fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w600, color: Tokens.texto),
     ),
     cardTheme: const CardThemeData(
       color: Tokens.vidro,
@@ -88,7 +89,7 @@ ThemeData temaApp({bool realceFoco = true}) {
         side: BorderSide(color: Tokens.bordaVidro),
       ),
       titleTextStyle: TextStyle(
-          fontFamily: Tokens.letraTitulos, fontSize: 20, fontWeight: FontWeight.w700, color: Tokens.texto),
+          fontFamily: Tokens.letraTitulos, fontSize: 20, fontWeight: FontWeight.w600, color: Tokens.texto),
       contentTextStyle: TextStyle(fontFamily: Tokens.letra, fontSize: 15, height: 1.4, color: Tokens.texto),
     ),
     datePickerTheme: const DatePickerThemeData(
@@ -159,7 +160,8 @@ ThemeData temaApp({bool realceFoco = true}) {
       style: _estiloBotao(realceFoco, lado: const BorderSide(color: Color(0x29FFFFFF))),
     ),
     textButtonTheme: TextButtonThemeData(style: _estiloBotao(realceFoco)),
-    iconButtonTheme: realceFoco ? IconButtonThemeData(style: _focoBotao(_bordaFoco)) : null,
+    iconButtonTheme: IconButtonThemeData(
+        style: realceFoco ? _focoBotao(_bordaFoco) : const ButtonStyle(foregroundBuilder: _conteudoPremido)),
     segmentedButtonTheme: realceFoco ? SegmentedButtonThemeData(style: _focoBotao(_bordaFoco)) : null,
     // o mesmo objeto nos dois temas: o ChipThemeData.lerp falha com um side que resolve a null
     // (só não interpola se for idêntico); o resolvedor já vê o modo de realce
@@ -169,7 +171,7 @@ ThemeData temaApp({bool realceFoco = true}) {
       dividerColor: Colors.transparent,
       labelColor: Tokens.texto,
       unselectedLabelColor: Tokens.texto2,
-      labelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w700, fontSize: 15),
+      labelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w600, fontSize: 15),
       unselectedLabelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w500, fontSize: 15),
       indicator: const UnderlineTabIndicator(
         borderSide: BorderSide(color: Tokens.acento2, width: 3),
@@ -197,9 +199,9 @@ final _temaChips = ChipThemeData(
   side: WidgetStateBorderSide.resolveWith(
       (s) => _focoVisivel(s) ? _bordaFoco : const BorderSide(color: Tokens.bordaVidro)),
   backgroundColor: Tokens.vidro,
-  selectedColor: Tokens.acento.withValues(alpha: .3),
+  selectedColor: Tokens.filtroEscolhido,
   checkmarkColor: Tokens.texto,
-  labelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w600, color: Tokens.texto),
+  labelStyle: const TextStyle(fontFamily: Tokens.letra, fontWeight: FontWeight.w500, color: Tokens.texto),
   shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Tokens.raioCampo))),
 );
 const _bordaFocoClara = Realce.bordaClara;
@@ -209,7 +211,10 @@ final _fundoFoco = Realce.fundo;
 /// desligado, vidro.
 Widget _fundoGradiente(BuildContext context, Set<WidgetState> s, Widget? filho) {
   if (s.contains(WidgetState.disabled)) {
-    return DecoratedBox(decoration: const BoxDecoration(color: Tokens.vidroForte, borderRadius: _raioBotao), child: filho);
+    return Premir(
+        premido: false,
+        child: DecoratedBox(
+            decoration: const BoxDecoration(color: Tokens.vidroForte, borderRadius: _raioBotao), child: filho));
   }
   final foco = _focoVisivel(s);
   final claro = s.contains(WidgetState.pressed)
@@ -220,15 +225,21 @@ Widget _fundoGradiente(BuildContext context, Set<WidgetState> s, Widget? filho) 
   ];
   // com o comando, o foco tem de se ver num botão que já é da cor de acento: anel claro de 3 px
   // (por cima do gradiente; o `side` do Material ficava por baixo dele) e brilho por fora
-  return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: cores),
-        borderRadius: _raioBotao,
-        border: foco ? Border.fromBorderSide(_bordaFocoClara) : null,
-        boxShadow: foco ? _brilhoFocoBotao : null,
-      ),
-      child: filho);
+  return Premir(
+      premido: s.contains(WidgetState.pressed),
+      child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: cores),
+            borderRadius: _raioBotao,
+            border: foco ? Border.fromBorderSide(_bordaFocoClara) : null,
+            boxShadow: foco ? _brilhoFocoBotao : null,
+          ),
+          child: filho));
 }
+
+/// Nos outros botões encolhe o que está dentro (o contorno é do Material do botão).
+Widget _conteudoPremido(BuildContext context, Set<WidgetState> s, Widget? filho) =>
+    Premir(premido: s.contains(WidgetState.pressed), escala: .93, child: filho ?? const SizedBox.shrink());
 
 final _brilhoFocoBotao = [BoxShadow(color: Tokens.anelFoco.withValues(alpha: .7), blurRadius: 16, spreadRadius: 4)];
 
@@ -242,7 +253,8 @@ bool _focoVisivel(Set<WidgetState> s) =>
 
 WidgetStateProperty<T?> _seFocado<T>(T v) => WidgetStateProperty.resolveWith((s) => _focoVisivel(s) ? v : null);
 
-ButtonStyle _focoBotao(BorderSide borda) => ButtonStyle(side: _seFocado(borda), overlayColor: _seFocado(_fundoFoco));
+ButtonStyle _focoBotao(BorderSide borda) => ButtonStyle(
+    side: _seFocado(borda), overlayColor: _seFocado(_fundoFoco), foregroundBuilder: _conteudoPremido);
 
 /// Botões de contorno/texto: cantos de 14; com o comando, a borda de realce no foco.
 ButtonStyle _estiloBotao(bool realceFoco, {BorderSide? lado}) => ButtonStyle(
@@ -251,6 +263,7 @@ ButtonStyle _estiloBotao(bool realceFoco, {BorderSide? lado}) => ButtonStyle(
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
       side: WidgetStateProperty.resolveWith((s) => realceFoco && _focoVisivel(s) ? _bordaFoco : lado),
       overlayColor: realceFoco ? _seFocado(_fundoFoco) : null,
+      foregroundBuilder: _conteudoPremido,
     );
 
 /// "há 2 dias", "hoje às 14:05"...

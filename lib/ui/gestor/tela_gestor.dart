@@ -437,7 +437,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
         ),
       );
 
-  static const _titulo = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.texto);
+  static const _titulo = TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Tokens.texto);
 
   /// As cinco origens, todas à vista: numa linha ou, no telemóvel, duas por linha.
   Widget _juntar(bool telemovel) {
@@ -538,24 +538,22 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       contas.update(estadoDe(l), (n) => n + 1, ifAbsent: () => 1);
     }
     // só estes deslizam para o lado, no telemóvel
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(children: [
-        for (final (i, (e, nome, _)) in _filtros.indexed)
-          Padding(
-            padding: const EdgeInsets.only(right: Tokens.e8),
-            child: ChoiceChip(
+    return FilaEsbatida(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: FiltrosDeslizantes(escolhido: _filtros.indexWhere((f) => f.$1 == _filtro), chips: [
+          for (final (i, (e, nome, _)) in _filtros.indexed)
+            ChoiceChip(
               key: ValueKey('filtro-$nome'),
               focusNode: _focosFiltros[i],
-              showCheckmark: false,
               avatar: e == null ? null : Icon(e.icone, size: 16, color: e.cor),
               label: Text('${tr(nome)} ${e == null ? _g.listas.length : contas[e] ?? 0}'),
               selected: _filtro == e,
               onSelected: (_) => _filtrar(e),
             ),
-          ),
-      ]),
+        ]),
+      ),
     );
   }
 
@@ -621,7 +619,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-              fontWeight: FontWeight.w600, color: _marcadas.isEmpty ? Tokens.texto2 : Tokens.texto)),
+              fontWeight: FontWeight.w500, color: _marcadas.isEmpty ? Tokens.texto2 : Tokens.texto)),
     );
     void Function()? fazer(_Acao a) => liga ? () => unawaited(_fazer(a, _alvo())) : null;
     const acoes = [_Acao.verificar, _Acao.enviar, _Acao.guardar, _Acao.remover];
@@ -648,7 +646,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       semanticsLabel: _rotulo(a).$2,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
                 ]),
               ),
             ),

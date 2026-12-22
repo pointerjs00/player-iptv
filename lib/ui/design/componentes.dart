@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../realce_foco.dart';
 import 'movimento.dart';
+import 'premir.dart';
 import 'sombra.dart';
 import 'tokens.dart';
 
@@ -217,6 +218,9 @@ class _CartaoModernoState extends State<CartaoModerno> {
   bool _dentro = false;
   bool _rato = false;
 
+  /// O dedo ou o rato em baixo no cartão (não num botão de dentro).
+  bool _premido = false;
+
   /// O OK foi carregado com o foco neste cartão e ainda não foi solto.
   bool _okEmBaixo = false;
   bool _okLongo = false;
@@ -264,6 +268,7 @@ class _CartaoModernoState extends State<CartaoModerno> {
   /// procura abaixo do cartão inteiro e saltaria para a fila de baixo).
   void _largarOk() {
     _relogioOk?.cancel();
+    if (_okEmBaixo && mounted) setState(() => _okEmBaixo = false);
     _okEmBaixo = false;
   }
 
@@ -274,7 +279,7 @@ class _CartaoModernoState extends State<CartaoModerno> {
     if (e is KeyRepeatEvent) return KeyEventResult.handled;
     if (e is KeyDownEvent) {
       _largarOk();
-      _okEmBaixo = true;
+      setState(() => _okEmBaixo = true);
       _okLongo = false;
       _relogioOk = Timer(duracaoOkMantido, () {
         if (!mounted || !_okEmBaixo) return;
@@ -316,7 +321,7 @@ class _CartaoModernoState extends State<CartaoModerno> {
       focado: _focado,
       raio: widget.raio,
       escala: widget.escalaFoco,
-      child: SombraExterior(
+      child: Premir(premido: _premido || _okEmBaixo, child: SombraExterior(
         duration: d,
         raio: widget.raio,
         sombras: verFoco ? Tokens.sombraFoco : (_rato ? Tokens.sombra2 : Tokens.sombra1),
@@ -358,6 +363,9 @@ class _CartaoModernoState extends State<CartaoModerno> {
                 // o fundo de foco só com o foco no próprio cartão (não num botão de dentro)
                 focusColor: _focado ? null : Colors.transparent,
                 onHover: _hover,
+                onHighlightChanged: (p) {
+                  if (mounted && p != _premido) setState(() => _premido = p);
+                },
                 child: Focus(
                   focusNode: _interior,
                   includeSemantics: false,
@@ -368,7 +376,7 @@ class _CartaoModernoState extends State<CartaoModerno> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -468,7 +476,7 @@ class CabecalhoSeccao extends StatelessWidget {
           ],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.texto)),
+              Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Tokens.texto)),
               if (subtitulo != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),

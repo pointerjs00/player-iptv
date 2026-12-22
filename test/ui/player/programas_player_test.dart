@@ -62,8 +62,8 @@ void main() {
     await mostrarBarra();
     expect(find.text('Telejornal'), findsOneWidget);
     expect(find.text('Prós e Contras'), findsOneWidget);
-    expect(find.text('AGORA'), findsOneWidget);
-    expect(find.text('A SEGUIR'), findsOneWidget);
+    expect(find.text('Agora'), findsOneWidget);
+    expect(find.text('A seguir'), findsOneWidget);
     expect(t.takeException(), isNull, reason: 'a barra com a programação cabe');
 
     await esconderBarra();
@@ -88,7 +88,7 @@ void main() {
     guia.remove('2');
     await t.pump(const Duration(seconds: 31));
     await mostrarBarra();
-    expect(find.text('AGORA'), findsNothing);
+    expect(find.text('Agora'), findsNothing);
 
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));

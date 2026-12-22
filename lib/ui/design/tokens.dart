@@ -49,6 +49,12 @@ abstract final class Tokens {
   /// O anel de foco (comando da TV): azul claro, bem visível sobre o fundo escuro.
   static const anelFoco = Color(0xFF8EC5FF);
 
+  /// O filtro escolhido: azul cheio, com o texto claro a ler-se bem.
+  static const filtroEscolhido = Color(0xFF1C4AA6);
+
+  /// O vermelho do direto, e só dele: fundo do selo, com o texto branco.
+  static const direto = Color(0xFFD92D35);
+
   // estados (pílulas)
   static const ok = Color(0xFF5EE0A0);
   static const mau = Color(0xFFFF9A9A);

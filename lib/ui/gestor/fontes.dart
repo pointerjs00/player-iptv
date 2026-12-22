@@ -187,7 +187,7 @@ class FontesGuardadasState extends State<FontesGuardadas> {
       Row(children: [
         Expanded(
           child: Text(_tg ? tr('Canais de Telegram') : tr('Sites'),
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.texto)),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Tokens.texto)),
         ),
         if (favoritas.length > 1)
           TextButton.icon(
@@ -389,7 +389,7 @@ class _JanelaFontesState extends State<_JanelaFontes> {
         ),
         const Divider(height: Tokens.e24),
         Text(tr('Listas publicadas'),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.texto)),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Tokens.texto)),
         const SizedBox(height: Tokens.e8),
         Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           for (final p in PeriodoFontes.values)

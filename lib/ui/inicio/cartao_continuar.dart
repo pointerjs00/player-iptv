@@ -40,7 +40,7 @@ class CartaoContinuar extends StatelessWidget {
     final tv = ecraTv(context);
     final logo = tv ? 40.0 : 34.0;
     final vazio = Text(LogoCanal.iniciais(visto.nome),
-        style: TextStyle(color: Colors.white, fontSize: logo * .36, fontWeight: FontWeight.w800));
+        style: TextStyle(color: Colors.white, fontSize: logo * .36, fontWeight: FontWeight.w600));
     final p = programa;
     return letraPresa(Semantics(
       button: true,
@@ -78,7 +78,7 @@ class CartaoContinuar extends StatelessWidget {
                 Text(tr('Continuar a ver').toUpperCase(),
                     maxLines: 1,
                     style: TextStyle(
-                        color: Tokens.acento, fontSize: tv ? 11.5 : 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
+                        color: Tokens.acento, fontSize: tv ? 11.5 : 10.5, fontWeight: FontWeight.w600, letterSpacing: 1.6)),
                 const SizedBox(width: Tokens.e8),
                 Flexible(
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -90,7 +90,7 @@ class CartaoContinuar extends StatelessWidget {
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Tokens.texto2, fontSize: tv ? 12.5 : 11.5, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: Tokens.texto2, fontSize: tv ? 12.5 : 11.5, fontWeight: FontWeight.w500)),
                     ),
                   ]),
                 ),
@@ -104,7 +104,7 @@ class CartaoContinuar extends StatelessWidget {
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontFamily: Tokens.letraTitulos, fontSize: tv ? 18 : 15.5, fontWeight: FontWeight.w700)),
+                          fontFamily: Tokens.letraTitulos, fontSize: tv ? 18 : 15.5, fontWeight: FontWeight.w600)),
                 ),
                 if (numero != null) ...[
                   const SizedBox(width: Tokens.e8),
@@ -142,7 +142,7 @@ class CartaoContinuar extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.play_arrow_rounded, color: Colors.white, size: tv ? 20 : 18),
               const SizedBox(width: 4),
-              Text(tr('Ver'), style: TextStyle(color: Colors.white, fontSize: tv ? 15 : 13.5, fontWeight: FontWeight.w700)),
+              Text(tr('Ver'), style: TextStyle(color: Colors.white, fontSize: tv ? 15 : 13.5, fontWeight: FontWeight.w600)),
             ]),
           ),
         ]),
@@ -166,8 +166,8 @@ class CartaoContinuar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 5),
-        Text(tr('AGORA'),
-            style: TextStyle(color: Tokens.mau, fontSize: tv ? 11 : 10, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+        Text(tr('Agora'),
+            style: TextStyle(color: Tokens.mau, fontSize: tv ? 11 : 10, fontWeight: FontWeight.w600, letterSpacing: 1.4)),
         if (faltam > 0) ...[
           const SizedBox(width: Tokens.e8),
           Flexible(
@@ -186,7 +186,7 @@ class CartaoContinuar extends StatelessWidget {
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: Tokens.texto, fontSize: tv ? 14 : 12.5, fontWeight: FontWeight.w600)),
+          style: TextStyle(color: Tokens.texto, fontSize: tv ? 14 : 12.5, fontWeight: FontWeight.w500)),
       const SizedBox(height: 4),
       ClipRRect(
         borderRadius: BorderRadius.circular(Tokens.raioPilula),
@@ -207,7 +207,7 @@ class CartaoContinuar extends StatelessWidget {
   Widget _telemovel(BuildContext context) {
     const logo = 40.0;
     final vazio = Text(LogoCanal.iniciais(visto.nome),
-        style: TextStyle(color: Colors.white, fontSize: logo * .36, fontWeight: FontWeight.w800));
+        style: TextStyle(color: Colors.white, fontSize: logo * .36, fontWeight: FontWeight.w600));
     final detalhe = [
       lista.nomeMostrado,
       if (numero != null) tr('Canal {0}', [numero]),
@@ -247,11 +247,11 @@ class CartaoContinuar extends StatelessWidget {
                     Text(tr('Continuar a ver'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Tokens.acento, fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: Tokens.acento, fontSize: 12, fontWeight: FontWeight.w600)),
                     Text(visto.nome,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
                     if (detalhe.isNotEmpty)
                       Text(detalhe,
                           maxLines: 2,

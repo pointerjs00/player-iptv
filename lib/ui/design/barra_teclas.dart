@@ -40,7 +40,7 @@ class BarraTeclas extends StatelessWidget {
                 border: Border.all(color: Tokens.bordaVidro),
               ),
               child: Text(tr(tecla),
-                  style: const TextStyle(color: Tokens.texto, fontSize: 12, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(color: Tokens.texto, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
             const SizedBox(width: Tokens.e8),
             Flexible(

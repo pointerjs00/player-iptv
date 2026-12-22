@@ -118,7 +118,7 @@ Future<AcaoLista?> mostrarMenuLista(BuildContext context, Lista lista,
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e4, Tokens.e8, Tokens.e12),
                     child: Text(lista.nomeMostrado, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: tv ? 20 : 18, fontWeight: FontWeight.w700)),
+                        style: TextStyle(fontSize: tv ? 20 : 18, fontWeight: FontWeight.w600)),
                   ),
                   // rola em ecrãs baixos (telemóvel na horizontal)
                   Flexible(
@@ -279,7 +279,7 @@ Future<OrdemListas?> mostrarOrdemListas(BuildContext context, OrdemListas atual)
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e4, Tokens.e8, Tokens.e4),
-                  child: Text(tr('Ordenar as listas'), style: TextStyle(fontSize: tv ? 20 : 18, fontWeight: FontWeight.w700)),
+                  child: Text(tr('Ordenar as listas'), style: TextStyle(fontSize: tv ? 20 : 18, fontWeight: FontWeight.w600)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Tokens.e8, 0, Tokens.e8, Tokens.e12),

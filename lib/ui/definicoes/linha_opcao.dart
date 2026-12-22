@@ -17,7 +17,7 @@ class TextoOpcao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.texto)),
+        Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Tokens.texto)),
         const SizedBox(height: 2),
         Text(explicacao, style: const TextStyle(fontSize: 13.5, color: Tokens.texto2)),
         if (nota case final nota?) NotaOpcao(nota),
@@ -108,7 +108,7 @@ class InterruptorOpcao extends StatelessWidget {
           child: SwitchListTile(
             contentPadding: paddingLinhaOpcao,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Tokens.raioBotao)),
-            title: Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            title: Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(explicacao, style: const TextStyle(fontSize: 13.5, color: Tokens.texto2)),
               if (nota case final n?) NotaOpcao(n),

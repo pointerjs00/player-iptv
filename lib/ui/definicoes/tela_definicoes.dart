@@ -334,7 +334,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
   /// `ativo` falso: as opções veem-se mas não mudam.
   Widget _escolhas<T>(List<T> valores, String Function(T) rotulo, T atual, ValueChanged<T> aoEscolher,
           {bool ativo = true}) =>
-      Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
+      FiltrosDeslizantes.partidos(escolhido: valores.indexOf(atual), chips: [
         for (final v in valores)
           ChoiceChip(
               label: Text(rotulo(v)), selected: atual == v, onSelected: ativo ? (_) => aoEscolher(v) : null),
@@ -567,7 +567,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
             textColor: Tokens.texto2,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Tokens.raioBotao)),
             leading: Icon(c.icone),
-            title: Text(c.titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+            title: Text(c.titulo, style: const TextStyle(fontWeight: FontWeight.w500)),
             trailing: largo ? null : const Icon(Icons.chevron_right_rounded),
             onFocusChange: (f) {
               aoMudarFoco(f);
@@ -619,7 +619,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Padding(
                     padding: EdgeInsets.fromLTRB(Tokens.e16, Tokens.e16, Tokens.e16, 0),
-                    child: Text(tr('Definições'), style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 24, fontWeight: FontWeight.w700)),
+                    child: Text(tr('Definições'), style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 24, fontWeight: FontWeight.w600)),
                   ),
                   Expanded(child: _listaCategorias(largo: false)),
                 ]);
@@ -633,7 +633,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
                       child: Text(_cat.titulo,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w700)),
+                          style: const TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w600)),
                     ),
                   ]),
                 ),

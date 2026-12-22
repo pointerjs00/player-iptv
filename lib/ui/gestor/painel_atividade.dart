@@ -94,7 +94,7 @@ class _PainelAtividadeState extends State<PainelAtividade> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(tr('Detalhes'),
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Tokens.texto)),
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Tokens.texto)),
                         Semantics(
                           liveRegion: true,
                           child: Text(tr('{0} a decorrer · {1} terminadas', [aDecorrer, terminadas]),
@@ -147,7 +147,7 @@ class _PainelAtividadeState extends State<PainelAtividade> {
           border: Border.all(color: Tokens.bordaVidro),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600, color: Tokens.texto)),
+          Text(titulo, style: const TextStyle(fontWeight: FontWeight.w500, color: Tokens.texto)),
           const SizedBox(height: Tokens.e8),
           ...corpo,
           if (botoes.isNotEmpty) Wrap(spacing: Tokens.e8, children: botoes),

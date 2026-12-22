@@ -1063,7 +1063,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     );
     final nome = Text(l.nomeMostrado,
         maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: tv ? 22 : 18, fontWeight: FontWeight.w700));
+        style: TextStyle(fontSize: tv ? 22 : 18, fontWeight: FontWeight.w600));
     final contagem = total == null
         ? null
         : Text(total == 1 ? tr('1 canal') : tr('{0} canais', [total]), style: TextStyle(color: Tokens.texto2, fontSize: tamanho));
@@ -1198,7 +1198,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
               Text(l.nomeMostrado,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2)),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 1.2)),
               ?contagem,
             ]),
           ),
@@ -1331,7 +1331,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
         height: 48,
-        child: ListView.separated(
+        child: FilaEsbatida(child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.e16),
           // o 1.º chip, "Todos", tira a escolha do grupo
@@ -1346,7 +1346,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
               onSelected: (_) => _escolherGrupo(g),
             );
           },
-        ),
+        )),
       ),
       ...corpoCanais,
     ]);
@@ -1458,7 +1458,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
           child: Row(children: [
             Expanded(
               child: Text(tr('Grupo: {0}', [_nomeGrupo(_grupo)]), maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
             ),
             const SizedBox(width: Tokens.e8),
             const Icon(Icons.arrow_drop_down_rounded),
@@ -1652,7 +1652,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   }
 
   TextStyle _estiloCabecalho() =>
-      TextStyle(color: Tokens.texto2, fontWeight: FontWeight.w700, fontSize: ecraTv(context) ? 16.0 : 14.0);
+      TextStyle(color: Tokens.texto2, fontWeight: FontWeight.w600, fontSize: ecraTv(context) ? 16.0 : 14.0);
 
   /// Um campo no topo de uma coluna.
   Widget _campoColuna(Key chave, TextEditingController texto, FocusNode foco, IconData icone, String dica,
@@ -1984,7 +1984,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
             child: Semantics(
               header: true,
               child: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: tv ? 17 : 14, fontWeight: FontWeight.w700,
+                  style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: tv ? 17 : 14, fontWeight: FontWeight.w600,
                       color: Tokens.texto2)),
             ),
           ),

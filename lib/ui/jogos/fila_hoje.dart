@@ -93,12 +93,12 @@ class _FilaHojeHaJogoState extends State<FilaHojeHaJogo> {
         padding: const EdgeInsets.fromLTRB(Tokens.e24, Tokens.e16, Tokens.e24, Tokens.e8),
         child: Text(tr('Hoje há jogo · {0}', [jogos.length]),
             style: TextStyle(
-                fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w700)),
+                fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600)),
       ),
       SizedBox(
         // com margem para o cartão focado crescer; cresce com a letra do sistema
         height: (tv ? 104 : 92) * fatorTexto(context) + 16,
-        child: ListView.separated(
+        child: FilaEsbatida(child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: Tokens.e24, vertical: Tokens.e8),
           itemCount: jogos.length,
@@ -137,7 +137,7 @@ class _FilaHojeHaJogoState extends State<FilaHojeHaJogo> {
               )),
             );
           },
-        ),
+        )),
       ),
     ]);
   }

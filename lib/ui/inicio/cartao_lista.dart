@@ -44,7 +44,7 @@ class CartaoLista extends StatelessWidget {
   /// Baixo: o nome e "tipo · servidor · contagens" ao lado do ícone, a pílula e a validade (na
   /// mesma linha quando cabem; senão a validade passa para baixo) e, quando a lista não
   /// funciona, o motivo. Cresce com a letra do sistema ([fator], de [fatorTexto]).
-  static double altura(bool tv, [double fator = 1]) => (tv ? 180 : 164) * fator;
+  static double altura(bool tv, [double fator = 1]) => (tv ? 184 : 168) * fator;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +73,7 @@ class CartaoLista extends StatelessWidget {
                 Row(children: [
                   Expanded(
                     child: Text(lista.nomeMostrado, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w700)),
+                        style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w600)),
                   ),
                   // a estrela das listas favoritas (no canto de cima, à direita)
                   if (lista.favorita)
@@ -87,7 +87,7 @@ class CartaoLista extends StatelessWidget {
                 const SizedBox(height: 2),
                 Row(children: [
                   Etiqueta(
-                      key: const Key('lista-tipo'), texto: _tipos[lista.conta.tipo], tom: TomEtiqueta.acento, maiusculas: true),
+                      key: const Key('lista-tipo'), texto: _tipos[lista.conta.tipo], tom: TomEtiqueta.acento),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(hostDe(lista.conta.endereco),
@@ -168,7 +168,7 @@ Widget _comMarcaDagua(bool emGrelha, int ordem, bool tv, Widget conteudo) {
             style: TextStyle(
               fontFamily: Tokens.letraTitulos,
               fontSize: tv ? 84 : 72,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: -4,
               height: 1,
               color: Tokens.anelFoco.withValues(alpha: .07),

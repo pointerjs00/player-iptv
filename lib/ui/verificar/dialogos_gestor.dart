@@ -43,7 +43,7 @@ class _CartaoEscolha extends StatelessWidget {
           const SizedBox(width: Tokens.e12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo, style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w600)),
+              Text(titulo, style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w500)),
               if (descricao != null) ...[
                 const SizedBox(height: 2),
                 Text(descricao!, style: TextStyle(color: Tokens.texto2, fontSize: tv ? 14 : 12.5)),
@@ -148,7 +148,7 @@ class _DialogoEnvioState extends State<_DialogoEnvio> {
         ),
         if (_substituir) ...[
           const SizedBox(height: Tokens.e12),
-          Text(tr('Das listas que já estão em Ver TV, manter:'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(tr('Das listas que já estão em Ver TV, manter:'), style: const TextStyle(fontWeight: FontWeight.w500)),
           const SizedBox(height: Tokens.e8),
           Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
             FilterChip(

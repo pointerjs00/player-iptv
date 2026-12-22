@@ -3,11 +3,14 @@ library;
 
 export 'carregador.dart';
 export 'componentes.dart';
+export 'destaque_deslizante.dart';
 export 'ecra.dart';
 export 'estado_lista.dart';
 export 'etiqueta.dart';
+export 'fila_esbatida.dart';
 export 'janela.dart';
 export 'movimento.dart';
 export 'ponto_direto.dart';
+export 'premir.dart';
 export 'sombra.dart';
 export 'tokens.dart';

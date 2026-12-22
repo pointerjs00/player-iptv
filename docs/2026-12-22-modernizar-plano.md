@@ -55,4 +55,7 @@ origem. O vídeo no destaque fica ligado de origem.
 
 ## Estado
 
-- Plano escrito. A começar a tarefa 1.
+- Tarefas 1 e 2 feitas: `Premir`, `DestaqueDeslizante`/`FiltrosDeslizantes`, `FilaEsbatida`, `SeloDireto`, pesos de letra um degrau
+  abaixo (700 só nos números grandes, nos golos e no nome do canal), maiúsculas fora.
+- Próximo: tarefa 3 (Jogos): `linha_jogo.dart`, `tela_jogos.dart`, `painel_jogo.dart`, `preferencias_jogos.dart`.
+- A versão 1.0.40 (novidades, push, publicar) só com confirmação do João.

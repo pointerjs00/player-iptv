@@ -529,7 +529,7 @@ class _VideoExoState extends State<_VideoExo> {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: tv ? 34 : 22,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.25,
                       shadows: const [
                         Shadow(color: Colors.black, blurRadius: 4),

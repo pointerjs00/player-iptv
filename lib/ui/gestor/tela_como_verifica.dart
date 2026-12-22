@@ -179,7 +179,7 @@ class _SeccaoTextoState extends State<_SeccaoTexto> {
           child: Padding(
             padding: const EdgeInsets.all(Tokens.e12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.texto)),
+              Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Tokens.texto)),
               const SizedBox(height: Tokens.e8),
               for (final p in texto)
                 Padding(

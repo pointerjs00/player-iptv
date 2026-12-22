@@ -353,7 +353,7 @@ void main() {
       // cada cartão: o tipo ao lado do servidor, as contagens inteiras por baixo; a validade ao lado
       // da pílula ou, quando não cabe (com a letra larga dos testes nunca cabe), logo por baixo
       final c = find.byWidget(t.widget<CartaoLista>(cartoes.first));
-      final tipo = t.getCenter(find.descendant(of: c, matching: find.text('STALKER')));
+      final tipo = t.getCenter(find.descendant(of: c, matching: find.text('Stalker')));
       expect(t.getCenter(find.descendant(of: c, matching: find.byKey(const Key('lista-servidor')))).dy,
           moreOrLessEquals(tipo.dy, epsilon: 1));
       final canais = find.descendant(of: c, matching: find.text('3 canais'));

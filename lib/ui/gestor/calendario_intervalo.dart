@@ -248,7 +248,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
                     style: TextStyle(
                         color: aoTocar == null ? Tokens.texto2.withValues(alpha: .4) : Tokens.texto,
                         fontSize: 20,
-                        fontWeight: FontWeight.w700)),
+                        fontWeight: FontWeight.w600)),
               ),
             ),
           ),
@@ -287,7 +287,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
               style: TextStyle(
                   color: valido ? Tokens.texto : Tokens.texto2.withValues(alpha: .45),
                   fontSize: 17,
-                  fontWeight: FontWeight.w600)),
+                  fontWeight: FontWeight.w500)),
         ),
       ),
     );
@@ -313,7 +313,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Tokens.texto, fontSize: 20, fontWeight: FontWeight.w700)),
+                style: const TextStyle(color: Tokens.texto, fontSize: 20, fontWeight: FontWeight.w600)),
           ),
           _seta('›', tr('Mês seguinte'), _noSeguinte, _haMesDepois ? () => _mudarMes(1) : null),
         ])),
@@ -325,7 +325,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(s,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Tokens.texto2, fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(color: Tokens.texto2, fontSize: 13, fontWeight: FontWeight.w500)),
               ),
             ),
         ]),
@@ -352,9 +352,9 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
           border: destaque ? Border.all(color: Tokens.acento, width: 2) : null,
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(rotulo, style: const TextStyle(color: Tokens.texto, fontSize: 17, fontWeight: FontWeight.w600)),
+          Text(rotulo, style: const TextStyle(color: Tokens.texto, fontSize: 17, fontWeight: FontWeight.w500)),
           Text(d == null ? '—' : dataCurta(d),
-              style: const TextStyle(color: Tokens.texto, fontSize: 17, fontWeight: FontWeight.w600)),
+              style: const TextStyle(color: Tokens.texto, fontSize: 17, fontWeight: FontWeight.w500)),
         ]),
       );
 
@@ -399,7 +399,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
           border: Border.all(color: destaque ? Tokens.acento : Colors.transparent, width: 2),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(rotulo, style: const TextStyle(color: Tokens.texto2, fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(rotulo, style: const TextStyle(color: Tokens.texto2, fontSize: 13, fontWeight: FontWeight.w500)),
           const SizedBox(height: 2),
           // com a letra grande do sistema encolhe um pouco em vez de cortar o ano
           FittedBox(
@@ -407,7 +407,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
             alignment: Alignment.centerLeft,
             child: Text(d == null ? '—' : dataCurta(d),
                 maxLines: 1,
-                style: const TextStyle(color: Tokens.texto, fontSize: 16, fontWeight: FontWeight.w700)),
+                style: const TextStyle(color: Tokens.texto, fontSize: 16, fontWeight: FontWeight.w600)),
           ),
         ]),
       );
@@ -432,7 +432,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          title: Text(tr('Escolhe as datas'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(tr('Escolhe as datas'), style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
         body: SafeArea(
           top: false,

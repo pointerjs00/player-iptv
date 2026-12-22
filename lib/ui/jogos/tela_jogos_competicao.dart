@@ -114,7 +114,7 @@ class _TelaJogosCompeticaoState extends State<TelaJogosCompeticao> {
               final int d => Padding(
                   padding: EdgeInsets.fromLTRB(Tokens.e4, i == 0 ? Tokens.e4 : Tokens.e16, Tokens.e4, Tokens.e8),
                   child: Text(nomeDiaJogos(_hoje, d),
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.texto)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Tokens.texto)),
                 ),
               final JogoComCanais j => Padding(
                   padding: const EdgeInsets.only(bottom: Tokens.e8),

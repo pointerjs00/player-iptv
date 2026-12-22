@@ -39,8 +39,8 @@ class CartaoSemana extends StatelessWidget {
     final telemovel = ecraTelemovel(context);
     final s = resumo;
     final resumoTexto = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(tr('A TUA SEMANA'),
-          style: TextStyle(color: Tokens.acento, fontSize: tv ? 12.5 : 11, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
+      Text(tr('A tua semana'),
+          style: TextStyle(color: Tokens.anelFoco, fontSize: tv ? 15 : 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: Tokens.e4),
       Text(textoDuracao(s.total),
           key: const Key('semana-total'),
@@ -53,7 +53,7 @@ class CartaoSemana extends StatelessWidget {
           style: TextStyle(
               color: s.total >= s.anterior || s.anterior == Duration.zero ? Tokens.ok : Tokens.aviso,
               fontSize: tv ? 13.5 : 12.5,
-              fontWeight: FontWeight.w600)),
+              fontWeight: FontWeight.w500)),
     ]);
     final grafico = _Barras(porDia: s.porDia, hoje: hoje, altura: tv ? 70 : 60);
     final topo = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -64,11 +64,11 @@ class CartaoSemana extends StatelessWidget {
             SizedBox(
               width: 18,
               child: Text('${i + 1}',
-                  style: TextStyle(fontFamily: Tokens.letraTitulos, color: Tokens.anelFoco, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontFamily: Tokens.letraTitulos, color: Tokens.anelFoco, fontWeight: FontWeight.w600)),
             ),
             Expanded(
               child: Text(c.nome, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: tv ? 15 : 13.5, fontWeight: FontWeight.w600)),
+                  style: TextStyle(fontSize: tv ? 15 : 13.5, fontWeight: FontWeight.w500)),
             ),
             const SizedBox(width: Tokens.e8),
             Text(textoDuracao(c.tempo), style: TextStyle(color: Tokens.texto2, fontSize: tv ? 13.5 : 12)),
@@ -146,7 +146,7 @@ class _Barras extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 11,
                         color: i == porDia.length - 1 ? Tokens.texto : Tokens.texto2,
-                        fontWeight: FontWeight.w600)),
+                        fontWeight: FontWeight.w500)),
               ]),
             ),
           ),

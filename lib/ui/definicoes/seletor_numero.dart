@@ -132,7 +132,7 @@ class _SeletorNumeroState extends State<SeletorNumero> {
                             constraints: const BoxConstraints(minWidth: 72),
                             child: Text(_texto(valor),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Tokens.texto)),
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Tokens.texto)),
                           ),
                           _Botao('+', tr('Mais'), valor < max ? () => _mudar(1) : null, lado: lado),
                         ]),
@@ -185,7 +185,7 @@ class _Botao extends StatelessWidget {
               child: Text(simbolo,
                   style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: aoCarregar == null ? Tokens.texto2.withValues(alpha: .4) : Tokens.texto)),
             ),
           ),

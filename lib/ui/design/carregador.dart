@@ -80,7 +80,7 @@ class _CarregadorCanaisState extends State<CarregadorCanais> with SingleTickerPr
                 const SizedBox(height: Tokens.e24),
                 Text(tr(widget.titulo),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: tv ? 22 : 18, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: tv ? 22 : 18, fontWeight: FontWeight.w600)),
                 const SizedBox(height: Tokens.e8),
                 AnimatedSwitcher(
                   duration: duracaoAnimada(context, Tokens.duracaoMedia),

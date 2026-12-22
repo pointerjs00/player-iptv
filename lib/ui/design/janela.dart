@@ -53,7 +53,7 @@ class Janela extends StatelessWidget {
           Expanded(
             child: Text(titulo,
                 style: const TextStyle(
-                    fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w700, color: Tokens.texto)),
+                    fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w600, color: Tokens.texto)),
           ),
           // na TV fecha-se com Voltar: um ✕ era mais uma paragem do comando
           if (!tv)
@@ -163,7 +163,7 @@ Future<T?> escolherAcao<T>(BuildContext context,
                   onFocusChange: aoMudarFoco,
                   leading: Icon(a.icone, color: a.perigo ? Tokens.mau : Tokens.texto2),
                   title: Text(a.rotulo,
-                      style: TextStyle(fontWeight: FontWeight.w600, color: a.perigo ? Tokens.mau : Tokens.texto)),
+                      style: TextStyle(fontWeight: FontWeight.w500, color: a.perigo ? Tokens.mau : Tokens.texto)),
                   subtitle: a.explicacao == null
                       ? null
                       : Text(a.explicacao!, style: const TextStyle(color: Tokens.texto2, fontSize: 13)),

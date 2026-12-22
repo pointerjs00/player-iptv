@@ -158,7 +158,7 @@ class _LinhaFonte extends StatelessWidget {
                   child: Text(fonte.lista.nomeMostrado,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                 ),
                 const SizedBox(width: Tokens.e8),
                 PilulaEstado(estadoDe(fonte.lista), compacta: true),

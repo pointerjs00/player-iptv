@@ -162,7 +162,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
                       fontFamily: Tokens.letraTitulos,
                       fontSize: telemovel ? 21 : 23,
                       height: 1.15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: Tokens.texto)),
               for (final (texto, cor) in linhas)
                 Padding(

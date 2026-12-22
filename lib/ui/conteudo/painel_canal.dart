@@ -121,7 +121,7 @@ class _PainelCanalState extends State<PainelCanal> {
               style: TextStyle(
                   fontFamily: Tokens.letraTitulos,
                   fontSize: 20 * escala,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: Tokens.texto,
                   height: 1.2),
             ),
@@ -164,7 +164,7 @@ class _PainelCanalState extends State<PainelCanal> {
               style: TextStyle(
                 fontFamily: Tokens.letraTitulos,
                 fontSize: (widget.compacto ? 96 : 130) * escala,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 letterSpacing: -6,
                 height: 1,
                 color: Tokens.anelFoco.withValues(alpha: .07),
@@ -193,8 +193,8 @@ class _PainelCanalState extends State<PainelCanal> {
             chave: Key(aCarregar ? 'guia-a-carregar' : 'sem-programacao')),
       ];
     }
-    final rotulo = TextStyle(fontSize: 12 * escala, fontWeight: FontWeight.w700, letterSpacing: .8);
-    final titulo = TextStyle(fontSize: 17 * escala, fontWeight: FontWeight.w600, color: Tokens.texto, height: 1.3);
+    final rotulo = TextStyle(fontSize: 13 * escala, fontWeight: FontWeight.w600);
+    final titulo = TextStyle(fontSize: 17 * escala, fontWeight: FontWeight.w500, color: Tokens.texto, height: 1.3);
     final horas = TextStyle(fontSize: 13 * escala, color: Tokens.texto2);
     final depois = [
       for (final p in ps)
@@ -215,7 +215,7 @@ class _PainelCanalState extends State<PainelCanal> {
         Row(children: [
           const PontoDireto(),
           const SizedBox(width: Tokens.e8),
-          Text(tr('AGORA'), style: rotulo.copyWith(color: Colors.white)),
+          Text(tr('Agora'), style: rotulo.copyWith(color: Colors.white)),
         ]),
         const SizedBox(height: Tokens.e8),
         Text(atual.titulo, key: const Key('detalhe-agora'), maxLines: 3, overflow: TextOverflow.ellipsis, style: titulo),
@@ -243,7 +243,7 @@ class _PainelCanalState extends State<PainelCanal> {
         const SizedBox(height: Tokens.e16),
       ],
       if (seguinte != null) ...[
-        Text(tr('A SEGUIR'), style: rotulo.copyWith(color: Tokens.texto2)),
+        Text(tr('A seguir'), style: rotulo.copyWith(color: Tokens.texto2)),
         const SizedBox(height: Tokens.e4),
         Text(seguinte.titulo, key: const Key('detalhe-seguinte'), maxLines: 2, overflow: TextOverflow.ellipsis,
             style: titulo.copyWith(fontSize: 15 * escala)),
@@ -299,7 +299,7 @@ class LogoCanal extends StatelessWidget {
         ? Icon(Icons.tv_rounded, color: Tokens.texto2, size: tamanho * .5)
         // RichText (não Text): as iniciais são só decoração, o nome já está ao lado
         : Center(child: ExcludeSemantics(child: RichText(maxLines: 1, text: TextSpan(text: ini,
-            style: TextStyle(color: Tokens.texto2, fontSize: tamanho * .36, fontWeight: FontWeight.w700)))));
+            style: TextStyle(color: Tokens.texto2, fontSize: tamanho * .36, fontWeight: FontWeight.w600)))));
     return Container(
       key: chave,
       width: tamanho,

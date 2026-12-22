@@ -300,7 +300,7 @@ class IndicadoresAjuste extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text('${(nivel * 100).round()}',
-                      style: const TextStyle(color: Tokens.texto, fontSize: 13, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(color: Tokens.texto, fontSize: 13, fontWeight: FontWeight.w600)),
                   const SizedBox(height: Tokens.e8),
                   SizedBox(
                     width: 6,

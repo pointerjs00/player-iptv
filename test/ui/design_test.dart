@@ -27,7 +27,7 @@ void _modo(FocusHighlightStrategy s) {
 void main() {
   group('CartaoModerno', () {
     double escala(WidgetTester t) => t
-        .widget<AnimatedScale>(find.descendant(of: find.byType(CartaoModerno), matching: find.byType(AnimatedScale)))
+        .widget<AnimatedScale>(find.descendant(of: find.byType(CartaoModerno), matching: find.byType(AnimatedScale)).first)
         .scale;
     // a sombra do cartão (a primeira SombraExterior é o brilho do realce, a de dentro a do cartão)
     List<BoxShadow> sombra(WidgetTester t) => t
