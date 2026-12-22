@@ -333,22 +333,17 @@ class _CartaoModernoState extends State<CartaoModerno> {
       child: Premir(premido: _premido || _okEmBaixo, child: SombraExterior(
         duration: d,
         raio: widget.raio,
-        sombras: verFoco ? Tokens.sombraFoco : (_rato ? Tokens.sombra2 : Tokens.sombra1),
+        // em repouso, sem sombra: preta sobre quase preto não se via e pesava em cada cartão a rolar
+        sombras: verFoco ? Tokens.sombraFoco : (_rato ? Tokens.sombra2 : const []),
         child: AnimatedContainer(
           duration: d,
           curve: Tokens.curva,
           decoration: BoxDecoration(
-            color: widget.destaque ? null : (verFoco || _rato ? Tokens.cartaoFoco : Tokens.cartao),
-            gradient: widget.destaque
-                ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Tokens.aviso.withValues(alpha: verFoco || _rato ? .1 : .05),
-                      verFoco || _rato ? Tokens.cartaoFoco : Tokens.cartao,
-                    ],
-                  )
-                : null,
+            // cor lisa também nos de destaque: um gradiente por cartão pesa muito a rolar
+            color: widget.destaque
+                ? Color.alphaBlend(Tokens.aviso.withValues(alpha: verFoco || _rato ? .06 : .03),
+                    verFoco || _rato ? Tokens.cartaoFoco : Tokens.cartao)
+                : (verFoco || _rato ? Tokens.cartaoFoco : Tokens.cartao),
             borderRadius: r,
             border: widget.destaque
                 ? Border.all(color: Tokens.aviso.withValues(alpha: .4))

@@ -339,19 +339,27 @@ Future<void> _guiao(Biblioteca bib) async {
   await _medir('ver tv: subir', () => _rolar(meio, cima: true));
   await _ms(2500); // o vídeo do destaque começa
   await _medir('ver tv: vídeo do destaque', () => _ms(2500));
+  if (_so == 'ver') return;
+  if (_so.isEmpty) {
   // secções (a primeira ida constrói o ecrã; a segunda só troca)
   for (final volta in ['1.ª', '2.ª']) {
     for (final (i, s) in ['Jogos', 'Gestor', 'Definições', 'Ver TV'].indexed) {
       await _medir('secção $s ($volta)', () => seccao(s, (i + 1) % 4));
     }
   }
+  Future<void> entrar() async {
+    if (tv) await _tecla(LogicalKeyboardKey.arrowRight);
+  }
+
   await seccao('Jogos', 1);
   await _ms(900);
+  await entrar();
   await _medir('jogos: descer', () => _rolar(meio));
   await _medir('jogos: subir', () => _rolar(meio, cima: true));
   if (!tv) await _medir('jogos: outro dia', () => _arrastar(meio, const Offset(-260, 0), ms: 160));
   await seccao('Gestor', 2);
   await _ms(900);
+  await entrar();
   await _medir('gestor: descer', () => _rolar(meio));
   await _medir('gestor: subir', () => _rolar(meio, cima: true));
   await _medir('gestor: marcar', () => _tocar(_acha((w) => w is Checkbox)));
@@ -360,10 +368,12 @@ Future<void> _guiao(Biblioteca bib) async {
   await _medir('gestor: fechar menu', voltar);
   await seccao('Definições', 3);
   await _ms(900);
+  await entrar();
   await _medir('definições: descer', () => _rolar(meio));
   await _medir('definições: subir', () => _rolar(meio, cima: true));
   await seccao('Ver TV', 0);
   await _ms(2500);
+  }
   // a lista aberta
   await _medir('lista: abrir', () => _tocar(_chave('destaque-lista')), depois: 900);
   await _ms(2500);
@@ -389,6 +399,7 @@ Future<void> _guiao(Biblioteca bib) async {
     await voltar();
   }
   await _medir('lista: voltar', voltar);
+  if (_so.isNotEmpty) return;
   // o player com a lista de canais por cima
   final nav = (_acha((w) => w is Navigator)! as StatefulElement).state as NavigatorState;
   final c = _canais(300).canais;

@@ -191,20 +191,22 @@ String verificadaHa(DateTime d, [DateTime? agora]) {
   return tr('verificada em {0}/{1}/{2}', [d.day.toString().padLeft(2, '0'), d.month.toString().padLeft(2, '0'), d.year]);
 }
 
-/// O ícone do tipo de lista num quadrado com o gradiente de acento.
+/// O ícone do tipo de lista num quadrado azul. De cor lisa de propósito: um gradiente por cartão
+/// custava, sozinho, um quarto do desenho de Ver TV a rolar (e em 30 px quase não se via).
 class _IconeTipo extends StatelessWidget {
   const _IconeTipo(this.icone, {required this.tamanho});
   final IconData icone;
   final double tamanho;
+
+  static final _azul = Color.lerp(Tokens.acento, Tokens.acento2, .35)!;
 
   @override
   Widget build(BuildContext context) => Container(
         width: tamanho,
         height: tamanho,
         decoration: BoxDecoration(
-          gradient: Tokens.gradienteAcento,
+          color: _azul,
           borderRadius: BorderRadius.circular(tamanho * .3),
-          boxShadow: [BoxShadow(color: Tokens.acento.withValues(alpha: .25), blurRadius: 12, offset: const Offset(0, 4))],
         ),
         child: Icon(icone, color: Colors.white, size: tamanho * .52),
       );

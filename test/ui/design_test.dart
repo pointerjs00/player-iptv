@@ -61,7 +61,8 @@ void main() {
       await t.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus?.context, isNotNull);
       expect(escala(t), 1);
-      expect(sombra(t), Tokens.sombra1);
+      // em repouso, sem sombra (cada cartão à vista pagava-a em todas as imagens ao rolar)
+      expect(sombra(t), isEmpty);
     });
 
     testWidgets('o rato por cima sobe a sombra (sem aumentar)', (t) async {
