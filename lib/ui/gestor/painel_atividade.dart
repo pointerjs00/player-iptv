@@ -176,7 +176,7 @@ class _PainelAtividadeState extends State<PainelAtividade> {
           ]),
         ),
     ], [
-      if (r.fase == FaseRotina.aProcurar) TextButton(onPressed: r.parar, child: Text(tr('Parar'))),
+      if (r.aLerFontes) TextButton(onPressed: r.parar, child: Text(tr('Parar'))),
     ]);
   }
 

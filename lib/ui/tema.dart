@@ -120,6 +120,17 @@ ThemeData temaApp({bool realceFoco = true}) {
         side: BorderSide(color: Tokens.bordaVidro),
       ),
     ),
+    // a dica do rato com as cores da app (a do Material é uma etiqueta branca)
+    tooltipTheme: TooltipThemeData(
+      waitDuration: const Duration(milliseconds: 400),
+      padding: const EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: Tokens.e8),
+      textStyle: const TextStyle(color: Tokens.texto, fontSize: 13),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14224A),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Tokens.vidroForte),
+      ),
+    ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: Tokens.superficie2,

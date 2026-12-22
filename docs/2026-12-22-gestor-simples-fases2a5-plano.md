@@ -25,13 +25,13 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
   inconclusivas, e os três interruptores de «Como verificar» (com efeito no serviço e na pausa).
 - [x] **3. Rotina** — `lib/gestor/rotina.dart` (`ChangeNotifier`, criada em `main.dart`): procurar, juntar, verificar só essas, envio
   agrupado (3 s, fim, pausa, parar), continuar, repetir fontes falhadas, tirar as que falharam com Desfazer.
-- [ ] **4. Ecrã único** (TV, Windows e telemóvel de uma vez): cartão, juntar, filtros, lista, barra, janelas.
-- [ ] **5. Sair o antigo**: resumo, passos, ecrã de progresso; testes passados para o ecrã novo.
+- [x] **4. Ecrã único** (TV, Windows e telemóvel de uma vez): cartão, juntar, filtros, lista, barra, janelas.
+- [x] **5. Sair o antigo**: resumo, passos, ecrã de progresso; testes passados para o ecrã novo.
 - [x] **6. À volta**: pastilha e «Acabadas de verificar» em Ver TV, Jogos, aviso no player.
-- [ ] **7. Menores da revisão da fase 1** e recomendações da auditoria (`2026-12-21-auditoria-windows.md`, secções 2, 3 e 5).
-- [ ] **9. Resto da app, pelas normas atuais** (Fluent/Windows 11, Material 3 Expressive, Android TV) — passar cada ecrã a pente fino (Ver TV, canais de uma lista, player, Jogos, Definições), escrever aqui o que
+- [x] **7. Menores da revisão da fase 1** e recomendações da auditoria (`2026-12-21-auditoria-windows.md`, secções 2, 3 e 5).
+- [x] **9. Resto da app, pelas normas atuais** (Fluent/Windows 11, Material 3 Expressive, Android TV) — passar cada ecrã a pente fino (Ver TV, canais de uma lista, player, Jogos, Definições), escrever aqui o que
   recomendo, e fazê-lo.
-- [ ] **8. Ver na app verdadeira** (emulador de TV, tamanho de telemóvel, Windows) e revisão do conjunto.
+- [x] **8. Ver na app verdadeira** (emulador de TV, tamanho de telemóvel, Windows) e revisão do conjunto.
 
 ## Decisões minhas
 
@@ -40,12 +40,17 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
 
 ## Estado
 
-- **Feitas (com commit):** tarefas 1 a 6.
-- **Tarefa 7, em curso.** Já com commit: textos por «tu», letra da app nas janelas e filtros, índice dos Jogos avisa por lista,
-  avisos e barra de teclas próprios do computador, `Atalhos` (`lib/ui/design/atalhos.dart`), menu do botão direito, programa a dar e
-  detalhes com o rato na lista de canais, `PesquisaCanais` (`lib/dados/pesquisa_canais.dart`, ainda sem ecrã).
-- **Próximo passo:** (1) `tela_inicio.dart`: «Pesquisar listas e canais» com `PesquisaCanais`, Ctrl+F, F2, Del, «A tua semana» depois
-  dos favoritos, sem salto quando aparece a fila das acabadas; (2) `tela_principal.dart`: sair sem confirmação exceto com trabalho a
-  correr, Voltar vai primeiro ao topo, barra só com ícones entre 600 e 1008; (3) `windows/runner`: guardar o sítio e o tamanho da janela,
-  tamanho mínimo; (4) Definições: estatísticas em «Dados guardados»; (5) tarefa 9 e depois a 8.
+- **Feito (com commit): tarefas 1 a 9.** Suite 1961 de 1961, `analyze` limpo, edição de partilha a passar. Nada enviado (sem push) e
+  versão ainda 1.0.39.
+- **Tarefa 9, o que mudou fora do Gestor:** pesquisa de canais em todas as listas no Início; menu do botão direito, Ctrl+F, F2, Del, F5 e
+  Ctrl+1 a Ctrl+4 no computador; janela do Windows guarda sítio e tamanho e abre sem clarão branco; barra só com ícones nas janelas
+  médias; telemóvel até às margens; sair sem confirmação (salvo com trabalho a correr); «Dados guardados» nas Definições; erro do canal
+  sempre à mão no telemóvel deitado; dicas do rato com as cores da app.
+- **Tarefa 8:** revisão feita pelo próprio autor (sem revisor independente). Corrigido: repetir uma fonte falhada não se via nem se
+  podia parar, e depois de Parar perdia as listas que faltavam; «são novas» contava as inconclusivas.
+- **Visto na app:** «Atualizar tudo» de ponta a ponta no emulador de telemóvel (servidor falso), com pausa durante o player e retoma;
+  Windows com uma cópia das listas do João; Android TV no emulador antes das últimas mudanças.
+- **Por ver:** aparelhos reais (box de TV e telemóvel); «Atualizar tudo» com fontes reais; posição guardada da janela do player.
+- **Menores, por fazer:** no telemóvel deitado há uma faixa preta do lado da câmara.
+- **Próximo passo:** o João experimenta; se aprovar, escrever as novidades, subir a versão para 1.0.40 e publicar (só com pedido dele).
 - **Decisões do João:** âmbito é a app toda; sem perguntas; sem push nem publicação; as listas dele servem para testar, só sobre uma cópia.
