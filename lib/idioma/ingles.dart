@@ -2324,8 +2324,8 @@ const textosIngles = <String, String>{
       'Watch TV: a large highlight with the channel playing muted (turn it off in Settings › Picture and sound), "Watch" straight into the player, "Open list" and favourite. On TV, it follows the favourite in focus.',
   'Ver TV: a pesquisa encontra canais em todas as listas.':
       'Watch TV: search finds channels in all your lists.',
-  'Player: a lista de canais abre por cima do vídeo (botão ou tecla L). No telemóvel ao alto, os canais ficam por baixo do vídeo, com um botão para rodar.':
-      'Player: the channel list opens over the video (button or L key). On a phone held upright, the channels sit below the video, with a button to rotate.',
+  'Ao ver um canal: a lista de canais abre por cima do vídeo (botão ou tecla L). No telemóvel ao alto, os canais ficam por baixo do vídeo, com um botão para rodar.':
+      'While watching a channel: the channel list opens over the video (button or L key). On a phone held upright, the channels sit below the video, with a button to rotate.',
   'Gestor: tudo num só ecrã. «Atualizar tudo» procura listas, verifica-as e envia as que funcionam para Ver TV.':
       'Manager: everything on one screen. "Update everything" looks for lists, checks them and sends the working ones to Watch TV.',
   'Gestor: a verificação começa pelas listas que já funcionavam e faz pausa enquanto se vê um canal.':

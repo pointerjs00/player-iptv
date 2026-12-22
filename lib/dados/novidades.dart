@@ -22,7 +22,7 @@ const historicoNovidades = <Novidades>[
   Novidades('1.0.40', '2026-12-22', [
     'Ver TV: um destaque grande com o canal a dar sem som (desliga-se em Definições › Imagem e som), «Ver» direto no player, «Abrir a lista» e favorito. Na TV, segue o favorito em foco.',
     'Ver TV: a pesquisa encontra canais em todas as listas.',
-    'Player: a lista de canais abre por cima do vídeo (botão ou tecla L). No telemóvel ao alto, os canais ficam por baixo do vídeo, com um botão para rodar.',
+    'Ao ver um canal: a lista de canais abre por cima do vídeo (botão ou tecla L). No telemóvel ao alto, os canais ficam por baixo do vídeo, com um botão para rodar.',
     'Gestor: tudo num só ecrã. «Atualizar tudo» procura listas, verifica-as e envia as que funcionam para Ver TV.',
     'Gestor: a verificação começa pelas listas que já funcionavam e faz pausa enquanto se vê um canal.',
     'Gestor: cada lista tem um menu com todas as ações e «Remover» fica à parte, para não se carregar por engano.',
