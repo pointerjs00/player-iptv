@@ -269,6 +269,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
               biblioteca: widget.biblioteca,
               area: widget.area,
               servico: _servicoPlayer,
+              rotina: _rotina,
               filaJogos: edicaoPartilha ? null : _filaJogos(widget.jogos)),
           // constante: na edição de partilha o compilador deita fora o ecrã e as fontes
           jogos: edicaoPartilha ? null : _telaJogos(widget.jogos),
@@ -300,6 +301,9 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
   /// Modo «Jogo»: a lista de cada canal (as fontes) e a troca automática.
   List<String>? _listas;
   bool _troca = false;
+
+  /// O que se diz ao aparecer a imagem (a verificação em pausa).
+  String? _aviso;
 
   /// O tempo visto (as estatísticas), pela lista aberta.
   void Function(Canal, Duration)? _tempoVisto;
@@ -333,6 +337,7 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
         _i = a.i;
         _listas = a.listas;
         _troca = a.troca;
+        _aviso = a.aviso;
         _tempoVisto = _contadorPara(a);
       });
       _porTitulo(a.i);
@@ -381,6 +386,7 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
                   nomeLista: _lista,
                   listaDe: _listas == null ? null : (c) => _listas![_canais.indexOf(c)],
                   trocaAutomatica: _troca,
+                  aviso: _aviso,
                   aoMudarCanal: _porTitulo,
                   aoFuncionar: (i) => widget.ligacao.funcionou(i, _canais[i].id),
                   resolver: (c, {continuar = false}) => widget.ligacao.fonte(_canais.indexOf(c)),

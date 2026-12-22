@@ -49,6 +49,27 @@ List<FonteCanal> fontesDoJogo(JogoComCanais j, FontesDosCanais fontes, Preferenc
       for (final t in j.canais) ...fontesDoCanal(t.canal, fontes, prefs),
     ];
 
+/// «Dá em N listas que funcionam» (nada, sem nenhuma).
+class DaEmListas extends StatelessWidget {
+  const DaEmListas(this.n, {super.key, this.tamanho = 12.5});
+  final int n;
+  final double tamanho;
+
+  @override
+  Widget build(BuildContext context) => n == 0
+      ? const SizedBox.shrink()
+      : Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.check_circle_rounded, size: tamanho + 1.5, color: Tokens.ok),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(n == 1 ? tr('Dá em 1 lista que funciona') : tr('Dá em {0} listas que funcionam', [n]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: tamanho, color: Tokens.texto2)),
+          ),
+        ]);
+}
+
 /// A hora, ou o estado do jogo («● AO VIVO 67'», «Terminado»).
 class HoraJogo extends StatelessWidget {
   const HoraJogo(this.jogo, {super.key, this.grande = false});
@@ -164,7 +185,11 @@ class LinhaJogo extends StatefulWidget {
     this.destaque = false,
     this.mostrarCompeticao = true,
     this.autofocus = false,
+    this.listas = 0,
   });
+
+  /// Em quantas listas a funcionar dá este jogo.
+  final int listas;
 
   /// O foco começa nesta linha (o primeiro jogo de um ecrã).
   final bool autofocus;
@@ -236,9 +261,12 @@ class LinhaJogoState extends State<LinhaJogo> {
     ]);
     final legenda = Text(legendaJogo(widget.item, comCompeticao: widget.mostrarCompeticao),
         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Tokens.texto2));
-    final etiquetas = Wrap(spacing: 6, runSpacing: 4, children: [
-      for (final (i, t) in _canais.indexed)
-        EtiquetaCanal(t, escolhida: _focada && i == _etiqueta, aoTocar: () => widget.aoOndeVer(t.canal)),
+    final etiquetas = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 6, runSpacing: 4, children: [
+        for (final (i, t) in _canais.indexed)
+          EtiquetaCanal(t, escolhida: _focada && i == _etiqueta, aoTocar: () => widget.aoOndeVer(t.canal)),
+      ]),
+      if (widget.listas > 0) Padding(padding: const EdgeInsets.only(top: 4), child: DaEmListas(widget.listas)),
     ]);
     final conteudo = telemovel
         ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -273,15 +301,19 @@ class LinhaJogoState extends State<LinhaJogo> {
         if (f != _focada) setState(() => _focada = f);
         if (f) widget.aoFocar?.call();
       },
-      child: CartaoModerno(
-        focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
-        escalaFoco: 1.01,
-        destaque: widget.destaque,
-        padding: EdgeInsets.symmetric(horizontal: Tokens.e16, vertical: tv ? 10 : Tokens.e12),
-        onTap: _ok,
-        onLongPress: _canais.isEmpty ? null : widget.aoVer,
-        child: conteudo,
+      child: MouseRegion(
+        // a coluna do jogo segue também o rato
+        onEnter: widget.aoFocar == null ? null : (_) => widget.aoFocar!(),
+        child: CartaoModerno(
+          focusNode: widget.focusNode,
+          autofocus: widget.autofocus,
+          escalaFoco: 1.01,
+          destaque: widget.destaque,
+          padding: EdgeInsets.symmetric(horizontal: Tokens.e16, vertical: tv ? 10 : Tokens.e12),
+          onTap: _ok,
+          onLongPress: _canais.isEmpty ? null : widget.aoVer,
+          child: conteudo,
+        ),
       ),
     );
   }

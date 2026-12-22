@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:player_iptv/desporto/onde_ver.dart';
 import 'package:player_iptv/desporto/servico_jogos.dart';
 import 'package:player_iptv/ui/conteudo/painel_canal.dart' show LogoCanal;
 import 'package:player_iptv/ui/jogos/linha_jogo.dart';
@@ -10,6 +12,7 @@ import 'package:player_iptv/ui/jogos/tela_jogos.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/dados/preferencias.dart';
+import 'package:player_iptv/importar/importar.dart' show UltimaVerificacao;
 import 'package:player_iptv/ui/definicoes/secao_jogos.dart';
 import 'package:player_iptv/ui/definicoes/tela_definicoes.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
@@ -40,8 +43,51 @@ void main() {
     expect(find.text('6 jogos'), findsOneWidget);
     // a coluna à direita mostra o primeiro jogo
     expect(find.text('Onde dá'), findsOneWidget);
-    expect(find.text('Marítimo'), findsNWidgets(2), reason: 'na linha e na coluna');
+    expect(find.text('Marítimo'), findsNWidgets(3), reason: 'na linha, na coluna e no ★');
     expect(m.servico.cargas, isEmpty, reason: 'o dia já estava carregado');
+  });
+
+  testWidgets('a coluna abre no jogo que está a dar, segue o rato e dá ★ às equipas', (t) async {
+    await montar(t, jogos: [
+      jogoTeste(1, 'Benfica', 'Porto', ['btv'], estado: EstadoJogo.terminado),
+      jogoTeste(3, 'Braga', 'Vitória SC', ['sporttv1'], estado: EstadoJogo.aoVivo),
+      jogoTeste(5, 'Gil Vicente', 'Rio Ave', ['sporttv2']),
+    ]);
+    expect(find.text('Braga'), findsNWidgets(3), reason: 'na linha, na coluna e no ★');
+    final rato = await t.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(rato.removePointer);
+    await rato.addPointer(location: Offset.zero);
+    await rato.moveTo(t.getCenter(find.text('Rio Ave')));
+    await t.pump();
+    expect(find.text('Rio Ave'), findsNWidgets(3));
+    await t.tap(find.widgetWithText(FilterChip, 'Rio Ave'));
+    await t.pump();
+    expect(m.prefs.equipasFavoritas, ['Rio Ave']);
+    await t.tap(find.widgetWithText(FilterChip, 'Rio Ave'));
+    await t.pump();
+    expect(m.prefs.equipasFavoritas, isEmpty);
+  });
+
+  testWidgets('diz em quantas listas a funcionar dá o jogo (cada lista conta uma vez)', (t) async {
+    FonteCanal f(String lista, String canal, String estado) {
+      final x = fonteJogos(lista, canal, canal);
+      return FonteCanal(
+          Lista(
+              id: x.lista.id,
+              ordem: 1,
+              conta: x.lista.conta,
+              ultima: UltimaVerificacao(estado: estado, validade: '', data: DateTime.now())),
+          x.canal,
+          canalTv: canal);
+    }
+
+    await montar(t,
+        jogos: [jogoTeste(1, 'Benfica', 'Porto', ['btv', 'sporttv1'])],
+        fontes: FontesFalsas({
+          'btv': [f('1', 'btv', 'funciona'), f('2', 'btv', 'nao_funciona')],
+          'sporttv1': [f('1', 'sporttv1', 'funciona'), f('3', 'sporttv1', 'funciona')],
+        }));
+    expect(find.text('Dá em 2 listas que funcionam'), findsNWidgets(2), reason: 'na linha e na coluna');
   });
 
   testWidgets('«Competições» abre as seguidas; a ordem escolhida lá muda a ordem dos blocos', (t) async {

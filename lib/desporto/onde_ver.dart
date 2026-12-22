@@ -67,6 +67,13 @@ List<FonteCanal> ordenarFontes(List<FonteCanal> fontes, {UltimaFonte? ultima, Qu
   return r;
 }
 
+/// As listas a funcionar que têm algum destes canais do catálogo (pelo id).
+Set<String> listasQueFuncionam(Iterable<String> canaisTv, FontesDosCanais fontes) => {
+      for (final c in canaisTv)
+        for (final f in fontes.fontes(c))
+          if (estadoDe(f.lista) == EstadoLista.funciona) f.lista.id,
+    };
+
 /// A lista não funciona (mostra-se esbatida no fim).
 bool fonteNaoFunciona(FonteCanal f) => estadoDe(f.lista) == EstadoLista.naoFunciona;
 

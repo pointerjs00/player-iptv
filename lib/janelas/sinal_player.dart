@@ -6,6 +6,10 @@ class SinalPlayer extends ChangeNotifier {
   /// O da app.
   static final instancia = SinalPlayer();
 
+  /// O que o player diz a quem o abriu agora (a verificação ficou em pausa); null = nada. Quem
+  /// ouve o sinal põe-no ao abrir.
+  String? aviso;
+
   final _donos = Set<Object>.identity();
 
   bool get aberto => _donos.isNotEmpty;

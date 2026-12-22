@@ -113,7 +113,10 @@ class JanelaPlayer {
   }
 
   Future<void> _mostrar(Map<String, dynamic> msg, void Function(String motivo)? aoFalhar) async {
+    final novo = !_sinal.aberto;
     _sinal.abrir(this);
+    // só ao abrir a janela: a trocar de canal já se disse
+    if (novo && _sinal.aviso != null) msg['aviso'] = _sinal.aviso;
     if (_ligacao != null) {
       _enviar(msg);
       return;
@@ -302,6 +305,7 @@ typedef Abertura = ({
   List<String>? listas,
   List<String>? listaIds,
   bool troca,
+  String? aviso,
 });
 
 /// O título da janela do player: o canal `i` e a lista dele (no modo «Jogo», a dessa fonte).
@@ -357,6 +361,7 @@ class LigacaoPrincipal {
         listas: textos(m['listas']),
         listaIds: textos(m['listaIds']),
         troca: m['troca'] == true,
+        aviso: m['aviso'] as String?,
       ));
     } else if (m['tipo'] == 'programas') {
       _pedidosProgramas.remove(m['pedido'])?.complete((Programa.deLista(m['atual']), Programa.deLista(m['seguinte'])));

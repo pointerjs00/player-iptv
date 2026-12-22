@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../desporto/nomes.dart';
 import '../../desporto/onde_ver.dart';
+import '../../desporto/preferencias_jogos.dart';
 import '../../desporto/servico_jogos.dart';
 import '../../idioma/idioma.dart';
 import '../conteudo/painel_canal.dart' show LogoCanal;
@@ -16,6 +18,7 @@ class PainelJogo extends StatelessWidget {
     required this.fontes,
     required this.aoOndeVer,
     required this.aoVer,
+    this.preferencias,
     this.focavel = false,
   });
 
@@ -25,10 +28,14 @@ class PainelJogo extends StatelessWidget {
   final VoidCallback aoVer;
   final bool focavel;
 
+  /// Com elas, as duas equipas podem passar a favoritas daqui.
+  final PreferenciasJogos? preferencias;
+
   @override
   Widget build(BuildContext context) {
     final j = item.jogo;
     final (gc, gf) = golosDe(j);
+    final boas = listasQueFuncionam([for (final t in item.canais) t.canal], fontes).length;
     final temFontes = item.canais.any((t) => fontes.fontes(t.canal).isNotEmpty);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Text(legendaJogo(item), style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
@@ -40,6 +47,7 @@ class PainelJogo extends StatelessWidget {
       EquipaJogo(nome: j.fora, emblema: j.emblemaFora, golos: gf, tamanho: 19),
       const SizedBox(height: Tokens.e24),
       Text(tr('Onde dá'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Tokens.texto)),
+      if (boas > 0) ...[const SizedBox(height: 2), DaEmListas(boas, tamanho: 13)],
       const SizedBox(height: Tokens.e8),
       if (item.canais.isEmpty)
         Text(tr('Ainda sem canal anunciado'), style: const TextStyle(color: Tokens.texto2))
@@ -67,8 +75,36 @@ class PainelJogo extends StatelessWidget {
           ),
         ),
       ],
+      if (preferencias case final p?) ...[
+        const SizedBox(height: Tokens.e24),
+        Text(tr('Equipas favoritas'),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Tokens.texto)),
+        const SizedBox(height: Tokens.e8),
+        ExcludeFocus(
+          excluding: !focavel,
+          child: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
+            for (final e in {j.casa, j.fora}) _equipaFavorita(p, e),
+          ]),
+        ),
+      ],
     ]);
   }
+}
+
+/// ★ numa equipa: fica em destaque nos jogos e na fila «Hoje há jogo».
+Widget _equipaFavorita(PreferenciasJogos p, String equipa) {
+  final sim = p.equipasFavoritas.any((e) => mesmaEquipa(e, equipa));
+  return FilterChip(
+    avatar: Icon(sim ? Icons.star_rounded : Icons.star_outline_rounded,
+        size: 18, color: sim ? Tokens.aviso : Tokens.texto2),
+    showCheckmark: false,
+    label: Text(equipa, maxLines: 1, overflow: TextOverflow.ellipsis),
+    tooltip: sim ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos'),
+    selected: sim,
+    onSelected: (v) => p.equipasFavoritas = v
+        ? [...p.equipasFavoritas, equipa]
+        : [for (final e in p.equipasFavoritas) if (!mesmaEquipa(e, equipa)) e],
+  );
 }
 
 String _fontes(int n) => n == 1 ? tr('1 fonte') : tr('{0} fontes', [n]);

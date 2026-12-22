@@ -97,7 +97,10 @@ class PlayerCanais extends StatefulWidget {
       required this.nomeLista, required this.aoSair, this.alternarEcraInteiro, this.aoMudarCanal,
       this.criarMotor = criarMotorMpv, this.criarMotorExo = novoMotorExo, this.criarSessao,
       @visibleForTesting this.plataforma, @visibleForTesting this.agora, this.aoTempoVisto,
-      this.listaDe, this.trocaAutomatica = false, this.aoFuncionar, this.programasDe});
+      this.listaDe, this.trocaAutomatica = false, this.aoFuncionar, this.programasDe, this.aviso});
+
+  /// Diz-se uma vez, quando aparece a primeira imagem (por exemplo: a verificação ficou em pausa).
+  final String? aviso;
 
   final List<Canal> canais;
   final int indice;
@@ -180,6 +183,9 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
 
   /// Ao abrir no mpv um canal que o ExoPlayer não tocou: diz-se quando abrir.
   bool _avisarMpv = false;
+
+  /// Já se disse o [PlayerCanais.aviso].
+  bool _avisoDito = false;
 
   /// O canal ([_chave]) de que são os erros do motor agora: o que o motor abriu (ou para que foi
   /// criado). null entre a tecla do zapping e o `abrir` do canal novo: nesse intervalo o mesmo
@@ -429,6 +435,9 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
       if (_avisarMpv) {
         _avisarMpv = false;
         mostrarMensagem(context, avisoMotorMpv);
+      } else if (widget.aviso != null && !_avisoDito) {
+        _avisoDito = true;
+        mostrarMensagem(context, widget.aviso!);
       }
       if (!retomou) widget.aoFuncionar?.call(_i);
       _vigiarImagem(_pedido);

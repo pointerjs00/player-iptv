@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../dados/area_gestor.dart';
 import '../../dados/biblioteca.dart';
 import '../../dados/estatisticas.dart';
+import '../../gestor/rotina.dart';
 import '../../guia/armazem.dart';
 import '../../guia/programa.dart';
 import '../../guia/servico_guia.dart' show chaveGuia;
@@ -27,6 +28,7 @@ import 'cartao_semana.dart';
 import 'tela_estatisticas.dart';
 import '../avanca_com_o_tempo.dart';
 import 'favoritos_inicio.dart';
+import 'rotina_inicio.dart';
 import '../design/mensagens.dart';
 import '../../idioma/idioma.dart';
 import '../poupanca_dados.dart';
@@ -38,7 +40,10 @@ import '../poupanca_dados.dart';
 /// são da casca ([TelaPrincipal]).
 class TelaInicio extends StatefulWidget {
   const TelaInicio({super.key, required this.biblioteca, this.area, this.servico, this.abrirLista, this.abrirCanal,
-      this.estatisticas, this.guiaGuardado, this.agora, this.filaJogos});
+      this.estatisticas, this.guiaGuardado, this.agora, this.filaJogos, this.rotina});
+
+  /// «Atualizar tudo» do Gestor: o progresso e as listas acabadas de verificar.
+  final Rotina? rotina;
 
   /// «Hoje há jogo» (os jogos de hoje das equipas favoritas; null na edição de partilha).
   final Widget? filaJogos;
@@ -549,7 +554,10 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                 aoMenu: () => _menu(vis[i]),
               ));
           return CustomScrollView(slivers: [
+            if (widget.rotina case final r?) SliverToBoxAdapter(child: PastilhaRotina(r)),
             SliverToBoxAdapter(child: _continuar(tv)),
+            if (widget.rotina case final r?)
+              SliverToBoxAdapter(child: FilaAcabadas(rotina: r, titulo: (s) => _titulo(s, tv), aoAbrir: _abrir)),
             if (widget.filaJogos != null) SliverToBoxAdapter(child: widget.filaJogos!),
             SliverToBoxAdapter(child: _semana(tv)),
             SliverToBoxAdapter(child: _filaFavoritos(tv)),
@@ -622,7 +630,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   /// A primeira vez (sem listas): para onde ir e o que acontece lá.
   Widget _vazio(BuildContext context) {
     final tv = ecraTv(context);
-    return Center(
+    final passos = Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(Tokens.e24),
         child: ConstrainedBox(
@@ -656,6 +664,8 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
         ),
       ),
     );
+    final r = widget.rotina;
+    return r == null ? passos : Column(children: [PastilhaRotina(r), Expanded(child: passos)]);
   }
 
   // sem barra própria: a marca e as secções estão na casca

@@ -27,7 +27,7 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
   agrupado (3 s, fim, pausa, parar), continuar, repetir fontes falhadas, tirar as que falharam com Desfazer.
 - [ ] **4. Ecrã único** (TV, Windows e telemóvel de uma vez): cartão, juntar, filtros, lista, barra, janelas.
 - [ ] **5. Sair o antigo**: resumo, passos, ecrã de progresso; testes passados para o ecrã novo.
-- [ ] **6. À volta**: pastilha e «Acabadas de verificar» em Ver TV, Jogos, aviso no player.
+- [x] **6. À volta**: pastilha e «Acabadas de verificar» em Ver TV, Jogos, aviso no player.
 - [ ] **7. Menores da revisão da fase 1** e recomendações da auditoria (`2026-12-21-auditoria-windows.md`, secções 2, 3 e 5).
 - [ ] **9. Resto da app, pelas normas atuais** (Fluent/Windows 11, Material 3 Expressive, Android TV) — passar cada ecrã a pente fino (Ver TV, canais de uma lista, player, Jogos, Definições), escrever aqui o que
   recomendo, e fazê-lo.

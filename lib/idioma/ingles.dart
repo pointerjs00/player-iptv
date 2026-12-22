@@ -2221,6 +2221,22 @@ const textosIngles = <String, String>{
       'With picture: {0}',
   'Sem imagem: {0}':
       'No picture: {0}',
+  'A verificar {0} de {1}':
+      'Checking {0} of {1}',
+  '1 funciona':
+      '1 works',
+  '{0} funcionam':
+      '{0} work',
+  'em pausa':
+      'paused',
+  'Acabadas de verificar · {0}':
+      'Just checked · {0}',
+  'Verificação em pausa enquanto vês · {0} por verificar':
+      'Checking paused while you watch · {0} left',
+  'Dá em 1 lista que funciona':
+      'On 1 working list',
+  'Dá em {0} listas que funcionam':
+      'On {0} working lists',
   if (!edicaoPartilha) ...{
     'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
         'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',

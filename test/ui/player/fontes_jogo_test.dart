@@ -47,7 +47,7 @@ typedef _Montado = ({
 });
 
 Future<_Montado> _montar(WidgetTester t,
-    {required Future<FonteVideo> Function(int i) resolver, bool trocaAutomatica = true, List<String> listas = _listas}) async {
+    {required Future<FonteVideo> Function(int i) resolver, String? aviso, bool trocaAutomatica = true, List<String> listas = _listas}) async {
   t.view.physicalSize = const Size(1920, 1080);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -68,6 +68,7 @@ Future<_Montado> _montar(WidgetTester t,
           listaDe: (c) => listas[_fontes.indexOf(c)],
           trocaAutomatica: trocaAutomatica,
           aoFuncionar: funcionou.add,
+          aviso: aviso,
           aoTempoVisto: (c, d) => vistos.add((c.id, d)),
           aoSair: () {},
           resolver: (c, {continuar = false}) {
@@ -145,6 +146,19 @@ void main() {
     expect(find.textContaining('Nenhuma das 3 fontes funcionou'), findsOneWidget);
     await t.pump(const Duration(seconds: 30));
     expect(m.pedidos, [0, 1, 2], reason: 'sem ciclo');
+    await _sair(t);
+  });
+
+  testWidgets('o aviso de quem abriu (a verificação em pausa) diz-se uma vez, com a imagem', (t) async {
+    final m = await _montar(t, resolver: _ok, aviso: 'em pausa');
+    expect(m.mensagens.textos, isEmpty);
+    await _abrirComImagem(t, m.motor);
+    expect(m.mensagens.textos, ['em pausa']);
+    m.motor.erro('Failed to open http://exemplo.invalido/0.ts');
+    await t.pump();
+    await t.pump();
+    await _abrirComImagem(t, m.motor);
+    expect(m.mensagens.textos.where((x) => x == 'em pausa'), hasLength(1));
     await _sair(t);
   });
 

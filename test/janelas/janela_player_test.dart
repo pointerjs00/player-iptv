@@ -66,6 +66,23 @@ void main() {
     expect(vistos, ['1']);
   });
 
+  test('o aviso da pausa vai só na abertura da janela, não ao trocar de canal', () async {
+    final sinal = SinalPlayer();
+    sinal.addListener(() => sinal.aviso = sinal.aberto ? 'em pausa' : null);
+    int? p;
+    String? tk;
+    final j = JanelaPlayer.paraTestes((porta, t) async => (p, tk) = (porta, t), sinal: sinal);
+    addTearDown(j.fechar);
+    await j.mostrar(_lista, _canais, 0);
+    final l = await LigacaoPrincipal.ligar(p!, token: tk!, aoFechar: () {});
+    final it = StreamIterator(l.aberturas.stream);
+    expect(await it.moveNext(), isTrue);
+    expect(it.current.aviso, 'em pausa');
+    await j.mostrar(_lista, _canais, 0);
+    expect(await it.moveNext(), isTrue);
+    expect(it.current.aviso, isNull);
+  });
+
   group('o sinal de player aberto', () {
     Future<void> ate(bool Function() c) async {
       for (var k = 0; k < 250 && !c(); k++) {

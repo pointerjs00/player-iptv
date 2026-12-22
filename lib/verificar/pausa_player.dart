@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../dados/preferencias.dart';
+import '../idioma/idioma.dart';
 import '../janelas/sinal_player.dart';
 import 'servico.dart';
 
@@ -34,12 +35,20 @@ class PausaDuranteOPlayer {
     }
   }
 
+  /// O que o player diz ao abrir com uma verificação a meio.
+  String? _aviso() {
+    if (!_servico.ocupado) return null;
+    return tr('Verificação em pausa enquanto vês · {0} por verificar', [_servico.total - _servico.feitas]);
+  }
+
   void _aoMudar() {
     _retoma?.cancel();
     _retoma = null;
+    _sinal.aviso = null;
     if (!_ligada) return;
     if (_sinal.aberto) {
       _servico.pausar();
+      _sinal.aviso = _aviso();
     } else {
       _retoma = Timer(espera, _servico.retomar);
     }

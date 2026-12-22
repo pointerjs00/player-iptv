@@ -149,6 +149,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
     super.didChangeDependencies();
     final s = SeccaoAtual.maybeOf(context);
     _aVista = s == null || s.seccao == Seccao.jogos;
+    _boas.clear();
     _acertarAoVivo();
   }
 
@@ -229,8 +230,17 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
   }
 
   void _mudou() {
+    _boas.clear();
     if (mounted) setState(() {});
   }
+
+  /// As listas a funcionar que têm cada canal: ler as fontes de todos os jogos em cada build era
+  /// caro com muitas listas. Esquece-se quando os canais ou os jogos mudam e ao voltar ao ecrã.
+  final _boas = <String, Set<String>>{};
+
+  int _listasBoas(JogoComCanais j) => {
+        for (final t in j.canais) ..._boas[t.canal] ??= listasQueFuncionam([t.canal], widget.fontes),
+      }.length;
 
   /// O controlo com o foco desapareceu (um jogo que saiu da lista, «Hoje», o botão de um ecrã
   /// vazio, o ✕ da pesquisa): o foco caía no âmbito da página e deixava de se ver. Passa ao
@@ -300,6 +310,13 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
     unawaited(widget.servico.carregar(_diaEscolhido));
   }
 
+  /// O jogo da coluna sem nenhum escolhido: um a dar agora; senão o próximo; senão o primeiro.
+  static JogoComCanais _maisInteressante(List<JogoComCanais> jogos) =>
+      jogos.where((j) => j.jogo.aDecorrer && j.canais.isNotEmpty).firstOrNull ??
+      jogos.where((j) => j.jogo.aDecorrer).firstOrNull ??
+      jogos.where((j) => j.jogo.estado == EstadoJogo.agendado).firstOrNull ??
+      jogos.first;
+
   void _limparFiltros() => setState(() {
         _desporto = null;
         _competicoes = {};
@@ -361,15 +378,18 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (ctx) => Scaffold(
         appBar: AppBar(title: Text('${j.jogo.casa} – ${j.jogo.fora}')),
-        body: ListView(padding: const EdgeInsets.all(Tokens.e16), children: [
+        body: ListenableBuilder(
+            listenable: Listenable.merge([widget.preferencias, widget.fontes]),
+            builder: (_, _) => ListView(padding: const EdgeInsets.all(Tokens.e16), children: [
           PainelJogo(
             item: j,
             fontes: widget.fontes,
+            preferencias: widget.preferencias,
             focavel: true,
             aoOndeVer: _ondeVer,
             aoVer: () => _ver(j),
           ),
-        ]),
+        ])),
       ),
     ));
   }
@@ -613,7 +633,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
       // por hora: uma só lista (o serviço já os dá pela hora), com a competição em cada jogo
       final itens = <Object>[if (porHora) ...jogos else for (final g in grupos) ...[g, ...g.jogos]];
       final emOrdem = porHora ? jogos : [for (final g in grupos) ...g.jogos];
-      final escolhido = emOrdem.firstWhere((j) => j.jogo.id == _escolhido, orElse: () => emOrdem.first);
+      final escolhido = emOrdem.firstWhere((j) => j.jogo.id == _escolhido, orElse: () => _maisInteressante(emOrdem));
       final lista = ListView.builder(
         padding: const EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e16),
         itemCount: itens.length,
@@ -624,6 +644,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
               child: LinhaJogo(
                 key: ValueKey(j.jogo.id),
                 item: j,
+                listas: _listasBoas(j),
                 mostrarCompeticao: porHora,
                 aoOndeVer: _ondeVer,
                 aoVer: () => _ver(j),
@@ -660,6 +681,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
                       child: PainelJogo(
                         item: escolhido,
                         fontes: widget.fontes,
+                        preferencias: widget.preferencias,
                         aoOndeVer: _ondeVer,
                         aoVer: () => _ver(escolhido),
                         focavel: true,
