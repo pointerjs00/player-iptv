@@ -38,6 +38,23 @@ void main() {
     } on FileSystemException {/* Windows */}
   });
 
+  test('com muitas listas, os resultados gravam-se juntos (e não se perdem)', () async {
+    AreaGestor.muitas = 2;
+    addTearDown(() => AreaGestor.muitas = 200);
+    final a = await AreaGestor.abrir(pasta);
+    await a.adicionar([for (var i = 0; i < 3; i++) _imp('http://s$i.pt/get.php?username=u&password=p')]);
+    var avisos = 0;
+    a.addListener(() => avisos++);
+    for (final l in a.listas) {
+      await a.registarVerificacao(l.id, _u('funciona'));
+      expect(a.porId(l.id)!.ultima!.estado, 'funciona');
+    }
+    expect(avisos, 3, reason: 'vê-se logo, só a escrita espera');
+    expect((await AreaGestor.abrir(pasta)).listas.where((l) => l.ultima != null), isEmpty);
+    await Future<void>.delayed(AreaGestor.esperaGravar + const Duration(milliseconds: 300));
+    expect((await AreaGestor.abrir(pasta)).listas.where((l) => l.ultima != null), hasLength(3));
+  });
+
   group('AreaGestor', () {
     test('adicionar não duplica pela chave, remover, limpar e tudo persiste noutro ficheiro', () async {
       final g = await AreaGestor.abrir(pasta);

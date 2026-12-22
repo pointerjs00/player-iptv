@@ -27,6 +27,22 @@ enum FaseRotina {
   fim,
 }
 
+/// A ordem em que se verificam as listas encontradas: uma de cada fonte à vez (cada uma dá as mais
+/// recentes primeiro) e, dessas, uma de cada servidor antes de repetir. Se um servidor está em baixo,
+/// sabe-se cedo e sem gastar a vez dos outros.
+List<Importada> ordemDaRotina(List<Importada> achadas) => _aVez(
+    _aVez(achadas, (i) => (i.origem?.tipo, i.origem?.nome)), (i) => hostDe(i.conta.endereco).toLowerCase());
+
+List<Importada> _aVez(List<Importada> todas, Object Function(Importada) grupo) {
+  final vistas = <Object, int>{};
+  final voltas = <int, List<Importada>>{};
+  for (final i in todas) {
+    final n = vistas.update(grupo(i), (n) => n + 1, ifAbsent: () => 0);
+    voltas.putIfAbsent(n, () => []).add(i);
+  }
+  return [for (var n = 0; n < voltas.length; n++) ...voltas[n]!];
+}
+
 class Rotina extends ChangeNotifier {
   Rotina({
     required this.biblioteca,
@@ -35,12 +51,14 @@ class Rotina extends ChangeNotifier {
     this.pesquisa = const PesquisaFontes(),
     Preferencias? preferencias,
     this.espera = const Duration(seconds: 3),
+    this.muitas = ServicoVerificacao.muitasListas,
     DateTime Function()? agora,
   })  : _prefs = preferencias,
         _agora = agora ?? DateTime.now {
     servico.aoConcluir.add(_concluiu);
     servico.addListener(_aoMudarServico);
     biblioteca.addListener(_aoMudarListas);
+    _opcoes.addListener(_verMeta);
     _paragens = servico.paragens;
   }
 
@@ -54,7 +72,10 @@ class Rotina extends ChangeNotifier {
   /// Quanto se juntam resultados antes de os enviar (cada envio grava a biblioteca inteira).
   final Duration espera;
 
-  Preferencias get _opcoes => _prefs ?? Preferencias.atual;
+  /// Acima disto são «muitas listas»: há uma meta ([meta]).
+  final int muitas;
+
+  late final Preferencias _opcoes = _prefs ?? Preferencias.atual;
 
   FaseRotina _fase = FaseRotina.parada;
   FaseRotina get fase => _fase;
@@ -109,6 +130,9 @@ class Rotina extends ChangeNotifier {
     _novas.clear();
     _acabadas.clear();
     _porEnviar.clear();
+    _chaves.clear();
+    _saltadas.clear();
+    _naMeta = _semMeta = false;
     fontesFalhadas = const [];
     erroEnvio = null;
     _verTvNoInicio = {for (final l in biblioteca.listas) chave(l.conta)};
@@ -185,14 +209,60 @@ class Rotina extends ChangeNotifier {
   int get porVerificar => total - feitas;
 
   /// Já se disse «Pronto» e faltam só listas difíceis, que continuam em segundo plano.
-  bool get aInsistir => _fase == FaseRotina.fim && porVerificar > 0;
+  bool get aInsistir => _fase == FaseRotina.fim && !_naMeta && porVerificar > 0;
+
+  /// Parou por já haver listas boas que cheguem; as outras ficam por verificar ([verificarResto]).
+  bool get naMeta => _naMeta && porVerificar > 0;
+  bool _naMeta = false;
+
+  /// Pediu-se o resto: nesta vez a meta já não conta.
+  bool _semMeta = false;
+
+  bool get saoMuitas => total > muitas;
+
+  /// Quantas têm de funcionar para parar (0 = verifica todas). Só há meta com muitas listas.
+  int get meta => saoMuitas && !_semMeta ? _opcoes.metaListas : 0;
+  set meta(int v) {
+    _semMeta = false;
+    _opcoes.metaListas = v;
+    unawaited(_opcoes.guardar().catchError((Object _) {}));
+    _verMeta();
+    notifyListeners();
+  }
+
+  void _verMeta() {
+    if (_fase != FaseRotina.aVerificar || _aJuntar || _naMeta) return;
+    if (meta == 0 || funcionam < meta || porVerificar == 0) return;
+    _naMeta = true;
+    servico.largar({for (final id in _ids) if (!_resultados.containsKey(id)) id});
+    _verSeAcabou();
+  }
+
+  /// Verifica as que a meta deixou por verificar.
+  Future<void> verificarResto() async {
+    if (!naMeta) return;
+    _semMeta = true;
+    await _recomecar();
+  }
+
+  /// As encontradas que não se verificam: falharam há menos de [descansoFalhadas].
+  int get saltadas => _saltadas.length;
+  final _saltadas = <String>{};
+  static const descansoFalhadas = Duration(days: 3);
+
+  bool _falhouHaPouco(Lista l) {
+    final u = l.ultima;
+    if (u == null || u.estado != 'nao_funciona') return false;
+    final ha = _agora().difference(u.data);
+    return !ha.isNegative && ha < descansoFalhadas;
+  }
   int _n(String estado) => _resultados.values.where((e) => e == estado).length;
   int get funcionam => _n('funciona');
   int get inconclusivas => _n('inconclusivo');
   int get falharam => _n('nao_funciona');
 
   Future<void> _verificar(List<Importada> achadas, int minha) async {
-    final chaves = {for (final i in achadas) chave(i.conta)};
+    final lugar = {for (final (i, x) in ordemDaRotina(achadas).indexed) chave(x.conta): i};
     try {
       await area.adicionar(achadas);
     } catch (e) {
@@ -202,14 +272,27 @@ class Rotina extends ChangeNotifier {
     if (minha != _corrida) return;
     // parada antes de repetir uma fonte: as que faltavam continuam com as novas
     final faltavam = [
-      if (_fase == FaseRotina.interrompida)
+      if (_fase == FaseRotina.interrompida && !_naMeta)
         for (final l in area.listas) if (_ids.contains(l.id) && !_resultados.containsKey(l.id)) l,
     ];
     final listas = [
       for (final l in area.listas)
-        if (chaves.contains(chave(l.conta)) && !_resultados.containsKey(l.id) && !_ids.contains(l.id)) l,
-    ];
-    _ids.addAll([for (final l in listas) l.id]);
+        if (lugar.containsKey(chave(l.conta)) && !_resultados.containsKey(l.id) && !_ids.contains(l.id)) l,
+    ]..sort((a, b) => lugar[chave(a.conta)]!.compareTo(lugar[chave(b.conta)]!));
+    if (_opcoes.saltarFalhadas) {
+      final emVerTv = {for (final l in biblioteca.listas) chave(l.conta)};
+      listas.removeWhere((l) {
+        final salta = !emVerTv.contains(chave(l.conta)) && _falhouHaPouco(l);
+        if (salta) _saltadas.add(l.id);
+        return salta;
+      });
+    }
+    for (final l in listas) {
+      _ids.add(l.id);
+      _chaves[l.id] = chave(l.conta);
+    }
+    // já há as que chegam: as que esta fonte trouxe ficam guardadas com as outras
+    if (naMeta) return notifyListeners();
     _fase = FaseRotina.aVerificar;
     _porNaFila([...faltavam, ...listas]);
   }
@@ -220,6 +303,7 @@ class Rotina extends ChangeNotifier {
     unawaited(servico.verificarVarias(listas));
     _aJuntar = false;
     _aoMudarServico();
+    _verMeta();
     notifyListeners();
   }
 
@@ -235,6 +319,7 @@ class Rotina extends ChangeNotifier {
     }
     if (_resultados[id] == 'funciona') _acabadas.insert(0, chave(l.conta));
     notifyListeners();
+    _verMeta();
     _verSeAcabou();
   }
 
@@ -247,7 +332,7 @@ class Rotina extends ChangeNotifier {
       if (_pausada) unawaited(_enviar());
     }
     if (aInsistir && servico.paragens != _paragens) return _largarDificeis();
-    if (_fase != FaseRotina.aVerificar && !aInsistir) return;
+    if ((_fase != FaseRotina.aVerificar && !aInsistir) || _naMeta) return;
     if (servico.paragens != _paragens) {
       _interrompida();
       return;
@@ -286,7 +371,7 @@ class Rotina extends ChangeNotifier {
   }
 
   /// Não falta nada, ou só faltam as difíceis e já há listas boas para ver.
-  bool get _chega => porVerificar == 0 || (funcionam > 0 && servico.soDificeis);
+  bool get _chega => _naMeta || porVerificar == 0 || (funcionam > 0 && servico.soDificeis);
 
   /// Só se diz «Pronto» com as últimas já em Ver TV.
   void _verSeAcabou() {
@@ -315,8 +400,12 @@ class Rotina extends ChangeNotifier {
 
   /// Verifica as que ficaram por verificar quando se parou.
   Future<void> continuar() async {
-    if (_fase != FaseRotina.interrompida) return;
+    if (_fase == FaseRotina.interrompida) await _recomecar();
+  }
+
+  Future<void> _recomecar() async {
     final minha = _corrida;
+    _naMeta = false;
     _fase = FaseRotina.aVerificar;
     _paragens = servico.paragens;
     _aJuntar = true; // as que ainda estão a sair não contam como canceladas
@@ -394,8 +483,11 @@ class Rotina extends ChangeNotifier {
 
   // ------------------------------------------------------------------ o que se mostra
 
+  /// A chave de cada lista desta rotina (id do Gestor → [chave]).
+  final _chaves = <String, String>{};
+
   Set<String> get _chavesDaRotina =>
-      {for (final id in _resultados.keys) if (area.porId(id) case final l?) chave(l.conta)};
+      {for (final id in _resultados.keys) if (area.porId(id) != null) ?_chaves[id]};
 
   List<Lista> _emVerTv(String estado) {
     final minhas = _chavesDaRotina;
@@ -442,6 +534,7 @@ class Rotina extends ChangeNotifier {
     servico.aoConcluir.remove(_concluiu);
     servico.removeListener(_aoMudarServico);
     biblioteca.removeListener(_aoMudarListas);
+    _opcoes.removeListener(_verMeta);
     super.dispose();
   }
 }

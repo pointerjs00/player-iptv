@@ -185,6 +185,9 @@ class Preferencias extends ChangeNotifier {
   static const padraoListasEmSimultaneo = 8, minListasEmSimultaneo = 1, maxListasEmSimultaneo = 20;
 
   /// O tempo limite de cada lista (todos os canais de teste), em segundos (omissão e limites).
+  /// As metas que se podem escolher (0 = verificar todas).
+  static const metasListas = [50, 100, 200, 0], padraoMetaListas = 100;
+
   static const padraoTempoLimiteLista = 30, minTempoLimiteLista = 10, maxTempoLimiteLista = 300;
 
   /// O espaço reservado para o direto gravado, em GB (omissão e limites).
@@ -218,6 +221,8 @@ class Preferencias extends ChangeNotifier {
   bool _videoNoDestaque = true;
   bool _comecarPelasBoas = true;
   bool _retestarInconclusivas = true;
+  int _metaListas = padraoMetaListas;
+  bool _saltarFalhadas = true;
   int _timeoutVerificacao = padraoTimeoutVerificacao;
   int _listasEmSimultaneo = padraoListasEmSimultaneo;
   int _tempoLimiteLista = padraoTempoLimiteLista;
@@ -404,6 +409,17 @@ class Preferencias extends ChangeNotifier {
   set retestarInconclusivas(bool v) =>
       _mudar('retestarInconclusivas', _retestarInconclusivas != v, () => _retestarInconclusivas = v);
 
+  /// Com muitas listas, «Atualizar tudo» pára quando já houver estas a funcionar (0 = verifica todas).
+  int get metaListas => _metaListas;
+  set metaListas(int v) {
+    final n = metasListas.contains(v) ? v : padraoMetaListas;
+    _mudar('metaListas', _metaListas != n, () => _metaListas = n);
+  }
+
+  /// «Atualizar tudo» não repete as listas que falharam nos últimos dias.
+  bool get saltarFalhadas => _saltarFalhadas;
+  set saltarFalhadas(bool v) => _mudar('saltarFalhadas', _saltarFalhadas != v, () => _saltarFalhadas = v);
+
   /// Contar o tempo de visualização (as estatísticas do Início; ficam só no aparelho).
   bool get contarTempo => _contarTempo;
   set contarTempo(bool v) => _mudar('contarTempo', _contarTempo != v, () => _contarTempo = v);
@@ -570,6 +586,9 @@ class Preferencias extends ChangeNotifier {
     _videoNoDestaque = campo<bool>('videoNoDestaque') ?? _videoNoDestaque;
     _comecarPelasBoas = campo<bool>('comecarPelasBoas') ?? _comecarPelasBoas;
     _retestarInconclusivas = campo<bool>('retestarInconclusivas') ?? _retestarInconclusivas;
+    final meta = campo<num>('metaListas')?.toInt();
+    if (metasListas.contains(meta)) _metaListas = meta!;
+    _saltarFalhadas = campo<bool>('saltarFalhadas') ?? _saltarFalhadas;
     final tempo = campo<num>('timeoutVerificacao');
     if (tempo != null) {
       _timeoutVerificacao = tempo.toInt().clamp(minTimeoutVerificacao, maxTimeoutVerificacao);
@@ -621,6 +640,8 @@ class Preferencias extends ChangeNotifier {
         'videoNoDestaque': _videoNoDestaque,
         'comecarPelasBoas': _comecarPelasBoas,
         'retestarInconclusivas': _retestarInconclusivas,
+        'metaListas': _metaListas,
+        'saltarFalhadas': _saltarFalhadas,
         'timeoutVerificacao': _timeoutVerificacao,
         'listasEmSimultaneo': _listasEmSimultaneo,
         'tempoLimiteLista': _tempoLimiteLista,
@@ -679,6 +700,8 @@ class Preferencias extends ChangeNotifier {
     if (lidas.contains('videoNoDestaque')) videoNoDestaque = outro._videoNoDestaque;
     if (lidas.contains('comecarPelasBoas')) comecarPelasBoas = outro._comecarPelasBoas;
     if (lidas.contains('retestarInconclusivas')) retestarInconclusivas = outro._retestarInconclusivas;
+    if (lidas.contains('metaListas')) metaListas = outro._metaListas;
+    if (lidas.contains('saltarFalhadas')) saltarFalhadas = outro._saltarFalhadas;
     if (lidas.contains('timeoutVerificacao')) timeoutVerificacao = outro._timeoutVerificacao;
     if (lidas.contains('listasEmSimultaneo')) listasEmSimultaneo = outro._listasEmSimultaneo;
     if (lidas.contains('tempoLimiteLista')) tempoLimiteLista = outro._tempoLimiteLista;

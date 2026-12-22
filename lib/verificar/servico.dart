@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -27,8 +28,9 @@ import 'verificador.dart';
 class ServicoVerificacao extends ChangeNotifier {
   ServicoVerificacao(this.biblioteca,
       {ColecaoListas? colecao, Verificador? verificador, int? workers, RitmoHost? ritmo,
-      this.preferencias, this.aoLerCanais, DateTime Function()? agora})
-      : _workers = workers, // ignore: prefer_initializing_formals
+      this.preferencias, this.aoLerCanais, DateTime Function()? agora, bool? computador})
+      : _computador = computador ?? Platform.isWindows,
+        _workers = workers, // ignore: prefer_initializing_formals
         colecao = colecao ?? biblioteca,
         verificador = verificador ?? Verificador(),
         ritmo = ritmo ?? RitmoHost(),
@@ -48,7 +50,18 @@ class ServicoVerificacao extends ChangeNotifier {
 
   /// Quantas listas correm ao mesmo tempo: o valor dado ou o das Definições (lido a cada
   /// `_servir`: baixá-lo não cancela as que correm, só atrasa as novas).
-  int get workers => _workers ?? _opcoes.listasEmSimultaneo;
+  /// No computador, com muitas listas e sem ninguém ter escolhido outro número, são o dobro.
+  int get workers {
+    final n = _workers ?? _opcoes.listasEmSimultaneo;
+    return _workers == null && _computador && total > muitasListas && n == Preferencias.padraoListasEmSimultaneo
+        ? n * 2
+        : n;
+  }
+
+  final bool _computador;
+
+  /// A partir de quantas são «muitas listas» (também para a meta de «Atualizar tudo»).
+  static const muitasListas = 200;
 
   /// Um pedido de cada vez por servidor, partilhado por todas as verificações.
   final RitmoHost ritmo;
@@ -330,6 +343,33 @@ class ServicoVerificacao extends ChangeNotifier {
     _servir();
   }
 
+  /// Larga estas e continua com as outras: as que esperavam a 2.ª volta acabam com o resultado da 1.ª;
+  /// as da fila e as que estão a meio ficam como estavam.
+  void largar(Set<String> ids) {
+    final acabam = [for (final t in _reteste) if (ids.contains(t.id)) t];
+    _reteste.removeWhere((t) => ids.contains(t.id));
+    for (final t in [..._fila, ..._emCurso]) {
+      if (!ids.contains(t.id) || t.cancelada || t.aGravar) continue;
+      t.cancelada = true; // o que ainda está a sair já não mexe nas contas
+      t.cancelamento?.cancelar();
+      if (_emCurso.contains(t)) _largar(t);
+      if (t.r1 != null) {
+        acabam.add(t);
+      } else {
+        total--;
+        passos.remove(t.id);
+        t.acabar();
+      }
+    }
+    _fila.removeWhere((t) => t.cancelada);
+    for (final t in acabam) {
+      _concluir(t, largada: true);
+    }
+    if (passos.isEmpty) _recomecarContas();
+    notifyListeners();
+    _servir();
+  }
+
   void _recomecarContas() {
     feitas = total = 0;
     fimRonda = _agora();
@@ -490,12 +530,12 @@ class ServicoVerificacao extends ChangeNotifier {
     }
   }
 
-  void _concluir(_Tarefa t) {
+  void _concluir(_Tarefa t, {bool largada = false}) {
     passos.remove(t.id);
     feitas++;
     concluidas.add(t.id);
     if (passos.isEmpty) _recomecarContas();
-    if (!t.cancelamento!.cancelado) {
+    if (largada || !t.cancelamento!.cancelado) {
       for (final f in List.of(aoConcluir)) {
         f(t.id);
       }

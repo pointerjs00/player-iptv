@@ -35,7 +35,8 @@ List<Widget> opcoesVerificacao(
           aoMudar: (v) => mudar(() => p.retestarInconclusivas = v)),
       SeletorNumero(
           titulo: tr('Listas ao mesmo tempo'),
-          descricao: tr('Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede.'),
+          descricao: tr('Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede. '
+              'No computador, com mais de 200 listas, o 8 passa a 16.'),
           valor: p.listasEmSimultaneo,
           min: Preferencias.minListasEmSimultaneo,
           max: Preferencias.maxListasEmSimultaneo,
@@ -73,6 +74,25 @@ List<Widget> opcoesVerificacao(
                 if (novo.isEmpty) return mostrarMensagem(context, tr('Escolhe pelo menos um canal.'));
                 mudar(() => b.definirCanaisTeste(novo));
               },
+            ),
+        ]),
+      ),
+      InterruptorOpcao(
+          key: const Key('saltar-falhadas'),
+          titulo: tr('Saltar as que falharam há pouco'),
+          explicacao: tr('«Atualizar tudo» não repete as que falharam nos últimos 3 dias. As de Ver TV verificam-se sempre.'),
+          valor: p.saltarFalhadas,
+          aoMudar: (v) => mudar(() => p.saltarFalhadas = v)),
+      LinhaOpcao(
+        titulo: tr('Parar quando houver'),
+        explicacao: tr('Só com mais de 200 listas. As outras ficam guardadas por verificar.'),
+        empilhar: true,
+        controlo: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
+          for (final n in Preferencias.metasListas)
+            ChoiceChip(
+              label: Text(n == 0 ? tr('Verificar todas') : tr('{0} a funcionar', [n])),
+              selected: p.metaListas == n,
+              onSelected: (_) => mudar(() => p.metaListas = n),
             ),
         ]),
       ),

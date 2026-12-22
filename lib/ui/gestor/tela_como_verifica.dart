@@ -115,7 +115,18 @@ const List<_Seccao> _seccoes = [
     'A ordem',
     [
       'As que funcionaram da última vez vão à frente, depois as que nunca foram verificadas, as '
-          'inconclusivas (que começam logo com o dobro do tempo) e, no fim, as que não funcionavam.',
+          'inconclusivas e, no fim, as que não funcionavam.',
+      'Em «Atualizar tudo», as publicadas há menos tempo vão primeiro, e verifica-se uma de cada '
+          'servidor antes de repetir.',
+    ]
+  ),
+  (
+    'Com muitas listas',
+    [
+      'As que falharam nos últimos 3 dias não se repetem (as de Ver TV verificam-se sempre).',
+      'Com mais de 200 listas, a verificação pára quando já houver 100 a funcionar. As outras ficam '
+          'guardadas e podes verificá-las quando quiseres.',
+      'As duas coisas mudam-se em «Como verificar».',
     ]
   ),
   (

@@ -3,6 +3,7 @@
 /// atómica e uma gravação de cada vez.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -74,13 +75,24 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
 
   static Future<String> _lerTexto(File f) => f.readAsString();
 
+  /// As listas por id (feito quando é preciso: com mil listas, procurar uma a uma pesava).
+  Map<String, Lista>? _porId;
+
   @override
-  Lista? porId(String id) {
-    for (final l in _listas) {
-      if (l.id == id) return l;
-    }
-    return null;
+  Lista? porId(String id) => (_porId ??= {for (final l in _listas) l.id: l})[id];
+
+  @override
+  void notifyListeners() {
+    _porId = null;
+    super.notifyListeners();
   }
+
+  /// Com mais listas do que isto, os resultados gravam-se juntos de [esperaGravar] em [esperaGravar]:
+  /// cada gravação escreve o ficheiro inteiro.
+  @visibleForTesting
+  static int muitas = 200;
+  static const esperaGravar = Duration(seconds: 2);
+  Timer? _porGravar;
 
   /// Junta as listas novas (as repetidas, pela chave, só atualizam o resultado se este for
   /// mais recente). Devolve quantas eram novas.
@@ -153,7 +165,12 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
     final l = porId(id);
     if (l == null) return;
     l.ultima = v;
-    await _guardar();
+    if (_listas.length <= muitas) {
+      await _guardar();
+    } else {
+      _porGravar ??= Timer(esperaGravar, () => _guardar().catchError((Object _) {}));
+      notifyListeners();
+    }
     // não vai para Ver TV: os canais dela só ocupavam espaço
     if (v.estado == 'nao_funciona') await _apagarCanais([id]);
   }
@@ -250,6 +267,9 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
   Future<void> _gravacoes = Future.value();
 
   Future<void> _guardar() {
+    _porGravar?.cancel();
+    _porGravar = null;
+    _porId = null;
     // o texto é tirado agora; a escrita espera pela anterior
     final texto = const JsonEncoder.withIndent(' ').convert({
       'versao': 1,

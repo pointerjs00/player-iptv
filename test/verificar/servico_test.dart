@@ -86,6 +86,29 @@ void main() {
 
   Lista? daBib(Lista l) => bib.listas.where((x) => x.id == l.id).firstOrNull;
 
+  test('no computador, com mais de 200 listas, são 16 ao mesmo tempo (se não se escolheu outro número)', () async {
+    final prefs = Preferencias.omissao();
+    final falso = _Falso();
+    final s = ServicoVerificacao(bib,
+        verificador: falso, ritmo: RitmoHost(intervalo: Duration.zero), preferencias: prefs, computador: true);
+    await bib.adicionar([
+      for (var i = 0; i < 201; i++) Importada(contaDeLinha('http://s$i.com/get.php?username=u&password=p&type=m3u')!),
+    ]);
+    unawaited(s.verificarVarias(bib.listas.take(200).toList()));
+    expect(s.workers, 8);
+    unawaited(s.verificar(bib.listas.last));
+    expect(s.workers, 16);
+    await _ate(() => falso.comecadas.length == 16);
+    expect(falso.comecadas, hasLength(16));
+    prefs.listasEmSimultaneo = 5;
+    expect(s.workers, 5);
+    s.parar();
+    final telemovel = ServicoVerificacao(bib, verificador: _Falso(), preferencias: Preferencias.omissao(), computador: false);
+    unawaited(telemovel.verificarVarias(bib.listas));
+    expect(telemovel.workers, 8);
+    telemovel.parar();
+  });
+
   test('com 3 a correr, verificarVarias de mais 2 junta-as à fila (total 5) e todas acabam', () async {
     final ls = await juntar(5);
     final f = _Falso();

@@ -247,3 +247,16 @@ class MedidasLista {
 - Falta apagar à mão `C:/TVIntel-completa` (remoção bloqueada pelo sistema).
 - Próximo passo: resposta do João à maquete e à proposta. Falta ele experimentar no telemóvel e na box. Sugestões
   por aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.
+
+## Gestor: a espera, a lista e os Detalhes (22/12, aprovado: «sim, passa tudo isto para a app»)
+
+Maquete: `docs/maquetes/2026-12-22-gestor-espera/`. Tarefas:
+
+- [x] T1 motor: meta (`metaListas`, 100 de origem, só com mais de 200 listas; `Rotina.meta/naMeta/verificarResto`, `servico.largar`), ordem
+  (`ordemDaRotina`: por fonte e por servidor), saltar as que falharam há menos de 3 dias (`saltarFalhadas`, `Rotina.saltadas`), 16 em
+  simultâneo no PC, gravações juntas no Gestor com mais de 200 listas, opções em «Como verificar».
+- [ ] T2 verificar enquanto se vê um canal: só o servidor (e o MAC) da lista aberta espera; no máximo 4 ao mesmo tempo.
+- [ ] T3 cartão novo e fila «Ver já».
+- [ ] T4 lista por servidor, motivos curtos, filtro por motivo.
+- [ ] T5 Detalhes.
+- [ ] T6 imagens nos três formatos, fluidez, simulação com 1000 listas, suite. Depois perguntar pela 1.0.45.

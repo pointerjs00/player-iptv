@@ -94,12 +94,14 @@ void main() {
   late _Fontes fontes;
   late Rotina r;
 
-  Rotina criar(Map<String, List<String>?> dao, {Duration espera = const Duration(milliseconds: 5)}) {
+  Rotina criar(Map<String, List<String>?> dao,
+      {Duration espera = const Duration(milliseconds: 5), int muitas = 200, int? workers}) {
     fontes = _Fontes(dao);
     falso = _Falso();
     servico = ServicoVerificacao(bib,
         colecao: area,
         verificador: falso,
+        workers: workers,
         ritmo: RitmoHost(intervalo: Duration.zero),
         preferencias: prefs,
         aoLerCanais: area.guardarCanais);
@@ -110,6 +112,7 @@ void main() {
         pesquisa: fontes,
         preferencias: prefs,
         espera: espera,
+        muitas: muitas,
         agora: () => DateTime(2026, 3, 10, 20));
     addTearDown(r.dispose);
     return r;
@@ -160,6 +163,117 @@ void main() {
     expect((r.fase, r.aInsistir), (FaseRotina.fim, false));
     expect(momentoDe(r, servico), MomentoRotina.fim);
     falso.prenderSegunda!.complete();
+  });
+
+  group('com muitas listas', () {
+    List<String> hosts(String p, int n) => [for (var i = 0; i < n; i++) '$p$i'];
+
+    test('pára ao chegar à meta; as outras ficam por verificar e «Verificar o resto» acaba-as', () async {
+      prefs.metaListas = 50;
+      criar({_sa: hosts('boa', 60), _sb: []}, muitas: 55, workers: 1);
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.naMeta, r.funcionam, r.porVerificar, r.aInsistir, r.aCorrer), (true, 50, 10, false, false));
+      expect(servico.ocupado, isFalse);
+      expect(verTv(), hasLength(50));
+      await r.verificarResto();
+      await _ate(() => r.fase == FaseRotina.fim && r.porVerificar == 0);
+      expect((r.naMeta, r.funcionam, r.meta), (false, 60, 0));
+      expect(verTv(), hasLength(60));
+    });
+
+    test('com poucas listas não há meta', () async {
+      prefs.metaListas = 50;
+      criar({_sa: hosts('boa', 60), _sb: []}, muitas: 60, workers: 1);
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.naMeta, r.funcionam, r.meta), (false, 60, 0));
+    });
+
+    test('mudar a meta a meio vale logo', () async {
+      prefs.metaListas = 0;
+      criar({_sa: [...hosts('boa', 55), 'presa1', 'presa2'], _sb: []}, muitas: 55, workers: 2);
+      await r.atualizarTudo();
+      await _ate(() => r.funcionam == 55);
+      expect(r.fase, FaseRotina.aVerificar);
+      r.meta = 50;
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.naMeta, r.porVerificar, prefs.metaListas), (true, 2, 50));
+    });
+
+    test('à meta, as que esperavam a 2.ª volta ficam com o resultado da 1.ª', () async {
+      prefs.metaListas = 50;
+      falso = _Falso();
+      criar({_sa: ['inc1', ...hosts('boa', 60)], _sb: []}, muitas: 55, workers: 1);
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.naMeta, r.funcionam, r.inconclusivas, r.porVerificar), (true, 50, 1, 10));
+    });
+
+    test('a meta não pára o que se pediu à mão', () async {
+      prefs.metaListas = 50;
+      await area.adicionar([Importada(_conta('presa9'), null)]);
+      criar({_sa: hosts('boa', 60), _sb: []}, muitas: 55, workers: 2);
+      unawaited(servico.verificar(area.listas.single));
+      await r.atualizarTudo();
+      await _ate(() => r.naMeta && r.fase == FaseRotina.fim);
+      expect(servico.aVerificar(area.listas.first.id), isTrue);
+      falso.porta.complete();
+    });
+  });
+
+  test('uma de cada fonte e de cada servidor antes de repetir, com as mais recentes à frente', () async {
+    criar({}, workers: 1);
+    Conta c(String host, int n) => contaDeLinha('http://$host.tv/get.php?username=u$n&password=p&type=m3u')!;
+    fontes = _Fontes({});
+    final a = Fonte.site(_sa).origem, b = Fonte.site(_sb).origem;
+    final ordem = ordemDaRotina([
+      Importada(c('x', 1), null, a),
+      Importada(c('x', 2), null, a),
+      Importada(c('x', 3), null, a),
+      Importada(c('y', 1), null, a),
+      Importada(c('z', 1), null, b),
+      Importada(c('x', 4), null, b),
+    ]);
+    expect([for (final i in ordem) i.conta.endereco.contains('//x') ? 'x' : Uri.parse(i.conta.endereco).host[0]],
+        ['x', 'z', 'y', 'x', 'x', 'x']);
+  });
+
+  group('as que falharam há pouco', () {
+    UltimaVerificacao u(String estado, int dias) => UltimaVerificacao(
+        estado: estado, data: DateTime(2026, 3, 10, 20).subtract(Duration(days: dias)), validade: '', motivo: '');
+
+    test('não se repetem durante 3 dias; as de Ver TV e as inconclusivas verificam-se sempre', () async {
+      await bib.adicionar([Importada(_conta('ma0'), u('nao_funciona', 1))]);
+      await area.adicionar([
+        Importada(_conta('ma1'), u('nao_funciona', 1)),
+        Importada(_conta('ma2'), u('nao_funciona', 4)),
+        Importada(_conta('inc1'), u('inconclusivo', 1)),
+      ]);
+      criar({_sa: ['ma0', 'ma1', 'ma2', 'inc1'], _sb: []});
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect(falso.comecadas.toSet(), {'ma0.tv', 'ma2.tv', 'inc1.tv'});
+      expect((r.total, r.saltadas), (3, 1));
+    });
+
+    test('todas saltadas: acaba logo e diz quantas', () async {
+      await area.adicionar([Importada(_conta('ma1'), u('nao_funciona', 1))]);
+      criar({_sa: ['ma1'], _sb: []});
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.total, r.saltadas), (0, 1));
+      expect(falso.comecadas, isEmpty);
+    });
+
+    test('com a opção desligada, verificam-se', () async {
+      prefs.saltarFalhadas = false;
+      await area.adicionar([Importada(_conta('ma1'), u('nao_funciona', 1))]);
+      criar({_sa: ['ma1'], _sb: []});
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.total, r.saltadas), (1, 0));
+    });
   });
 
   test('sem nenhuma boa ainda, espera pelas difíceis antes de dizer que acabou', () async {

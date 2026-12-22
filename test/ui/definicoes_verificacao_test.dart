@@ -51,7 +51,8 @@ void main() {
     final ys = [for (final o in ordem) t.getTopLeft(find.text(o)).dy];
     expect([...ys]..sort(), ys, reason: 'ordem de cima para baixo');
     for (final d in [
-      'Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede.',
+      'Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede. '
+          'No computador, com mais de 200 listas, o 8 passa a 16.',
       'Se uma lista não acabar neste tempo, fica inconclusiva e passa à seguinte.',
       'Quanto se espera por cada canal de teste.',
       'A lista funciona se um deles abrir.',

@@ -418,8 +418,16 @@ const textosIngles = <String, String>{
       'The most internal storage that is used.',
   'Listas ao mesmo tempo':
       'Lists at the same time',
-  'Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede.':
-      'How many lists are checked at once (1 to 20). More is faster, but loads the network.',
+  'Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede. No computador, com mais de 200 listas, o 8 passa a 16.':
+      'How many lists are checked at once (1 to 20). More is faster, but loads the network. On a computer, with more than 200 lists, 8 becomes 16.',
+  'Saltar as que falharam há pouco': 'Skip the ones that failed recently',
+  '«Atualizar tudo» não repete as que falharam nos últimos 3 dias. As de Ver TV verificam-se sempre.':
+      '“Update everything” does not repeat lists that failed in the last 3 days. The ones in Watch TV are always checked.',
+  'Parar quando houver': 'Stop when there are',
+  'Só com mais de 200 listas. As outras ficam guardadas por verificar.':
+      'Only with more than 200 lists. The others are kept, not checked.',
+  'Verificar todas': 'Check all',
+  '{0} a funcionar': '{0} working',
   'Tempo limite por lista':
       'Time limit per list',
   'Se uma lista não acabar neste tempo, fica inconclusiva e passa à seguinte.':
@@ -644,8 +652,16 @@ const textosIngles = <String, String>{
       '• lists from servers that are not already being tested are preferred;',
   '• se um servidor pedir para abrandar, a verificação espera.':
       '• if a server asks to slow down, the check waits.',
-  'As que funcionaram da última vez vão à frente, depois as que nunca foram verificadas, as inconclusivas (que começam logo com o dobro do tempo) e, no fim, as que não funcionavam.':
-      'Lists that worked last time go first, then the ones never checked, the inconclusive ones (which start straight away with twice the time) and, last, the ones that did not work.',
+  'As que funcionaram da última vez vão à frente, depois as que nunca foram verificadas, as inconclusivas e, no fim, as que não funcionavam.':
+      'Lists that worked last time go first, then the ones never checked, the inconclusive ones and, last, the ones that did not work.',
+  'Em «Atualizar tudo», as publicadas há menos tempo vão primeiro, e verifica-se uma de cada servidor antes de repetir.':
+      'In “Update everything”, the most recently published go first, and one from each server is checked before repeating.',
+  'Com muitas listas': 'With many lists',
+  'As que falharam nos últimos 3 dias não se repetem (as de Ver TV verificam-se sempre).':
+      'Lists that failed in the last 3 days are not repeated (the ones in Watch TV are always checked).',
+  'Com mais de 200 listas, a verificação pára quando já houver 100 a funcionar. As outras ficam guardadas e podes verificá-las quando quiseres.':
+      'With more than 200 lists, checking stops once 100 are working. The others are kept and you can check them whenever you like.',
+  'As duas coisas mudam-se em «Como verificar».': 'Both can be changed in “How to check”.',
   'Parar e o relatório':
       'Stopping and the report',
   'Podes sair do ecrã: a verificação continua sozinha.':

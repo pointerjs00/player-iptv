@@ -36,6 +36,8 @@ void main() {
       ..videoNoDestaque = false
       ..comecarPelasBoas = false
       ..retestarInconclusivas = false
+      ..metaListas = 50
+      ..saltarFalhadas = false
       ..editarSiteListas('https://a.pt/', 'https://novo.pt/')
       ..removerSiteListas('https://b.pt/');
     await p.guardar();
@@ -44,6 +46,11 @@ void main() {
     expect(q.canaisDaRotina, isEmpty);
     expect((q.fontesVerTv, q.periodoFontes, q.enviarInconclusivas), (false, PeriodoFontes.seteDias, false));
     expect((q.pausarAoVer, q.comecarPelasBoas, q.retestarInconclusivas), (false, false, false));
+    expect((q.metaListas, q.saltarFalhadas), (50, false));
+    q.metaListas = 77;
+    expect(q.metaListas, Preferencias.padraoMetaListas, reason: 'só os valores que se podem escolher');
+    q.aplicar({'metaListas': 200, 'saltarFalhadas': true});
+    expect((q.metaListas, q.saltarFalhadas), (200, true));
     expect(q.videoNoDestaque, isFalse);
     // e vai na cópia de segurança
     final r = Preferencias.omissao()..aplicar(q.paraJson());
