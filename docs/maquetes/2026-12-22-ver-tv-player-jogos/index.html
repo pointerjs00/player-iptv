@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<title>Maquete da app de TV</title>
+<meta name="claude:search" content="Maquete interativa de uma app de televisão em direto, com os ecrãs Ver TV, player e Jogos em telemóvel, Windows e TV. Dá para tocar, usar as setas como um comando e pôr as animações em câmara lenta. Fundo azul-escuro dentro dos aparelhos, página cinzenta à volta.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="page.css"><link rel="stylesheet" href="app.css">
+</head><body>
+<header>
+  <h1>Maquete: Ver TV, player e Jogos</h1>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Aparelho" id="segDev">
+      <button data-v="phone">Telemóvel</button><button data-v="win">Windows</button><button data-v="tv">TV</button>
+    </div>
+    <div class="seg" role="group" aria-label="Destaque de Ver TV" id="segHero">
+      <button data-v="big">Destaque grande</button><button data-v="small">Destaque compacto</button>
+    </div>
+    <button class="tog" id="tSlow" aria-pressed="false">Câmara lenta</button>
+    <button class="tog" id="tNet" aria-pressed="false">Rede lenta</button>
+  </div>
+</header>
+<div id="stage"><div id="fit"><div id="dev"></div></div></div>
+<div id="remote" hidden>
+  <button data-k="Escape">Voltar</button>
+  <div class="pad"><button data-k="ArrowUp" aria-label="Cima">▲</button><button data-k="ArrowLeft" aria-label="Esquerda">◀</button><button data-k="Enter">OK</button><button data-k="ArrowRight" aria-label="Direita">▶</button><button data-k="ArrowDown" aria-label="Baixo">▼</button></div>
+  <p>Também com as setas, Enter e Esc do teclado.</p>
+</div>
+<section id="try"><h2></h2><div id="tries"></div><p class="note">Canais, equipas, listas e resultados são inventados. O «vídeo» é um desenho animado, sem som.</p></section>
+<script src="data.js"></script><script src="video.js"></script><script src="app.js"></script>
+</body></html>

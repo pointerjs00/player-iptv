@@ -58,6 +58,10 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
 - **Modernizar o aspeto e as animações (pedido do João, 22/12):** pesquisa feita em `docs/2026-12-22-pesquisa-design-apps-tv.md`.
 - **Relatório dos 6 vídeos (pedido do João, 22/12):** feito em `docs/2026-12-22-relatorio-videos-design.md` (o que aplicar e onde, o que não).
 - **Decisão do João:** o vídeo no destaque de Ver TV fica ligado de origem (regras na secção 5 do relatório).
-- **Próximo passo:** com o sim dele, maquete de Ver TV, player e Jogos (telemóvel, Windows, TV) a partir da secção 2 da pesquisa e da secção 1 do relatório; só depois
-  mexer na app. A 1.0.40 (novidades, versão, push, publicar) espera pela decisão dele.
+- **Maquete (22/12):** feita em `docs/maquetes/2026-12-22-ver-tv-player-jogos/` (abrir `index.html`; `#phone-jogos`, `#tv-ver-player` abrem logo aí) e em
+  https://claude.ai/artifact/WbGhS2hLRCbG8fRBwfzXaQ (privada). Testada no Edge: comando, zapping, folhas, rodar, «reduzir movimento». Nada mudou na app.
+- **Por decidir pelo João:** destaque grande ou compacto; na TV o destaque muda com o favorito em foco; player ao alto no telemóvel (hoje
+  `abrir_canal.dart` obriga a deitar); lista de canais dentro do player (nova); «Esconder resultados» desligado de origem.
+- **Próximo passo:** com as escolhas dele, escrever o plano de implementação (tokens e letra, resposta ao premir, destaque, player, Jogos) e só depois mexer
+  na app. A 1.0.40 (novidades, versão, push, publicar) espera pela decisão dele.
 - **Decisões do João:** âmbito é a app toda; sem perguntas; sem push nem publicação; as listas dele servem para testar, só sobre uma cópia.
