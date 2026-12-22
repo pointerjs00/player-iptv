@@ -53,7 +53,7 @@ enum _Categoria {
   verificacao('Verificação', Icons.timer_outlined),
   ligacao('Ligação', Icons.wifi_rounded),
   jogos('Jogos', Icons.sports_soccer_rounded),
-  copia('Cópia de segurança', Icons.cloud_download_outlined),
+  copia('Dados guardados', Icons.save_outlined),
   // em português diz também "Language", para quem procura o inglês
   idioma('Idioma · Language', Icons.translate_rounded),
   sobre('Sobre e licenças', Icons.info_outline_rounded);
@@ -428,19 +428,6 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
                     (g) => '$g GB',
                     _p.reservaDiretoGb,
                     (g) => _mudou(() => _p.reservaDiretoGb = g, player: true))),
-          // as estatísticas do Início («A tua semana»): só neste aparelho
-          _interruptor(
-              tr('Contar o tempo de visualização'),
-              tr('Para as estatísticas do Início (horas vistas, canais mais vistos). Ficam só neste aparelho.'),
-              _p.contarTempo,
-              (v) => _p.contarTempo = v),
-          _opcao(tr('Apagar as estatísticas'), tr('Esquece todo o tempo de visualização guardado.'),
-              controlo: OutlinedButton.icon(
-                  key: const Key('apagar-estatisticas'),
-                  onPressed: _apagarEstatisticas,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  label: Text(tr('Apagar')),
-                )),
         ];
       case _Categoria.verificacao:
         return opcoesVerificacao(context, _p, b, (f) => _mudou(f, mensagem: _guardadoListas));
@@ -478,7 +465,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         return [if (!edicaoPartilha && j != null) SecaoJogos(preferencias: j)];
       case _Categoria.copia:
         return [
-          _opcao(tr('Exportar e importar'),
+          _opcao(tr('Cópia de segurança'),
               tr('Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarda-o em local seguro.'),
               empilhar: true,
               controlo: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
@@ -497,6 +484,19 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
                   label: Text(tr('Importar cópia')),
                 ),
               ])),
+          // as estatísticas do Início («A tua semana»): só neste aparelho
+          _interruptor(
+              tr('Contar o tempo de visualização'),
+              tr('Para as estatísticas do Início (horas vistas, canais mais vistos). Ficam só neste aparelho.'),
+              _p.contarTempo,
+              (v) => _p.contarTempo = v),
+          _opcao(tr('Apagar as estatísticas'), tr('Esquece todo o tempo de visualização guardado.'),
+              controlo: OutlinedButton.icon(
+                  key: const Key('apagar-estatisticas'),
+                  onPressed: _apagarEstatisticas,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: Text(tr('Apagar')),
+                )),
         ];
       case _Categoria.idioma:
         return [

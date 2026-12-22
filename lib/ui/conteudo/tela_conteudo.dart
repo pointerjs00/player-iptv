@@ -1887,9 +1887,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
                       leading: LogoCanal(c.logo, c.nome, tamanho: tv ? 52 : 40),
                       // o logótipo ao meio da linha, à altura do número (também com o nome em 2 linhas)
                       titleAlignment: ListTileTitleAlignment.center,
-                      // no telemóvel a linha ocupa a altura toda (o logótipo e o nome ao meio, à
-                      // altura do número)
-                      minTileHeight: telemovel ? _alturaCanal() : null,
+                      // a linha ocupa a altura toda: com ou sem programa, o logótipo e o nome ficam ao
+                      // meio, à altura do número
+                      minTileHeight: _alturaCanal(),
                       minLeadingWidth: tv ? 52 : 40,
                       horizontalTitleGap: telemovel ? 10 : null,
                       title: _comRealce(c.nome, q, TextStyle(fontSize: tv ? 19 : 15, fontWeight: FontWeight.w500, letterSpacing: telemovel ? -.25 : null),

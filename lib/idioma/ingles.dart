@@ -454,8 +454,6 @@ const textosIngles = <String, String>{
       'Blank: VLC\'s',
   'Repor o por omissão':
       'Restore the default',
-  'Exportar e importar':
-      'Export and import',
   'Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarda-o em local seguro.':
       'Saves the lists, favourites, results, the Manager and the settings to a .json file. The file includes the list credentials: keep it somewhere safe.',
   'Exportar cópia':
@@ -2263,6 +2261,8 @@ const textosIngles = <String, String>{
       'edit',
   'remover':
       'remove',
+  'Dados guardados':
+      'Saved data',
   if (!edicaoPartilha) ...{
     'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
         'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',

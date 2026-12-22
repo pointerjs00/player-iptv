@@ -127,7 +127,7 @@ void main() {
     expect(t.getTopLeft(find.text('Canal número 11')).dy, lessThan(antes), reason: '↓ desliza a página');
   });
 
-  testWidgets('Definições › Imagem e som: contar o tempo e apagar (com confirmação)', (t) async {
+  testWidgets('Definições › Dados guardados: contar o tempo e apagar (com confirmação)', (t) async {
     tamanho(t);
     final antes = Estatisticas.atual;
     final e = Estatisticas.emMemoria()..somar('l', 'L', _rtp, const Duration(hours: 1), quando: _agora);
@@ -141,6 +141,8 @@ void main() {
     });
     await t.pumpWidget(_app(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs)));
     await t.pump();
+    await t.tap(find.text('Dados guardados'));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('Apagar as estatísticas'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Contar o tempo de visualização'), findsOneWidget);
     await t.tap(find.text('Contar o tempo de visualização'));

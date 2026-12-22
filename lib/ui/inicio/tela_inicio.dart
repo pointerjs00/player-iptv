@@ -182,6 +182,8 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     _atraso = Timer(atrasoPesquisa, () {
       _pesquisaCanais.procurar(texto, (achados, {required acabou}) {
         if (!mounted) return;
+        // só agora a página pode ter altura para a pesquisa subir
+        if ((acabou || _achados.isEmpty) && achados.isNotEmpty && _focoPesquisa.hasFocus) _pesquisaAoCimo();
         setState(() {
           _achados = achados;
           _aProcurar = !acabou;

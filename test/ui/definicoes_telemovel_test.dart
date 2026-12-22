@@ -105,7 +105,7 @@ void main() {
     expect(find.text('Com uma verificação a decorrer, as mudanças valem para as próximas listas.'), findsOneWidget);
   });
 
-  for (final c in ['Ligação', 'Cópia de segurança', 'Sobre e licenças']) {
+  for (final c in ['Ligação', 'Dados guardados', 'Sobre e licenças']) {
     noAndroid('$c: nada transborda', (t, ecra) async {
       await abrir(t, c);
       await ateAoFim(t);

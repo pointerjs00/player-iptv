@@ -107,14 +107,14 @@ void main() {
 
   testWidgets('as 5 categorias existem e cada opção está numa delas', (t) async {
     await abrir(t);
-    for (final s in ['Imagem e som', 'Verificação', 'Ligação', 'Cópia de segurança', 'Sobre e licenças']) {
+    for (final s in ['Imagem e som', 'Verificação', 'Ligação', 'Dados guardados', 'Sobre e licenças']) {
       expect(find.text(s), findsOneWidget);
     }
     final opcoes = {
       'Imagem e som': ['Desentrelaçamento', 'Descodificação por hardware', 'Formato da imagem', 'Volume ao abrir'],
       'Verificação': ['Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal', 'Canais de teste'],
       'Ligação': ['User-agent'],
-      'Cópia de segurança': ['Exportar cópia', 'Importar cópia'],
+      'Dados guardados': ['Exportar cópia', 'Importar cópia'],
       'Sobre e licenças': ['Ver novidades', 'Ver licenças'],
     };
     for (final e in opcoes.entries) {
@@ -336,7 +336,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(_app(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs)));
     await t.pump();
-    for (final s in ['Imagem e som', 'Verificação', 'Ligação', 'Cópia de segurança', 'Sobre e licenças']) {
+    for (final s in ['Imagem e som', 'Verificação', 'Ligação', 'Dados guardados', 'Sobre e licenças']) {
       expect(find.text(s), findsOneWidget);
     }
     expect(find.text('Desentrelaçamento'), findsNothing);
@@ -436,7 +436,7 @@ void main() {
       texto = utf8.decode(b);
       return const ResultadoGuardar('Transferências/x.json');
     });
-    await categoria(t, 'Cópia de segurança');
+    await categoria(t, 'Dados guardados');
     await t.ensureVisible(find.text('Exportar cópia'));
     await t.tap(find.text('Exportar cópia'));
     await t.pump();
@@ -448,7 +448,7 @@ void main() {
   testWidgets('importar um ficheiro inválido mostra o erro e não muda nada', (t) async {
     await t.runAsync(() => bib.adicionar([Importada(contaDeLinha('http://nxtbox.uk/c/ 00:1A:79:00:00:01')!)]));
     await abrir(t, escolher: () async => 'isto não é uma cópia');
-    await categoria(t, 'Cópia de segurança');
+    await categoria(t, 'Dados guardados');
     await t.ensureVisible(find.text('Importar cópia'));
     await t.tap(find.text('Importar cópia'));
     await t.pump();
@@ -465,7 +465,7 @@ void main() {
     }))!;
     final texto = utf8.decode(codificarCopia(outra, area, prefs));
     await abrir(t, escolher: () async => texto);
-    await categoria(t, 'Cópia de segurança');
+    await categoria(t, 'Dados guardados');
     await t.ensureVisible(find.text('Importar cópia'));
     await t.tap(find.text('Importar cópia'));
     await t.pumpAndSettle();
@@ -517,12 +517,12 @@ void main() {
     await t.pump();
     // o foco entra no ecrã, na primeira categoria
     expect(_focado(), 'Imagem e som');
-    // só com setas: BAIXO até "Cópia de segurança", DIREITA para as opções, até "Importar cópia" e OK
-    for (var i = 0; i < 4 && _focado() != 'Cópia de segurança'; i++) {
+    // só com setas: BAIXO até "Dados guardados", DIREITA para as opções, até "Importar cópia" e OK
+    for (var i = 0; i < 4 && _focado() != 'Dados guardados'; i++) {
       await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await t.pump();
     }
-    expect(_focado(), 'Cópia de segurança');
+    expect(_focado(), 'Dados guardados');
     await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await t.pump();
     final botaoImportar = find.widgetWithText(OutlinedButton, 'Importar cópia');
