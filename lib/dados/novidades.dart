@@ -19,6 +19,13 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.44', '2026-12-22', [
+    'Gestor: a verificação é mais rápida. Quando um servidor falha quase sempre, as outras listas dele ficam para o fim e testam-se uma só vez.',
+    'Gestor: «Pronto» aparece assim que só faltam as listas difíceis. A app continua a tentá-las sozinha e avisa se mais alguma funcionar.',
+    'Gestor: o tempo que falta é mais certo.',
+    'Telemóvel: ao ver um canal, um toque fora dos comandos esconde-os.',
+    'Computador: ao ver um canal, o cursor do rato desaparece pouco depois dos comandos.',
+  ]),
   Novidades('1.0.43', '2026-12-22', [
     'Avisos novos: uma pílula em cima, ao centro, com o botão ao lado do texto. «A verificar…» transforma-se no resultado, em vez de aparecer outro aviso.',
     'Um aviso novo já não apaga o «Desfazer» que ainda está à vista, e os avisos compridos e os erros ficam mais tempo.',

@@ -2369,6 +2369,16 @@ const textosIngles = <String, String>{
       '{0} sources for this channel. Pick another without leaving the video.',
   '{0} fontes. Se a que escolheres falhar, passa à seguinte.':
       '{0} sources. If the one you pick fails, the next one is tried.',
+  'Gestor: a verificação é mais rápida. Quando um servidor falha quase sempre, as outras listas dele ficam para o fim e testam-se uma só vez.':
+      'Manager: checking is faster. When a server fails almost every time, its other lists are left for the end and tested only once.',
+  'Gestor: «Pronto» aparece assim que só faltam as listas difíceis. A app continua a tentá-las sozinha e avisa se mais alguma funcionar.':
+      'Manager: “Ready” appears as soon as only the difficult lists are left. The app keeps trying them on its own and tells you if any more work.',
+  'Gestor: o tempo que falta é mais certo.':
+      'Manager: the remaining time is more accurate.',
+  'Telemóvel: ao ver um canal, um toque fora dos comandos esconde-os.':
+      'Phone: while watching a channel, a tap outside the controls hides them.',
+  'Computador: ao ver um canal, o cursor do rato desaparece pouco depois dos comandos.':
+      'Computer: while watching a channel, the mouse cursor disappears shortly after the controls.',
   'Avisos novos: uma pílula em cima, ao centro, com o botão ao lado do texto. «A verificar…» transforma-se no resultado, em vez de aparecer outro aviso.':
       'New notices: a pill at the top centre, with the button next to the text. “Checking…” turns into the result instead of another notice showing up.',
   'Um aviso novo já não apaga o «Desfazer» que ainda está à vista, e os avisos compridos e os erros ficam mais tempo.':
