@@ -16,14 +16,16 @@ import '../../modelo/conta.dart';
 import '../../protocolos/protocolo.dart';
 import 'player_canais.dart';
 import 'tempo_visto.dart';
+import '../design/ecra.dart';
 import '../design/mensagens.dart';
+import 'lista_canais.dart';
 
 /// Abre o canal: no Windows numa janela separada; no Android em ecrã inteiro. No Android
 /// devolve, ao sair do player, o índice do canal que estava a tocar (pode ter mudado).
 /// `aoVer` é chamado com cada canal que dá imagem (o primeiro e os do zapping); com
 /// `programasDe` (o guia da lista), a barra do player mostra o programa a dar e o seguinte.
 Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, int i,
-    {ValueChanged<Canal>? aoVer, ProgramasDoCanal? programasDe}) async {
+    {ValueChanged<Canal>? aoVer, ProgramasDoCanal? programasDe, ProgramaGuardado? programaGuardado}) async {
   if (canais[i].separador) return null; // um título no meio dos canais não se abre
   await LigacaoDestaque.instancia.largar();
   if (!context.mounted) return null;
@@ -43,7 +45,9 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
   final conta = lista.conta;
   await _mostrarPagina(
     context,
-    (aoSair) => PlayerCanais(
+    (aoSair, aoRodar) => PlayerCanais(
+      aoRodar: aoRodar,
+      programaGuardado: programaGuardado,
       canais: canais,
       indice: i,
       nomeLista: lista.nomeMostrado,
@@ -84,7 +88,8 @@ Future<void> abrirFontes(BuildContext context, List<FonteCanal> fontes,
   final resolver = resolverDasFontes(fontes);
   await _mostrarPagina(
     context,
-    (aoSair) => PlayerCanais(
+    (aoSair, aoRodar) => PlayerCanais(
+      aoRodar: aoRodar,
       canais: canais,
       indice: 0,
       nomeLista: fontes.first.lista.nomeMostrado,
@@ -129,7 +134,10 @@ void Function(Canal canal, Duration tempo) tempoVistoDasFontes(List<FonteCanal> 
   };
 }
 
-Future<void> _mostrarPagina(BuildContext context, Widget Function(VoidCallback aoSair) player) async {
+/// `aoRodar` é null na TV (sempre deitada).
+typedef _FazerPlayer = Widget Function(VoidCallback aoSair, ValueChanged<bool>? aoRodar);
+
+Future<void> _mostrarPagina(BuildContext context, _FazerPlayer player) async {
   // o sinal dá-se aqui e não no initState/dispose da página: quem o ouve faz setState, e aí
   // estaria a meio de uma construção
   final dono = Object();
@@ -148,7 +156,7 @@ Future<void> _mostrarPagina(BuildContext context, Widget Function(VoidCallback a
 
 class _PaginaPlayer extends StatefulWidget {
   const _PaginaPlayer({required this.player});
-  final Widget Function(VoidCallback aoSair) player;
+  final _FazerPlayer player;
 
   @override
   State<_PaginaPlayer> createState() => _PaginaPlayerState();
@@ -158,9 +166,27 @@ class _PaginaPlayerState extends State<_PaginaPlayer> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    SystemChrome.setPreferredOrientations(
-        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    if (EcraTv.nativo) SystemChrome.setPreferredOrientations(_deitado);
+  }
+
+  static const _deitado = [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight];
+
+  // num aparelho de toque o player segue a posição do aparelho (se o sistema deixar rodar); o botão
+  // força-a
+  void _rodar(bool deitar) =>
+      SystemChrome.setPreferredOrientations(deitar ? _deitado : const [DeviceOrientation.portraitUp]);
+
+  bool? _aoAlto;
+
+  /// Deitado, só o vídeo; ao alto, as barras do sistema à vista.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final e = MediaQuery.sizeOf(context);
+    final alto = !EcraTv.nativo && e.width < e.height;
+    if (alto == _aoAlto) return;
+    _aoAlto = alto;
+    SystemChrome.setEnabledSystemUIMode(alto ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky);
   }
 
   @override
@@ -176,7 +202,9 @@ class _PaginaPlayerState extends State<_PaginaPlayer> {
     // o fundo preto é o do PlayerCanais (transparente com o ExoPlayer, que está por baixo da interface)
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: widget.player(() => Navigator.of(context).maybePop()),
+      // as setas, a barra e os painéis contam com o ecrã todo: o teclado não aparece aqui
+      resizeToAvoidBottomInset: false,
+      body: widget.player(() => Navigator.of(context).maybePop(), EcraTv.nativo ? null : _rodar),
     );
   }
 }

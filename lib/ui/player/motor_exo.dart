@@ -320,6 +320,21 @@ class MotorExo implements MotorReproducao, MotorComProcura {
     unawaited(_pedir<void>('mostrar', {'visivel': visivel}));
   }
 
+  /// Onde está o vídeo no ecrã, em píxeis (null = o ecrã todo, como um player novo começa): ao alto
+  /// ocupa só uma caixa.
+  void _posicionar(Rect? r) {
+    final c = r == null
+        ? null
+        : (esquerda: r.left.round(), topo: r.top.round(), largura: r.width.round(), altura: r.height.round());
+    if (c == _caixaEnviada) return;
+    _caixaEnviada = c;
+    unawaited(_pedir<void>('caixa', {
+      if (c != null) ...{'esquerda': c.esquerda, 'topo': c.topo, 'largura': c.largura, 'altura': c.altura},
+    }));
+  }
+
+  ({int esquerda, int topo, int largura, int altura})? _caixaEnviada;
+
   void _ajustar(BoxFit fit, double? proporcao) {
     final a = (
       modo: switch (fit) {
@@ -514,7 +529,8 @@ class _VideoExoState extends State<_VideoExo> {
   Widget build(BuildContext context) {
     final tv = ecraTv(context);
     return Stack(fit: StackFit.expand, children: [
-      const SizedBox.expand(), // transparente: o vídeo está por baixo
+      // transparente: o vídeo está por baixo, neste sítio
+      _LugarVideo(aoMudar: widget.motor._posicionar),
       ValueListenableBuilder<String>(
         valueListenable: widget.motor.legenda,
         builder: (_, texto, _) => texto.trim().isEmpty
@@ -541,5 +557,48 @@ class _VideoExoState extends State<_VideoExo> {
               ),
       ),
     ]);
+  }
+}
+
+/// Diz onde fica no ecrã (em píxeis; null quando o ocupa todo), sempre que isso muda.
+class _LugarVideo extends LeafRenderObjectWidget {
+  const _LugarVideo({required this.aoMudar});
+  final ValueChanged<Rect?> aoMudar;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderLugarVideo(aoMudar, View.of(context).devicePixelRatio, View.of(context).physicalSize);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderLugarVideo r) => r
+    ..aoMudar = aoMudar
+    ..dpr = View.of(context).devicePixelRatio
+    ..ecra = View.of(context).physicalSize
+    ..markNeedsPaint();
+}
+
+class _RenderLugarVideo extends RenderBox {
+  _RenderLugarVideo(this.aoMudar, this.dpr, this.ecra);
+  ValueChanged<Rect?> aoMudar;
+  double dpr;
+  Size ecra;
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!attached || !hasSize || size.isEmpty) return;
+      // com a escala da interface, a transformação até à raiz é que diz o tamanho verdadeiro
+      final r = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
+      final px = Rect.fromLTRB(r.left * dpr, r.top * dpr, r.right * dpr, r.bottom * dpr);
+      final todo = px.left.abs() < 2 && px.top.abs() < 2 &&
+          (px.right - ecra.width).abs() < 2 && (px.bottom - ecra.height).abs() < 2;
+      aoMudar(todo ? null : px);
+    });
   }
 }

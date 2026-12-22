@@ -2310,4 +2310,10 @@ const textosIngles = <String, String>{
       'Open the list {0} at this channel',
   'Abrir a lista':
       'Open list',
+  'Ecrã inteiro':
+      'Full screen',
+  'Ao alto, com os canais por baixo':
+      'Portrait, with the channels below',
+  'A dar agora':
+      'Playing now',
 };

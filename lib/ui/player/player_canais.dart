@@ -29,6 +29,7 @@ import 'estatisticas.dart';
 import 'faixas.dart';
 import 'filtro_desentrelacamento.dart';
 import 'leitor_partilhado.dart';
+import 'lista_canais.dart';
 import '../design/mensagens.dart';
 import 'maquina_controlos.dart';
 import 'motor_exo.dart';
@@ -98,7 +99,15 @@ class PlayerCanais extends StatefulWidget {
       required this.nomeLista, required this.aoSair, this.alternarEcraInteiro, this.aoMudarCanal,
       this.criarMotor = criarMotorMpv, this.criarMotorExo = novoMotorExo, this.criarSessao,
       @visibleForTesting this.plataforma, @visibleForTesting this.agora, this.aoTempoVisto,
-      this.listaDe, this.trocaAutomatica = false, this.aoFuncionar, this.programasDe, this.aviso});
+      this.listaDe, this.trocaAutomatica = false, this.aoFuncionar, this.programasDe, this.aviso,
+      this.programaGuardado, this.aoRodar});
+
+  /// O programa a dar em cada canal da lista do player (só do guia já lido).
+  final ProgramaGuardado? programaGuardado;
+
+  /// Num aparelho de toque: roda o ecrã (true = deitado). Ao alto, o vídeo fica em cima e os canais
+  /// por baixo; null = sempre o ecrã todo.
+  final ValueChanged<bool>? aoRodar;
 
   /// Diz-se uma vez, quando aparece a primeira imagem (por exemplo: a verificação ficou em pausa).
   final String? aviso;
@@ -1883,7 +1892,7 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
       case AcaoPlayer.sair:
         _sair();
       case AcaoPlayer.passar || AcaoPlayer.mostrarControlos || AcaoPlayer.esconderControlos ||
-            AcaoPlayer.fecharPainel || AcaoPlayer.algarismo || AcaoPlayer.irParaNumero ||
+            AcaoPlayer.fecharPainel || AcaoPlayer.alternarLista || AcaoPlayer.fecharLista || AcaoPlayer.algarismo || AcaoPlayer.irParaNumero ||
             AcaoPlayer.cancelarNumero:
         break;
     }
@@ -2205,6 +2214,45 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
     super.dispose();
   }
 
+  /// O nome do que se está a percorrer: o grupo, se for o mesmo em todos, ou a lista.
+  late final String _tituloCanais = () {
+    if (widget.listaDe != null) return tr('Outras fontes');
+    final g = _canais.first.grupo;
+    return g.isNotEmpty && _canais.every((c) => c.grupo == g) ? g : widget.nomeLista;
+  }();
+
+  ListaCanais _listaCanais({bool autofocus = false, VoidCallback? depois}) => ListaCanais(
+        canais: _canais,
+        atual: _i,
+        autofocus: autofocus,
+        programa: widget.programaGuardado,
+        detalhe: widget.listaDe == null ? null : _listaDe,
+        aoEscolher: (i) {
+          depois?.call();
+          if (i == _i) return;
+          _falhadas.remove(i);
+          _irPara(i);
+        },
+      );
+
+  /// Ao alto num aparelho de toque: o vídeo em 16:9 no cimo, por baixo das horas do sistema.
+  ({double topo, double altura, Widget baixo})? _aoAlto(BuildContext context, Canal canal) {
+    final e = MediaQuery.sizeOf(context);
+    if (widget.aoRodar == null || e.width >= e.height) return null;
+    return (
+      topo: MediaQuery.paddingOf(context).top,
+      altura: e.width * 9 / 16,
+      baixo: PorBaixoDoVideo(
+        canal: canal.nome,
+        subtitulo: subtituloCanal(lista: _listaDe(canal), grupo: canal.grupo),
+        programa: _programas.$1,
+        seguinte: _programas.$2,
+        titulo: _tituloCanais,
+        lista: _listaCanais(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final canal = _canais[_i];
@@ -2295,6 +2343,13 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
         definicoes: _definicoes,
         // modo «Jogo» (fontes de várias listas): escolher outra sem sair
         aoOutrasFontes: widget.listaDe != null && _canais.length > 1 ? _escolherFonte : null,
+        // no modo «Jogo» é o «Outras fontes»
+        canais: widget.listaDe == null && _canais.length > 1
+            ? (context, fechar) =>
+                PainelCanais(titulo: _tituloCanais, lista: _listaCanais(autofocus: true, depois: fechar))
+            : null,
+        aoAlto: _aoAlto(context, canal),
+        aoRodar: widget.aoRodar,
         comEcraInteiro: widget.alternarEcraInteiro != null,
         ajusteToque: _ajuste,
         child: Stack(fit: StackFit.expand, children: [

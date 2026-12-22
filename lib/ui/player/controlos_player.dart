@@ -78,7 +78,20 @@ class ControlosPlayer extends StatefulWidget {
     this.volume,
     this.passoVolume = 5,
     this.aoOutrasFontes,
+    this.canais,
+    this.aoAlto,
+    this.aoRodar,
   });
+
+  /// A lista de canais por cima do vídeo (`fechar` depois de se escolher um); null = sem ela.
+  final Widget Function(BuildContext context, VoidCallback fechar)? canais;
+
+  /// Telemóvel ao alto: o vídeo numa caixa (a `topo` do cimo, com `altura`) e, por baixo, `baixo`.
+  /// null: o vídeo ocupa o ecrã todo. A árvore é a mesma: rodar não reabre o canal.
+  final ({double topo, double altura, Widget baixo})? aoAlto;
+
+  /// Telemóvel: passa a deitado (true) ou ao alto (false); null = sem o botão.
+  final ValueChanged<bool>? aoRodar;
 
   /// Modo «Jogo»: abre as outras fontes do mesmo canal (null = sem o botão).
   final VoidCallback? aoOutrasFontes;
@@ -141,6 +154,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
   final _raiz = FocusNode(debugLabel: 'player', skipTraversal: true);
   final _play = FocusNode(debugLabel: 'play/pausa');
   final _botaoDefinicoes = FocusNode(debugLabel: 'definições');
+  final _botaoLista = FocusNode(debugLabel: 'lista de canais');
   final _botaoVoltar = FocusNode(debugLabel: 'voltar');
   final _botaoDireto = FocusNode(debugLabel: 'voltar ao direto');
   final _progresso = FocusNode(debugLabel: 'progresso');
@@ -193,6 +207,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
     _raiz.dispose();
     _play.dispose();
     _botaoDefinicoes.dispose();
+    _botaoLista.dispose();
     _botaoVoltar.dispose();
     _botaoDireto.dispose();
     _progresso.dispose();
@@ -326,8 +341,25 @@ class ControlosPlayerState extends State<ControlosPlayer> {
     });
   }
 
+  void _abrirLista() {
+    if (widget.canais == null) return;
+    _m.abrirLista(); // o foco vai para o canal que está a dar (autofocus da lista)
+    _depoisMudarVista();
+  }
+
+  /// Escolheu-se um canal na lista: fica só o vídeo.
+  void _fecharLista() {
+    _m.esconder();
+    _executar(AcaoPlayer.esconderControlos);
+  }
+
   void _executar(AcaoPlayer a) {
     switch (a) {
+      case AcaoPlayer.alternarLista:
+        _m.vista == VistaPlayer.canais ? _fecharLista() : _abrirLista();
+      case AcaoPlayer.fecharLista:
+        _depoisMudarVista();
+        _depoisDoFrame(_botaoLista.requestFocus);
       case AcaoPlayer.passar:
         break;
       case AcaoPlayer.mostrarControlos:
@@ -397,7 +429,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
     switch (_m.vista) {
       case VistaPlayer.escondida:
         _mostrar();
-      case VistaPlayer.controlos || VistaPlayer.painel:
+      case VistaPlayer.controlos || VistaPlayer.painel || VistaPlayer.canais:
         _executar(_m.voltar());
     }
   }
@@ -413,6 +445,10 @@ class ControlosPlayerState extends State<ControlosPlayer> {
     final vista = _m.vista;
     final verBarra = vista != VistaPlayer.escondida;
     final duracao = duracaoAnimada(context, Tokens.duracaoMedia);
+    final alto = widget.aoAlto;
+    // o vídeo e o que vai por cima dele: o ecrã todo ou, ao alto, a caixa
+    Widget naCaixa(Widget filho) => Positioned(
+        left: 0, right: 0, top: alto?.topo ?? 0, bottom: alto == null ? 0 : null, height: alto?.altura, child: filho);
     return PopScope(
       // o Voltar do sistema quando não chega como tecla (gesto/predictive back)
       canPop: vista == VistaPlayer.escondida && _m.numero.isEmpty,
@@ -428,7 +464,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
           child: Stack(fit: StackFit.expand, children: [
             // à volta do vídeo (e não por cima): os botões do cartão de erro continuam a receber
             // os toques (o toque mais de dentro ganha)
-            GestureDetector(
+            naCaixa(GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _tocou,
               onDoubleTap: widget.comEcraInteiro ? () => widget.aoAgir(AcaoPlayer.ecraInteiro) : null,
@@ -442,7 +478,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
               onVerticalDragUpdate: widget.ajusteToque == null
                   ? null
                   : (d) {
-                      final altura = context.size?.height ?? 0;
+                      final altura = alto?.altura ?? context.size?.height ?? 0;
                       if (altura > 0) widget.ajusteToque!.mover(-d.delta.dy / altura);
                     },
               onVerticalDragEnd: (d) {
@@ -451,12 +487,13 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                 widget.aoAgir((d.primaryVelocity ?? 0) < 0 ? AcaoPlayer.canalSeguinte : AcaoPlayer.canalAnterior);
               },
               child: widget.child,
-            ),
+            )),
             // o nome do canal ao fazer zapping (sem foco: as setas continuam a mudar de canal)
+            // (ao alto já está escrito por baixo do vídeo)
             IgnorePointer(
               child: AnimatedOpacity(
                 key: const ValueKey('infoCanal'),
-                opacity: _infoCanal && !verBarra ? 1 : 0,
+                opacity: _infoCanal && !verBarra && alto == null ? 1 : 0,
                 duration: duracao,
                 child: Align(
                   alignment: Alignment.bottomLeft,
@@ -472,20 +509,27 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                 ),
               ),
             ),
-            ExcludeFocus(
+            naCaixa(ExcludeFocus(
               excluding: vista != VistaPlayer.controlos,
               child: IgnorePointer(
                 ignoring: !verBarra,
                 child: AnimatedOpacity(
                   key: const ValueKey('barra'),
-                  opacity: verBarra ? 1 : 0,
+                  // com a lista aberta vê-se o vídeo ao lado
+                  opacity: verBarra && vista != VistaPlayer.canais ? 1 : 0,
                   duration: duracao,
                   curve: Tokens.curva,
-                  child: _camadaBarra(context),
+                  child: alto == null ? _camadaBarra(context) : _barraAoAlto(context),
                 ),
               ),
-            ),
-            if (widget.ajusteToque != null) IndicadoresAjuste(ajuste: widget.ajusteToque!),
+            )),
+            if (alto != null) ...[
+              // por trás das horas do sistema
+              Positioned(top: 0, left: 0, right: 0, height: alto.topo, child: const ColoredBox(color: Colors.black)),
+              Positioned(
+                  top: alto.topo + alto.altura, left: 0, right: 0, bottom: 0, child: ExcludeFocus(child: alto.baixo)),
+            ],
+            if (widget.ajusteToque != null) naCaixa(IndicadoresAjuste(ajuste: widget.ajusteToque!)),
             if (_m.numero.isNotEmpty) IgnorePointer(child: MostradorNumero(numero: _m.numero)),
             AnimatedSwitcher(
               duration: duracao,
@@ -498,9 +542,104 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                     )
                   : const SizedBox.shrink(),
             ),
+            AnimatedSwitcher(
+              duration: duracao,
+              switchInCurve: Tokens.curva,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (filho, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                      position: a.drive(Tween(begin: const Offset(-.04, 0), end: Offset.zero)), child: filho)),
+              child: vista == VistaPlayer.canais && widget.canais != null
+                  ? KeyedSubtree(key: const ValueKey('canais'), child: widget.canais!(context, _fecharLista))
+                  : const SizedBox.shrink(),
+            ),
           ]),
         ),
       ),
+    );
+  }
+
+  /// Ao alto, na caixa pequena do vídeo: em cima Voltar, o canal visto antes, as definições e o ecrã
+  /// inteiro; ao meio os canais e a pausa; em baixo o direto e a barra de progresso. O resto está por
+  /// baixo do vídeo ou deitado.
+  Widget _barraAoAlto(BuildContext context) {
+    final e = widget.estado;
+    final atraso = widget.atraso();
+    final emDireto = atraso < RelogioDireto.limiar;
+    Widget botao(IconData i, String dica, VoidCallback? f, {double tamanho = 26, FocusNode? foco}) => IconButton(
+        focusNode: foco,
+        icon: Icon(i, size: tamanho),
+        tooltip: dica,
+        color: Tokens.texto,
+        style: IconButton.styleFrom(minimumSize: const Size.square(48)),
+        onPressed: f);
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: Color(0x73000000)),
+      child: Stack(children: [
+        Align(
+          alignment: Alignment.topCenter,
+          child: Row(children: [
+            botao(Icons.arrow_back, tr('Voltar'), () => _botao(AcaoPlayer.sair), foco: _botaoVoltar),
+            const Spacer(),
+            if (e.podeAlternar)
+              botao(Icons.swap_horiz_rounded, tr('Canal visto antes'), () => _botao(AcaoPlayer.alternarCanal)),
+            botao(Icons.settings_rounded, tr('Definições'), _abrirPainel, foco: _botaoDefinicoes),
+            if (widget.aoRodar case final rodar?)
+              botao(Icons.fullscreen_rounded, tr('Ecrã inteiro'), () {
+                _agendar();
+                rodar(true);
+              }, tamanho: 30),
+          ]),
+        ),
+        Center(
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            botao(Icons.skip_previous_rounded, tr('Canal anterior'), () => _botao(AcaoPlayer.canalAnterior), tamanho: 32),
+            const SizedBox(width: Tokens.e24),
+            Tooltip(
+              message: e.aTocar ? tr('Pausa') : tr('Reproduzir'),
+              child: IconButton.filled(
+                focusNode: _play,
+                style: IconButton.styleFrom(minimumSize: const Size.square(60)),
+                onPressed: () => _botao(AcaoPlayer.playPausa),
+                icon: Icon(e.aTocar ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 34),
+              ),
+            ),
+            const SizedBox(width: Tokens.e24),
+            botao(Icons.skip_next_rounded, tr('Canal seguinte'), () => _botao(AcaoPlayer.canalSeguinte), tamanho: 32),
+          ]),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Tokens.e12, 0, Tokens.e12, Tokens.e4),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                _IndicadorDireto(emDireto: emDireto, atraso: atraso),
+                const Spacer(),
+                if (!emDireto)
+                  TextButton(
+                    focusNode: _botaoDireto,
+                    onPressed: () => _botao(AcaoPlayer.voltarAoDireto),
+                    child: Text(tr('Voltar ao direto'), style: const TextStyle(color: Tokens.texto)),
+                  ),
+              ]),
+              if (widget.lerProgresso != null)
+                BarraProgresso(
+                  key: ValueKey(_chaveCanal(e)),
+                  janela: _janela,
+                  focusNode: _progresso,
+                  aoProcurar: _procurar,
+                  aoCima: _botaoVoltar.requestFocus,
+                  aoBaixo: _play.requestFocus,
+                  aoPlayPausa: () => _botao(AcaoPlayer.playPausa),
+                  aoAtividade: _agendar,
+                  semJanela: (s) => _botao(s < 0 ? AcaoPlayer.recuar : AcaoPlayer.avancar),
+                ),
+            ]),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -553,6 +692,17 @@ class ControlosPlayerState extends State<ControlosPlayer> {
             color: Tokens.texto,
             style: estiloIcone,
             onPressed: widget.aoOutrasFontes,
+          );
+    final lista = widget.canais == null
+        ? null
+        : IconButton(
+            key: const Key('player-lista'),
+            focusNode: _botaoLista,
+            icon: Icon(Icons.format_list_bulleted_rounded, size: icone),
+            tooltip: tr('Canais'),
+            color: Tokens.texto,
+            style: estiloIcone,
+            onPressed: _abrirLista,
           );
     // junto do «há quanto tempo», por cima dos botões: aparece e desaparece sem os deslocar
     final voltarAoDireto = emDireto
@@ -644,8 +794,19 @@ class ControlosPlayerState extends State<ControlosPlayer> {
               _Vidro(circulo: false, child: velocidade),
               const SizedBox(width: Tokens.e8),
               if (outras != null) ...[_Vidro(child: outras), const SizedBox(width: Tokens.e8)],
+              if (lista != null) ...[_Vidro(child: lista), const SizedBox(width: Tokens.e8)],
               _Vidro(child: definicoes),
             ],
+            if (widget.aoRodar case final rodar?)
+              _Vidro(
+                child: IconButton(
+                  icon: Icon(Icons.fullscreen_exit_rounded, size: icone),
+                  tooltip: tr('Ao alto, com os canais por baixo'),
+                  color: Tokens.texto,
+                  style: IconButton.styleFrom(minimumSize: const Size.square(48)),
+                  onPressed: () => rodar(false),
+                ),
+              ),
             if (widget.comEcraInteiro)
               _Vidro(child: botao(Icons.fullscreen, tr('Ecrã inteiro (F11)'), AcaoPlayer.ecraInteiro)),
           ]),
@@ -764,6 +925,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
                           ?volume,
                           velocidade,
                           ?outras,
+                          ?lista,
                           definicoes,
                         ],
                       ),

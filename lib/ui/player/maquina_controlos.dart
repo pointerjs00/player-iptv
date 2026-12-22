@@ -12,6 +12,9 @@ enum VistaPlayer {
 
   /// O painel de definições (aberto a partir da barra): as setas andam pelo painel.
   painel,
+
+  /// A lista de canais (da barra, ou da tecla do guia): as setas andam pelos canais.
+  canais,
 }
 
 /// O que o player tem de fazer com uma tecla.
@@ -21,6 +24,10 @@ enum AcaoPlayer {
   mostrarControlos,
   esconderControlos,
   fecharPainel,
+
+  /// Abre (ou fecha) a lista de canais.
+  alternarLista,
+  fecharLista,
   sair,
   canalAnterior,
   canalSeguinte,
@@ -79,6 +86,9 @@ class MaquinaControlos {
     LogicalKeyboardKey.contextMenu: AcaoPlayer.estatisticas,
     LogicalKeyboardKey.keyI: AcaoPlayer.estatisticas,
     LogicalKeyboardKey.f11: AcaoPlayer.ecraInteiro,
+    // a tecla do guia de alguns comandos; no teclado, L
+    LogicalKeyboardKey.guide: AcaoPlayer.alternarLista,
+    LogicalKeyboardKey.keyL: AcaoPlayer.alternarLista,
     // a tecla "último canal" do comando (KEYCODE_LAST_CHANNEL)
     LogicalKeyboardKey.mediaLast: AcaoPlayer.alternarCanal,
   };
@@ -144,6 +154,9 @@ class MaquinaControlos {
       case VistaPlayer.painel:
         vista = VistaPlayer.controlos;
         return AcaoPlayer.fecharPainel;
+      case VistaPlayer.canais:
+        vista = VistaPlayer.controlos;
+        return AcaoPlayer.fecharLista;
       case VistaPlayer.controlos:
         vista = VistaPlayer.escondida;
         return AcaoPlayer.esconderControlos;
@@ -158,6 +171,8 @@ class MaquinaControlos {
   }
 
   void abrirPainel() => vista = VistaPlayer.painel;
+
+  void abrirLista() => vista = VistaPlayer.canais;
 
   void esconder() => vista = VistaPlayer.escondida;
 }

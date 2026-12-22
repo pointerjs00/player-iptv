@@ -550,6 +550,34 @@ void main() {
   group('MotorExo.video', () {
     Future<void> montar(WidgetTester t, Widget w) => t.pumpWidget(MaterialApp(home: w));
 
+    testWidgets('diz ao nativo a caixa do vídeo em píxeis, e que voltou ao ecrã todo', (t) async {
+      final exo = _ExoFalso();
+      t.view.physicalSize = const Size(1080, 2400);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final m = exo.motor();
+      Widget em(double? topo, double? altura) => Stack(children: [
+            Positioned(
+                left: 0, right: 0, top: topo ?? 0, bottom: altura == null ? 0 : null, height: altura,
+                child: m.video(ajuste: BoxFit.contain)),
+          ]);
+      List<Object?> caixas() => [
+            for (final c in exo.chamadas)
+              if (c.method == 'caixa') (Map.of(c.arguments as Map)..remove('id'))
+          ];
+      await montar(t, em(30, 202.5));
+      await t.pump();
+      await t.pump();
+      expect(caixas(), [
+        {'esquerda': 0, 'topo': 90, 'largura': 1080, 'altura': 608}
+      ]);
+      await montar(t, em(null, null));
+      await t.pump();
+      await t.pump();
+      expect(caixas().last, isEmpty);
+      await m.descartar();
+    });
+
     testWidgets('mostra o vídeo ao montar, manda o ajuste quando muda e esconde ao desmontar', (t) async {
       final exo = _ExoFalso();
       final m = exo.motor();

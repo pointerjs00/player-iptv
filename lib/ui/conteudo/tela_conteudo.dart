@@ -882,7 +882,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
     if (canais[i].separador) return;
     final volta = widget.abrir != null
         ? await widget.abrir!(canais, i)
-        : await abrirCanal(context, widget.lista, canais, i, aoVer: _registarVisto, programasDe: _guia?.programasAgora);
+        : await abrirCanal(context, widget.lista, canais, i,
+            aoVer: _registarVisto,
+            programasDe: _guia?.programasAgora,
+            programaGuardado: (c) => _guia?.agoraESeguinteDe(c).$1);
     if (volta == null || volta < 0 || volta >= canais.length) return;
     if (!mounted) return;
     // a lista visível ainda é a mesma que foi para o player? Então foca o canal que tocava.

@@ -2,6 +2,7 @@ package pt.playeriptv.player_iptv
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Rect
 import android.media.MediaCodecList
 import android.net.Uri
 import android.os.Build
@@ -78,6 +79,8 @@ class ReprodutorExo(private val activity: Activity, mensageiro: BinaryMessenger)
     // Superfícies: um FrameLayout preto por baixo da FlutterView, com o SurfaceView do vídeo dentro.
     private var caixa: FrameLayout? = null
     private var superficie: SurfaceView? = null
+    /** Onde fica a caixa (píxeis); null = o ecrã todo. */
+    private var lugar: Rect? = null
     private var visivel = false
     private var videoDesligado = false // vídeo desligado por mostrar(false): o MediaCodec é largado
 
@@ -231,6 +234,19 @@ class ReprodutorExo(private val activity: Activity, mensageiro: BinaryMessenger)
                     aplicarAjuste()
                     result.success(null)
                 }
+                "caixa" -> {
+                    // ao alto o vídeo ocupa só uma parte do ecrã; sem argumentos, ocupa-o todo
+                    lugar = call.argument<Int>("largura")?.let { w ->
+                        Rect().apply {
+                            left = call.argument<Int>("esquerda") ?: 0
+                            top = call.argument<Int>("topo") ?: 0
+                            right = left + w
+                            bottom = top + (call.argument<Int>("altura") ?: 0)
+                        }
+                    }
+                    aplicarLugar()
+                    result.success(null)
+                }
                 "estatisticas" -> result.success(estatisticas(p))
                 "janela" -> result.success(janela(p))
                 "seekTo" -> {
@@ -263,6 +279,8 @@ class ReprodutorExo(private val activity: Activity, mensageiro: BinaryMessenger)
 
     private fun criar(comTunel: Boolean): Int {
         libertar()
+        lugar = null
+        aplicarLugar()
         tunel = comTunel
         val renderizadores = DefaultRenderersFactory(activity)
             .setEnableDecoderFallback(true)
@@ -399,6 +417,8 @@ class ReprodutorExo(private val activity: Activity, mensageiro: BinaryMessenger)
         if (esconder) {
             visivel = false
             superficie?.visibility = View.GONE
+            lugar = null
+            aplicarLugar()
         }
         val p = player ?: return
         player = null
@@ -801,9 +821,23 @@ class ReprodutorExo(private val activity: Activity, mensageiro: BinaryMessenger)
                 if (r - l != or_ - ol || b - t != ob - ot) principal.post { aplicarAjuste() }
             }
         }
-        conteudo.addView(c, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        conteudo.addView(c, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         caixa = c
         superficie = sv
+        aplicarLugar()
+    }
+
+    /** Põe a caixa preta (e o vídeo dentro dela) em [lugar]; o ajuste refaz-se com o tamanho novo. */
+    private fun aplicarLugar() {
+        val c = caixa ?: return
+        val lp = c.layoutParams as? FrameLayout.LayoutParams ?: return
+        val r = lugar
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.width = r?.width() ?: ViewGroup.LayoutParams.MATCH_PARENT
+        lp.height = r?.height() ?: ViewGroup.LayoutParams.MATCH_PARENT
+        lp.leftMargin = r?.left ?: 0
+        lp.topMargin = r?.top ?: 0
+        c.layoutParams = lp
     }
 
     private fun mostrar(p: ExoPlayer, sim: Boolean) {

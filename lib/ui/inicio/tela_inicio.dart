@@ -541,7 +541,8 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       unawaited(_guiaDoPlayer?.usarCanais(c!.canais));
       await abrirCanal(context, l, canais, i,
           aoVer: (x) => unawaited(widget.biblioteca.registarVisto(l.id, x).catchError((Object _) {})),
-          programasDe: _guiaDoPlayer?.programasAgora);
+          programasDe: _guiaDoPlayer?.programasAgora,
+          programaGuardado: (x) => _guiaDoPlayer?.agoraESeguinteDe(x).$1);
       // o canal que se acabou de ver passa a ser o do destaque
       _voltarAoVisto();
     } finally {
