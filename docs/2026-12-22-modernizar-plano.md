@@ -1,0 +1,58 @@
+# Modernizar Ver TV, player e Jogos: plano de implementação
+
+> **Execução:** superpowers:executing-plans, tarefa a tarefa, nesta sessão (sem subagentes). TDD: o teste falha primeiro.
+
+**Objetivo:** passar a maquete aprovada para a app, em telemóvel, Windows e TV, sem perder funções.
+
+**Arquitetura:** primeiro as peças comuns (letra, premir, destaque que desliza, filas esbatidas), depois os ecrãs que as usam. O
+vídeo do destaque é um motor mpv próprio, mudo, que se larga antes de abrir o player. O player ao alto usa a mesma árvore do deitado
+(só mudam os retângulos), para rodar sem reabrir o canal.
+
+**Fontes:** maquete `docs/maquetes/2026-12-22-ver-tv-player-jogos/`, relatório `docs/2026-12-22-relatorio-videos-design.md`, pesquisa
+`docs/2026-12-22-pesquisa-design-apps-tv.md`.
+
+## Decisões do João (22/12)
+
+Aceitou as cinco recomendações com «avança com o plano e passa isto para a app»: destaque grande; na TV o destaque muda com o favorito
+em foco; player ao alto no telemóvel, com botão para rodar; lista de canais dentro do player; «Esconder resultados» desligado de
+origem. O vídeo no destaque fica ligado de origem.
+
+## Regras para todas as tarefas
+
+- Textos por `tr()` com o inglês em `lib/idioma/ingles.dart`. Cores, raios e tempos de `Tokens`.
+- «Reduzir movimento» desliga tudo o que é novo. Zapping e andar com o comando nunca esperam por uma animação.
+- Nunca duas ligações à mesma lista: o destaque larga o canal antes de o player abrir.
+- Nada de credenciais em registos, nomes de ficheiros ou mensagens.
+- Não se muda a versão, não há push nem publicação.
+- No fim de cada tarefa: testes da zona e suite completa, `analyze` limpo, commit, «Estado» atualizado.
+
+## Atenção (o que mais pode correr mal)
+
+1. Servidor que só aceita uma ligação: o player abre logo a seguir ao destaque → o destaque pára primeiro, com limite de espera.
+2. Sair de Ver TV, minimizar a app ou começar uma verificação com o destaque a tocar → a ligação fecha.
+3. Rodar o telemóvel a meio do canal → o canal não reabre e o som não corta.
+4. ExoPlayer ao alto: o vídeo está por baixo da interface → tem de encolher para a caixa de cima.
+5. Letra do sistema grande e nomes compridos no destaque e nos Jogos → sem transbordar.
+
+## Tarefas
+
+### 1. Peças comuns
+- `lib/ui/design/letra.dart`: `Letra` com `ecra` (30/36), `titulo` (20/25), `forte` (17/19), `corpo` (15/17), `apoio` (13/15), por `tv`;
+  pesos 700 só em `ecra`, resultados e nome do canal; `titulo` 500; `forte` 500; `corpo` e `apoio` 400.
+- `lib/ui/design/premir.dart`: `Premir({child, ativo})` encolhe a 0,97 em 150 ms com o ponteiro em baixo (não rouba o toque); usado em
+  `CartaoModerno` (também com o OK em baixo) e nos botões por `backgroundBuilder`/`foregroundBuilder` do tema.
+- `lib/ui/design/destaque_deslizante.dart`: `DestaqueDeslizante({eixo, indice, filhos, decoracao})`; barra lateral e fila de filtros.
+- `lib/ui/design/fila_esbatida.dart`: `FilaEsbatida({child})` esbate 44 px só do lado onde há mais, ouvindo o scroll.
+- `SeloDireto` (fundo `Tokens.direto` #D92D35, texto branco) em `ponto_direto.dart`.
+### 2. Letra, maiúsculas e barra lateral em toda a app
+### 3. Jogos: resultado grande, dias com direção, esqueleto depois de 700 ms, «Esconder resultados» (`Preferencias.esconderResultados`), folha «Onde dá»
+### 4. Ver TV: destaque grande (`lib/ui/inicio/destaque.dart`), «Ver» direto no player, «Favorito», na TV segue o favorito em foco
+### 5. Vídeo do destaque (`lib/ui/inicio/video_destaque.dart`), última imagem guardada por canal, `Preferencias.videoNoDestaque`
+### 6. Player: a imagem cresce do destaque, ao alto com canais por baixo, rodar, painel «Canais» (`lib/ui/player/lista_canais.dart`)
+### 7. Gestor: «Remover» afastado e a vermelho, porque está desligado, menus junto do botão no Windows, «Atualizar tudo» → progresso
+### 8. Acabamento: folha que se arrasta com mola, saídas 30% mais curtas, campo com erro abana, ★, dicas do rato, raios, avisos
+### 9. Ver tudo a funcionar em Windows, telemóvel e TV; compilar; revisão do ramo
+
+## Estado
+
+- Plano escrito. A começar a tarefa 1.
