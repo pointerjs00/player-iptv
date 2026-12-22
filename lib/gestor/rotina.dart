@@ -12,6 +12,7 @@ import '../dados/biblioteca.dart';
 import '../dados/preferencias.dart';
 import '../importar/importar.dart';
 import '../importar/pesquisa_fontes.dart';
+import '../modelo/canal.dart';
 import '../modelo/conta.dart';
 import '../rede/http.dart';
 import '../verificar/servico.dart';
@@ -131,6 +132,10 @@ class Rotina extends ChangeNotifier {
     _acabadas.clear();
     _porEnviar.clear();
     _chaves.clear();
+    _canais.clear();
+    _quandoBoas.clear();
+    _inicio = _agora();
+    _demorou = null;
     _saltadas.clear();
     _naMeta = _semMeta = false;
     fontesFalhadas = const [];
@@ -226,6 +231,8 @@ class Rotina extends ChangeNotifier {
     _semMeta = false;
     _opcoes.metaListas = v;
     unawaited(_opcoes.guardar().catchError((Object _) {}));
+    // já parada na meta anterior: com uma maior (ou sem nenhuma), continua
+    if (naMeta && (meta == 0 || meta > funcionam)) return unawaited(_recomecar());
     _verMeta();
     notifyListeners();
   }
@@ -317,7 +324,14 @@ class Rotina extends ChangeNotifier {
       _temporizador?.cancel();
       _temporizador = Timer(espera, _enviar);
     }
-    if (_resultados[id] == 'funciona') _acabadas.insert(0, chave(l.conta));
+    if (_resultados[id] == 'funciona') {
+      final k = chave(l.conta);
+      _acabadas.insert(0, k);
+      if (servico.canalVisto[id] case final c?) _canais[k] = c;
+      _quandoBoas.add(_agora());
+      if (_quandoBoas.length > 20) _quandoBoas.removeAt(0);
+    }
+    if (porVerificar == 0 && _inicio != null) _demorou = _agora().difference(_inicio!);
     notifyListeners();
     _verMeta();
     _verSeAcabou();
@@ -485,6 +499,32 @@ class Rotina extends ChangeNotifier {
 
   /// A chave de cada lista desta rotina (id do Gestor → [chave]).
   final _chaves = <String, String>{};
+
+  /// As listas desta rotina, pela ordem em que entraram, e o resultado de cada uma (null = falta).
+  Iterable<String> get ids => _ids;
+  String? resultadoDe(String id) => _resultados[id];
+
+  /// O canal que deu imagem nesta lista de Ver TV, e quantos ela tem (null = não se sabe).
+  (Canal, int)? canalDe(Lista l) => _canais[chave(l.conta)];
+  final _canais = <String, (Canal, int)>{};
+
+  /// Quando se viu funcionar cada uma das últimas: o ritmo a que aparecem.
+  final _quandoBoas = <DateTime>[];
+  DateTime? _inicio;
+
+  /// Quanto demorou a rotina toda (null = ainda não acabou tudo).
+  Duration? get demorou => _demorou;
+  Duration? _demorou;
+
+  /// Quanto falta para o «Pronto» (null = ainda não se sabe) e se é por chegar à meta.
+  (Duration, bool)? get estimativa {
+    final tudo = funcionam > 0 ? servico.estimativaSemDificeis : servico.estimativaRestante;
+    if (tudo == null) return null;
+    if (meta == 0 || _quandoBoas.length < 5) return (tudo, false);
+    final porBoa = _agora().difference(_quandoBoas.first) ~/ (_quandoBoas.length - 1);
+    final ateMeta = porBoa * (meta - funcionam);
+    return ateMeta < tudo ? (ateMeta, true) : (tudo, false);
+  }
 
   Set<String> get _chavesDaRotina =>
       {for (final id in _resultados.keys) if (area.porId(id) != null) ?_chaves[id]};

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:player_iptv/gestor/rotina.dart';
 import 'package:player_iptv/ui/gestor/cartao_rotina.dart';
 import 'package:player_iptv/ui/gestor/juntar.dart';
 import 'package:player_iptv/ui/gestor/linha_gestor.dart';
+import 'package:player_iptv/ui/gestor/placar.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 
 import 'ajuda_dpad.dart';
@@ -17,6 +20,14 @@ Finder filtro(String nome) => find.byKey(ValueKey('filtro-$nome'));
 Finder barra(String acao) => find.byKey(ValueKey('acao-$acao'));
 String alvo(WidgetTester t) => t.widget<Text>(find.byKey(const Key('alvo'))).data!;
 Future<void> tecla(WidgetTester t, LogicalKeyboardKey k) => teclaDpad(t, k);
+
+/// O placar: (a funcionar, verificadas, por verificar) e a linha do tempo.
+(int, int, int) placar(WidgetTester t) {
+  final p = t.widget<Placar>(find.byType(Placar));
+  return (p.funcionam, p.feitas, p.porVerificar);
+}
+
+String tempo(WidgetTester t) => t.widget<Text>(find.byKey(const Key('linha-tempo'))).textSpan!.toPlainText();
 
 const quatro = {'boa1': 'funciona', 'inc1': 'inconclusivo', 'ma1': 'nao_funciona', 'nova1': ''};
 
@@ -34,7 +45,7 @@ void main() {
       await t.tap(acao(AcaoRotina.atualizar));
       await esperar(t, () => a.rotina.fase == FaseRotina.fim && !a.rotina.aInsistir);
       expect(a.emVerTv, ['boa0', 'boa1', 'inc1']);
-      expect(find.text('Pronto: 2 listas a funcionar em Ver TV'), findsOneWidget);
+      expect((placar(t), tempo(t)), ((2, 4, 0), 'Pronto'));
       expect(find.text('1 é nova. Há mais 1 inconclusiva.'), findsOneWidget);
     });
 
@@ -47,15 +58,14 @@ void main() {
       expect(find.text('Onde procurar'), findsOneWidget);
     });
 
-    testWidgets('a verificar: conta as boas e oferece «Ver TV já»; fora do Gestor, avisa no fim', (t) async {
+    testWidgets('a verificar: o placar conta-as e «Ver já» abre as que já dão; fora do Gestor, avisa no fim', (t) async {
       final a = await ApoioGestor.criar(t, fontes: {siteA: ['boa1', 'presa1']});
       await a.abrir(t);
       await t.tap(acao(AcaoRotina.atualizar));
       await esperar(t, () => a.rotina.boasEmVerTv == 1);
-      expect(find.text('1 já funciona e está em Ver TV'), findsOneWidget);
-      expect(find.text('Ver TV já'), findsOneWidget);
-      expect(find.textContaining('1 de 2 verificadas'), findsOneWidget);
-      await tocar(t, acao(AcaoRotina.verTv));
+      expect(placar(t), (1, 1, 1));
+      expect(find.byKey(ValueKey('ver-${a.bib.listas.single.id}')), findsOneWidget);
+      await tocar(t, find.text('Ver TV').hitTestable().first);
       expect(find.text('ecrã ver tv').hitTestable(), findsOneWidget);
       a.verificador.soltar();
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
@@ -71,12 +81,12 @@ void main() {
       await esperar(t, () => a.rotina.boasEmVerTv == 1);
       await tocar(t, acao(AcaoRotina.parar));
       expect(a.rotina.fase, FaseRotina.interrompida);
-      expect(find.text('Parada: 1 de 2 verificadas'), findsOneWidget);
+      expect((placar(t), tempo(t)), ((1, 1, 1), 'Parada'));
       expect(find.text('Continuar (1)'), findsOneWidget);
       a.verificador.soltar();
       await tocar(t, acao(AcaoRotina.continuar));
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
-      expect(find.text('Pronto: 2 listas a funcionar em Ver TV'), findsOneWidget);
+      expect((placar(t), tempo(t)), ((2, 2, 0), 'Pronto'));
     });
 
     testWidgets('em pausa enquanto se vê um canal; «Continuar já» retoma', (t) async {
@@ -90,6 +100,42 @@ void main() {
       a.verificador.soltar();
       await tocar(t, acao(AcaoRotina.continuarJa));
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
+    });
+
+    testWidgets('«Ver já»: vazia ao começar, as novas à direita, e tocar abre essa lista', (t) async {
+      final a = await ApoioGestor.criar(t, fontes: {siteA: ['presa1', 'boa1', 'boa2']});
+      await a.abrir(t);
+      expect(find.text('Ver já'), findsNothing, reason: 'parada, não aparece');
+      a.fontes.porta = Completer();
+      await t.tap(acao(AcaoRotina.atualizar));
+      await assentar(t);
+      a.fontes.porta!.complete();
+      await esperar(t, () => a.rotina.boasEmVerTv == 2);
+      a.verificador.soltar();
+      await esperar(t, () => a.rotina.boasEmVerTv == 3);
+      final x = [
+        for (final h in ['boa1', 'boa2', 'presa1'])
+          t.getTopLeft(find.byKey(ValueKey('ver-${a.bib.listas.firstWhere((l) => hostDaLista(l) == h).id}'))).dx,
+      ];
+      expect(x, [...x]..sort(), reason: 'pela ordem em que apareceram');
+      await tocar(t, find.byKey(ValueKey('ver-${a.bib.listas.firstWhere((l) => hostDaLista(l) == 'boa2').id}')));
+      expect(a.abertos.single.$1, 'boa2');
+    });
+
+    testWidgets('com muitas listas: a meta à vista, pára nela e «Verificar o resto» continua', (t) async {
+      final a = await ApoioGestor.criar(t, muitas: 55, fontes: {siteA: [for (var i = 0; i < 70; i++) 'boa$i']});
+      a.prefs.metaListas = 50;
+      await a.abrir(t);
+      expect(find.byKey(const ValueKey('meta-50')), findsNothing);
+      await t.tap(acao(AcaoRotina.atualizar));
+      await esperar(t, () => a.rotina.naMeta && a.rotina.fase == FaseRotina.fim && !a.servico.ocupado,
+          voltas: 1500);
+      expect(placar(t).$1, greaterThanOrEqualTo(50));
+      expect(tempo(t), 'Pronto, as outras ficam guardadas');
+      expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('meta-50'))).selected, isTrue);
+      await tocar(t, acao(AcaoRotina.resto));
+      await esperar(t, () => a.rotina.fase == FaseRotina.fim && a.rotina.porVerificar == 0, voltas: 1500);
+      expect(placar(t), (70, 70, 0));
     });
 
     testWidgets('no fim: as que deixaram de funcionar tiram-se com caixas, e «Desfazer» repõe', (t) async {
@@ -268,7 +314,7 @@ void main() {
       await a.abrir(t);
       await t.tap(barra('verificar'));
       await esperar(t, () => a.servico.concluidas.length == 1);
-      expect(find.text('A verificar listas'), findsOneWidget);
+      expect(placar(t), (1, 1, 1));
       expect(find.descendant(of: linhaDe('presa1'), matching: find.text('A testar canal 2 de 3')), findsOneWidget);
       await t.tap(find.byTooltip('Cancelar esta verificação'));
       a.verificador.soltar();
@@ -451,7 +497,7 @@ void main() {
       await tecla(t, LogicalKeyboardKey.arrowRight);
       a.verificador.soltar();
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
-      expect(textosFocados(), 'Ver TV');
+      expect(textosFocados(), 'Detalhes', reason: 'o botão em que se estava continua lá');
     });
   });
 }

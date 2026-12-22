@@ -257,7 +257,11 @@ Maquete: `docs/maquetes/2026-12-22-gestor-espera/`. Tarefas:
   simultâneo no PC, gravações juntas no Gestor com mais de 200 listas, opções em «Como verificar».
 - [x] T2 verificar enquanto se vê um canal: `SinalPlayer.conta` + `servico.verCanalDe` (o servidor e o MAC da lista aberta esperam; das outras,
   4 ao mesmo tempo). Sem se saber a conta, pausa como antes.
-- [ ] T3 cartão novo e fila «Ver já».
+- [x] T3 cartão novo (`cartao_rotina.dart`, `placar.dart`) e fila «Ver já» (`ver_ja.dart`). Os pontos «a testar» mudam de cor mas não
+  pulsam, para não redesenhar o ecrã durante minutos.
+- [ ] T3b (pedido do João, 22/12): no cartão de «Ver já», uma imagem do canal aberto na verificação em vez da sigla. Desenho: a verificação já
+  lê até 1 MB do canal; esses bytes vão para um ficheiro temporário, o mpv tira uma imagem, uma de cada vez, só para as primeiras 20, sem
+  ligações novas nem atraso; sem imagem fica o logótipo ou a sigla. `video.dart`, `servico.dart`, `rotina.dart`, `ver_ja.dart`.
 - [ ] T4 lista por servidor, motivos curtos, filtro por motivo.
 - [ ] T5 Detalhes.
 - [ ] T6 imagens nos três formatos, fluidez, simulação com 1000 listas, suite. Depois perguntar pela 1.0.45.

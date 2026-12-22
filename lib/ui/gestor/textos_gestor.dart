@@ -85,6 +85,15 @@ String textoEstimativa(Duration d) {
   return tr('faltam cerca de {0} min', [(s / 60).round()]);
 }
 
+/// «40 s», «3 min» ou «1 h 5 min».
+String tempoCurto(Duration d) {
+  final s = d.inSeconds;
+  if (s <= 50) return tr('{0} s', [(s / 10).ceil() * 10]);
+  final min = (s / 60).round();
+  if (min < 60) return tr('{0} min', [min < 1 ? 1 : min]);
+  return tr('{0} h {1} min', [min ~/ 60, min % 60]);
+}
+
 /// O passo do serviço («canal 2/3 · a pedir os canais») como «A testar canal 2 de 3».
 String textoPasso(String passo) {
   final m = RegExp(r'^canal (\d+)/(\d+)(?: · (.*))?$').firstMatch(passo);

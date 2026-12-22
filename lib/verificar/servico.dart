@@ -134,6 +134,10 @@ class ServicoVerificacao extends ChangeNotifier {
   /// 2.ª volta feita, se era precisa). As paradas e as canceladas não contam.
   final aoConcluir = <void Function(String id)>[];
 
+  /// O canal que deu imagem em cada lista desta ronda (id da lista → canal e quantos canais ela tem).
+  /// Sem a lista de canais (uma M3U lida aos bocados), não se sabe.
+  final canalVisto = <String, (Canal, int)>{};
+
   /// Quantas vezes se carregou em Parar.
   int paragens = 0;
 
@@ -165,6 +169,29 @@ class ServicoVerificacao extends ChangeNotifier {
   /// que estão a falhar. O resto da ronda já tem resultado.
   bool get soDificeis =>
       ocupado && _fila.every(_dificil) && _emCurso.every((t) => t.r1 != null || _dificil(t));
+
+  /// O melhor lugar na fila das que correm agora: 0 = as que funcionavam, 1 = as novas, 2 e 3 = as que não
+  /// deram da última vez (null = nenhuma na 1.ª volta).
+  int? get aVezDe {
+    int? r;
+    for (final t in _emCurso) {
+      if (t.r1 == null && (r == null || t.prioridade < r)) r = t.prioridade;
+    }
+    return r;
+  }
+
+  /// O servidor que está a falhar e tem mais listas à espera, e quantas são.
+  (String, int)? get servidorAFalhar {
+    final n = <String, int>{};
+    for (final t in _fila) {
+      if (_dificil(t)) n.update(_host(t.lista.conta), (x) => x + 1, ifAbsent: () => 1);
+    }
+    (String, int)? r;
+    for (final e in n.entries) {
+      if (r == null || e.value > r.$2) r = (e.key, e.value);
+    }
+    return r;
+  }
 
   bool _dificil(_Tarefa t) => _servidores[_host(t.lista.conta)]?.dificil ?? false;
 
@@ -238,6 +265,7 @@ class ServicoVerificacao extends ChangeNotifier {
       _tempos1.clear();
       _tempos2.clear();
       concluidas.clear();
+      canalVisto.clear();
       fimRonda = null;
     } else if (concluidas.remove(l.id)) {
       // já acabou nesta ronda: volta a ser testada, mas conta uma só vez
@@ -618,6 +646,10 @@ class ServicoVerificacao extends ChangeNotifier {
   Future<void> _entregarCanais(_Tarefa t, ResultadoVerificacao r) async {
     final entregar = aoLerCanais;
     final c = t.progresso.conteudo;
+    if (c != null && r.estado == EstadoV.funciona) {
+      final canal = c.canais.where((x) => x.nome == r.canal).firstOrNull;
+      if (canal != null) canalVisto[t.id] = (canal, c.totalCanais);
+    }
     if (entregar == null || t.canaisEntregues || r.estado == EstadoV.naoFunciona) return;
     if (c == null || !c.completa || c.canais.isEmpty) return;
     t.canaisEntregues = true;

@@ -8,6 +8,7 @@ import '../../tarefas/servico_tarefas.dart';
 import '../../verificar/servico.dart';
 import '../design/design.dart';
 import 'fontes.dart' show textoDatas;
+import 'placar.dart';
 import 'textos_gestor.dart';
 import '../../dados/preferencias.dart';
 
@@ -35,6 +36,8 @@ MomentoRotina momentoDe(Rotina r, ServicoVerificacao s) {
   if (r.aLerFontes) return MomentoRotina.aProcurar;
   // o «Pronto» fica, com as difíceis a continuar por trás
   if (r.aInsistir) return MomentoRotina.fim;
+  // à meta, as que já estavam a gravar o resultado ainda acabam
+  if (r.naMeta && r.fase == FaseRotina.fim && s.passos.keys.every(r.ids.contains)) return MomentoRotina.fim;
   if (s.ocupado && s.emPausa) return MomentoRotina.emPausa;
   if (r.fase == FaseRotina.aVerificar) return MomentoRotina.aVerificar;
   // depois de Parar, as que estavam a meio ainda demoram um instante a sair
@@ -56,7 +59,7 @@ List<Lista> boasPorEnviar(Rotina r, ServicoVerificacao s) {
   ];
 }
 
-enum AcaoRotina { fontes, detalhes, parar, atualizar, continuar, continuarJa, tirarFalhadas, enviarBoas, verTv }
+enum AcaoRotina { fontes, detalhes, parar, atualizar, continuar, continuarJa, resto, tirarFalhadas, enviarBoas, verTv }
 
 /// O cartão no topo do Gestor: «Atualizar tudo» com um OK e, a partir daí, o que se passa e o que se
 /// pode fazer a cada momento. O último botão é o principal; se o que tem o foco sair, o foco passa
@@ -90,6 +93,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
     for (final f in _focos.values) {
       f.dispose();
     }
+    _zMeta.dispose();
     super.dispose();
   }
 
@@ -107,17 +111,16 @@ class CartaoRotinaState extends State<CartaoRotina> {
               if (_temDetalhes) AcaoRotina.detalhes, AcaoRotina.fontes, AcaoRotina.atualizar],
           MomentoRotina.semFontes => [if (_temDetalhes) AcaoRotina.detalhes, AcaoRotina.fontes],
           // «Parar» nunca é o principal: dois OK seguidos em «Atualizar tudo» paravam-na
-          MomentoRotina.aProcurar || MomentoRotina.aMao => [AcaoRotina.parar, AcaoRotina.detalhes],
+          MomentoRotina.aProcurar || MomentoRotina.aMao || MomentoRotina.aVerificar => [
+              AcaoRotina.parar, AcaoRotina.detalhes],
           MomentoRotina.aMaoFeita => [AcaoRotina.detalhes, AcaoRotina.atualizar, AcaoRotina.enviarBoas],
-          MomentoRotina.aVerificar => _r.boasEmVerTv > 0
-              ? [AcaoRotina.detalhes, AcaoRotina.parar, AcaoRotina.verTv]
-              : [AcaoRotina.parar, AcaoRotina.detalhes],
           MomentoRotina.emPausa => [
               AcaoRotina.detalhes, AcaoRotina.parar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuarJa],
           MomentoRotina.interrompida => [
-              AcaoRotina.atualizar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuar],
+              AcaoRotina.detalhes, AcaoRotina.atualizar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuar],
+          MomentoRotina.fim when _r.naMeta => [AcaoRotina.detalhes, AcaoRotina.resto, AcaoRotina.verTv],
           MomentoRotina.fim => [
-              if (_r.fontesFalhadas.isNotEmpty || _r.aInsistir) AcaoRotina.detalhes, AcaoRotina.atualizar,
+              AcaoRotina.detalhes, AcaoRotina.atualizar,
               if (_r.deixaramDeFuncionar.isNotEmpty) AcaoRotina.tirarFalhadas, AcaoRotina.verTv],
         },
       ];
@@ -130,6 +133,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
         AcaoRotina.atualizar => (Icons.autorenew_rounded, tr('Atualizar tudo')),
         AcaoRotina.continuar => (Icons.play_arrow_rounded, tr('Continuar ({0})', [_r.porVerificar])),
         AcaoRotina.continuarJa => (Icons.play_arrow_rounded, tr('Continuar já')),
+        AcaoRotina.resto => (Icons.play_arrow_rounded, tr('Verificar o resto')),
         AcaoRotina.tirarFalhadas => (
             Icons.playlist_remove_rounded,
             _r.deixaramDeFuncionar.length == 1
@@ -137,7 +141,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
                 : tr('Tirar as {0} que falharam', [_r.deixaramDeFuncionar.length])),
         AcaoRotina.enviarBoas => (
             Icons.live_tv_rounded, tr('Enviar {0} para Ver TV', [nListas(boasPorEnviar(_r, _s).length)])),
-        AcaoRotina.verTv => (Icons.live_tv_rounded, m == MomentoRotina.aVerificar ? tr('Ver TV já') : tr('Ver TV')),
+        AcaoRotina.verTv => (Icons.live_tv_rounded, tr('Ver TV')),
       };
 
   /// O botão com o foco saiu: o foco passa ao principal do novo momento.
@@ -158,26 +162,34 @@ class CartaoRotinaState extends State<CartaoRotina> {
           final acoes = _acoesDe(m);
           _vigiarFoco(acoes);
           final telemovel = ecraTelemovel(context);
-          final (titulo, linhas) = _textos(m);
-          final textos = Semantics(
-            liveRegion: true,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo,
-                  style: TextStyle(
-                      fontFamily: Tokens.letraTitulos,
-                      fontSize: telemovel ? 21 : 23,
-                      height: 1.15,
-                      fontWeight: FontWeight.w600,
-                      color: Tokens.texto)),
-              for (final (texto, cor) in linhas)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(texto, style: TextStyle(color: cor, fontSize: 14, height: 1.35)),
-                ),
-            ]),
-          );
-          final barra = _barra(m);
+          final placar = _placar(m);
+          final Widget cabeca;
+          if (placar != null) {
+            cabeca = placar;
+          } else {
+            final (titulo, linhas) = _titulo(m);
+            cabeca = Semantics(
+              liveRegion: true,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(titulo,
+                    style: TextStyle(
+                        fontFamily: Tokens.letraTitulos,
+                        fontSize: telemovel ? 21 : 23,
+                        height: 1.15,
+                        fontWeight: FontWeight.w600,
+                        color: Tokens.texto)),
+                for (final texto in linhas) _linhaTexto(texto, Tokens.texto2),
+              ]),
+            );
+          }
+          final barra = m == MomentoRotina.aProcurar
+              ? LinearProgressIndicator(minHeight: 8, value: _r.aLer.length < 2 ? null : _r.fonteAtual / _r.aLer.length)
+              : _pontos(m);
           final aAtualizar = m == MomentoRotina.aProcurar || m == MomentoRotina.aVerificar;
+          final comMeta = _r.saoMuitas && (m == MomentoRotina.aVerificar || _r.naMeta);
+          _vigiarMeta(comMeta);
+          final frase = _frase(m);
+          final avisos = _avisos(m);
           return SuperficieVidro(
             padding: EdgeInsets.all(telemovel ? Tokens.e16 : 20),
             child: LayoutBuilder(builder: (context, caixa) {
@@ -190,19 +202,72 @@ class CartaoRotinaState extends State<CartaoRotina> {
                 alignment: Alignment.topCenter,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (aoLado)
-                    Row(children: [Expanded(child: textos), const SizedBox(width: Tokens.e24), botoes])
-                  else
-                    textos,
+                    Row(children: [
+                      Expanded(child: cabeca),
+                      const SizedBox(width: Tokens.e24),
+                      if (acoes.length > 3)
+                        ConstrainedBox(constraints: BoxConstraints(maxWidth: caixa.maxWidth * .5), child: botoes)
+                      else
+                        botoes,
+                    ])
+                  else ...[
+                    cabeca,
+                    const SizedBox(height: Tokens.e16),
+                    botoes,
+                  ],
+                  if (comMeta) ...[SizedBox(height: ecraTv(context) ? Tokens.e12 : Tokens.e16), _meta(telemovel)],
                   if (barra != null) ...[
                     const SizedBox(height: Tokens.e16),
                     NasceDe(key: const Key('barra-rotina'), origem: aAtualizar ? _botaoAtualizar : null, child: barra),
                   ],
-                  if (!aoLado) ...[const SizedBox(height: Tokens.e16), botoes],
+                  if (frase.isNotEmpty) ...[
+                    const Padding(
+                      padding: EdgeInsets.only(top: Tokens.e16, bottom: Tokens.e12),
+                      child: Divider(height: 1, color: Tokens.bordaVidro),
+                    ),
+                    _Frase(frase),
+                  ],
+                  for (final (texto, cor) in avisos) _linhaTexto(texto, cor),
                 ]),
               );
             }),
           );
         },
+      );
+
+  static Widget _linhaTexto(String texto, Color cor) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(texto, style: TextStyle(color: cor, fontSize: 14, height: 1.35)),
+      );
+
+  /// O bloco da meta: se sair com o foco lá dentro, o foco passa ao botão principal.
+  final _zMeta = FocusNode(debugLabel: 'Meta', canRequestFocus: false, skipTraversal: true);
+
+  void _vigiarMeta(bool aVista) {
+    if (aVista || !_zMeta.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) focarPrincipal();
+    });
+  }
+
+  /// «Parar quando houver 50, 100, 200 / Verificar todas».
+  Widget _meta(bool telemovel) => Focus(
+        focusNode: _zMeta,
+        includeSemantics: false,
+        child: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Padding(
+            padding: const EdgeInsets.only(right: Tokens.e4),
+            child: Text(tr('Parar quando houver'), style: const TextStyle(color: Tokens.texto2)),
+          ),
+          for (final n in Preferencias.metasListas)
+            ChoiceChip(
+              key: ValueKey('meta-$n'),
+              showCheckmark: false,
+              label: Text(n == 0 ? tr('Verificar todas') : '$n'),
+              selected: _r.meta == n,
+              onSelected: (_) => _r.meta = n,
+            ),
+        ]),
       );
 
   Widget _botoes(List<AcaoRotina> acoes, MomentoRotina m, {required bool telemovel}) {
@@ -228,94 +293,181 @@ class CartaoRotinaState extends State<CartaoRotina> {
     }
 
     if (!telemovel) {
-      return Wrap(spacing: Tokens.e12, runSpacing: Tokens.e8, children: [for (final a in acoes) botao(a)]);
+      return Wrap(spacing: Tokens.e12, runSpacing: Tokens.e8, alignment: WrapAlignment.end, children: [for (final a in acoes) botao(a)]);
     }
     Widget alto(Widget b) => SizedBox(height: Tokens.alvoToque, child: b);
-    // ao toque: o principal à largura toda e os outros por baixo; dois de nome curto cabem lado a lado
+    // ao toque: o principal à largura toda e os outros por baixo; os de nome curto, dois a dois
     final outros = acoes.reversed.skip(1).toList();
-    if (outros.length == 2 &&
-        MediaQuery.textScalerOf(context).scale(1) <= 1.1 &&
-        outros.every((a) => _rotulo(a, m).$2.length <= 14)) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        alto(botao(acoes.last)),
-        const SizedBox(height: Tokens.e8),
-        Row(children: [
-          Expanded(child: alto(botao(outros[0]))),
-          const SizedBox(width: Tokens.e8),
-          Expanded(child: alto(botao(outros[1]))),
-        ]),
+    final letra = MediaQuery.textScalerOf(context).scale(1) <= 1.1;
+    bool curto(AcaoRotina a) => letra && _rotulo(a, m).$2.length <= 14;
+    final linhas = <List<AcaoRotina>>[];
+    for (final a in outros) {
+      final u = linhas.lastOrNull;
+      u != null && u.length == 1 && curto(a) && curto(u.single) ? u.add(a) : linhas.add([a]);
+    }
+    // «Parar» e «Detalhes»: nenhum é o principal
+    if (acoes.length == 2 && acoes.last == AcaoRotina.detalhes && acoes.every(curto)) {
+      return Row(children: [
+        Expanded(child: alto(botao(acoes.first))),
+        const SizedBox(width: Tokens.e8),
+        Expanded(child: alto(botao(acoes.last))),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       alto(botao(acoes.last)),
-      for (final a in outros) ...[const SizedBox(height: Tokens.e8), alto(botao(a))],
+      for (final l in linhas) ...[
+        const SizedBox(height: Tokens.e8),
+        Row(children: [
+          for (final (i, a) in l.indexed) ...[
+            if (i > 0) const SizedBox(width: Tokens.e8),
+            Expanded(child: alto(botao(a))),
+          ],
+        ]),
+      ],
     ]);
   }
 
   // ---------------------------------------------------------------- textos
 
-  (String, List<(String, Color)>) _textos(MomentoRotina m) {
-    final (titulo, linhas) = switch (m) {
-      MomentoRotina.parada => (tr('Arranjar listas para hoje'), [_ondeProcura()]),
-      MomentoRotina.semFontes => (
-          tr('Escolhe onde procurar'), [tr('Junta um site ou um canal de Telegram e a app trata do resto.')]),
-      MomentoRotina.aProcurar => (tr('A procurar listas'), [_aProcurar()]),
-      MomentoRotina.aVerificar => (_boasAteAgora(), [_progresso(_r.feitas, _r.total, _r.funcionam > 0 ? _s.estimativaSemDificeis : _s.estimativaRestante)]),
-      MomentoRotina.aMao => (
-          tr('A verificar listas'),
-          [
-            _progresso(_s.feitas, _s.total, _s.estimativaRestante),
-            tr('No fim podes enviar para Ver TV as que funcionam.'),
-          ]),
-      MomentoRotina.aMaoFeita => (
-          _funcionamDaRonda() == 1
-              ? tr('1 de {0} funciona', [_s.concluidas.length])
-              : tr('{0} de {1} funcionam', [_funcionamDaRonda(), _s.concluidas.length]),
-          [tr('Envia para Ver TV as que funcionam e já as podes ver.')]),
-      MomentoRotina.emPausa => (
-          tr('Em pausa enquanto vês'),
-          [
-            _porVerificar(_r.fase == FaseRotina.aVerificar ? _r.porVerificar : _s.total - _s.feitas),
-          ]),
-      MomentoRotina.interrompida => (
-          tr('Parada: {0} de {1} verificadas', [_r.feitas, _r.total]),
-          [
-            if (_r.boasEmVerTv == 1) tr('1 funciona e está em Ver TV.'),
-            if (_r.boasEmVerTv > 1) tr('{0} funcionam e estão em Ver TV.', [_r.boasEmVerTv]),
-          ]),
-      MomentoRotina.fim => (
-          _r.boasEmVerTv == 0
-              ? tr('Pronto: nenhuma certa, mas há inconclusivas')
-              : _r.boasEmVerTv == 1
-                  ? tr('Pronto: 1 lista a funcionar em Ver TV')
-                  : tr('Pronto: {0} listas a funcionar em Ver TV', [_r.boasEmVerTv]),
-          [_resumo(), if (_r.aInsistir) _aInsistir(_r.porVerificar)]),
-      MomentoRotina.semNada => (
-          _r.total == 0 ? tr('Nenhuma lista encontrada') : tr('Nenhuma lista funcionou'),
-          [
-            _r.total == 0
-                ? tr('Experimenta outras fontes ou mais dias.')
-                : tr('{0} não funcionam e {1} ficaram inconclusivas. Experimenta outras fontes ou mais dias.',
-                    [_r.falharam, _r.inconclusivas]),
-          ]),
+  /// Os momentos em que há contas: mostram o placar em vez de um título.
+  Placar? _placar(MomentoRotina m) {
+    final (int boas, int feitas, int faltam)? n = switch (m) {
+      MomentoRotina.aVerificar || MomentoRotina.interrompida || MomentoRotina.fim => _daRotina,
+      MomentoRotina.emPausa => _r.fase == FaseRotina.aVerificar ? _daRotina : _daMao,
+      MomentoRotina.aMao => _daMao,
+      _ => null,
     };
-    final falhadas = _r.fontesFalhadas.length;
+    if (n == null) return null;
+    return Placar(
+        key: const Key('placar'), funcionam: n.$1, feitas: n.$2, porVerificar: n.$3, linha: _tempo(m));
+  }
+
+  (int, int, int) get _daRotina => (_r.funcionam, _r.feitas, _r.porVerificar);
+  (int, int, int) get _daMao => (_funcionamDaRonda(), _s.feitas, _s.total - _s.feitas);
+
+  /// A linha do tempo: um texto e o valor que nele se destaca.
+  (String, String) _tempo(MomentoRotina m) {
+    final (Duration, bool)? e;
+    switch (m) {
+      case MomentoRotina.interrompida:
+        return ('{0}', tr('Parada'));
+      case MomentoRotina.emPausa:
+        return ('{0}', tr('Em pausa enquanto vês'));
+      case MomentoRotina.fim:
+        if (_r.naMeta) return (tr('{0}, as outras ficam guardadas'), tr('Pronto'));
+        if (_r.aInsistir) {
+          return (_r.porVerificar == 1 ? tr('{0}, só falta 1 difícil') : tr('{0}, só faltam as difíceis'), tr('Pronto'));
+        }
+        final d = _r.demorou;
+        return d == null || d.inSeconds < 10
+            ? ('{0}', tr('Pronto'))
+            : (tr('{0}, em {1}', ['{0}', tempoCurto(d)]), tr('Pronto'));
+      case MomentoRotina.aMao:
+        final d = _s.estimativaRestante;
+        e = d == null ? null : (d, false);
+      default:
+        e = _r.estimativa;
+    }
+    if (_s.esperaPeloCanal) return ('{0}', tr('À espera que feches o canal'));
+    if (e == null) return ('{0}', tr('A começar'));
+    final (d, ateMeta) = e;
+    if (d.inSeconds < 10) return ('{0}', tr('Está quase'));
     return (
-      titulo,
-      [
-        for (final l in linhas) if (l.isNotEmpty) (l, Tokens.texto2),
-        for (final t in widget.tarefas.emCurso)
-          (t.detalhe.isEmpty ? t.titulo : '${t.titulo} · ${t.detalhe}', Tokens.anelFoco),
-        if (falhadas > 0 && !_r.aRepetir)
-          (
-            falhadas == 1
-                ? tr('1 fonte falhou. Em Detalhes podes tentar outra vez.')
-                : tr('{0} fontes falharam. Em Detalhes podes tentar outra vez.', [falhadas]),
-            Tokens.aviso
-          ),
-        if (_r.erroEnvio case final e?) (tr('Não se conseguiu guardar em Ver TV: {0}', [e]), Tokens.mau),
-      ],
+      ateMeta ? tr('Cerca de {0} para chegar às {1}', ['{0}', _r.meta]) : tr('Cerca de {0} para ficar pronto'),
+      tempoCurto(d)
     );
+  }
+
+  /// O que se está a passar, numa frase ('' = nada a dizer).
+  String _frase(MomentoRotina m) {
+    switch (m) {
+      case MomentoRotina.aMao:
+        return tr('No fim podes enviar para Ver TV as que funcionam.');
+      case MomentoRotina.emPausa:
+        return _porVerificar(_r.fase == FaseRotina.aVerificar ? _r.porVerificar : _s.total - _s.feitas);
+      case MomentoRotina.interrompida:
+        return _r.funcionam > 0
+            ? tr('As que já funcionam estão em Ver TV. As outras continuam quando quiseres.')
+            : tr('Continua do ponto onde ficou, quando quiseres.');
+      case MomentoRotina.fim:
+        if (_r.naMeta) {
+          return tr('Já tens {0} a funcionar. As outras {1} ficam guardadas para quando quiseres.',
+              [_r.funcionam, _r.porVerificar]);
+        }
+        return [_resumo(), if (_r.aInsistir) _aInsistir(_r.porVerificar)].where((t) => t.isNotEmpty).join(' ');
+      case MomentoRotina.aVerificar:
+        break;
+      default:
+        return '';
+    }
+    if (_s.esperaPeloCanal) return tr('Só faltam as do servidor do canal que estás a ver.');
+    if (_s.aVer != null) return tr('O servidor do canal que estás a ver espera. Os outros continuam, mais devagar.');
+    if (_s.servidorAFalhar case (final h, final n)?) {
+      return n == 1
+          ? tr('O servidor {0} falha quase sempre. A lista que falta dele fica para o fim.', [h])
+          : tr('O servidor {0} falha quase sempre. As outras {1} listas dele ficam para o fim.', [h, n]);
+    }
+    return switch (_s.aVezDe) {
+      0 when _r.funcionam == 0 => tr('A começar pelas que funcionavam da última vez.'),
+      0 => tr('As primeiras já dão imagem. Podes abrir uma enquanto o resto continua.'),
+      1 => _r.saoMuitas
+          ? tr('Agora as novas, das mais recentes para as mais antigas, uma de cada servidor primeiro.')
+          : tr('Agora as novas. Podes sair daqui, continua sozinha.'),
+      _ => tr('Agora as que não deram da última vez. Podes sair daqui, continua sozinha.'),
+    };
+  }
+
+  /// O título e as linhas dos momentos sem contas.
+  (String, List<String>) _titulo(MomentoRotina m) => switch (m) {
+        MomentoRotina.semFontes => (
+            tr('Escolhe onde procurar'), [tr('Junta um site ou um canal de Telegram e a app trata do resto.')]),
+        MomentoRotina.aProcurar => (tr('A procurar listas'), [_aProcurar()]),
+        MomentoRotina.aMaoFeita => (
+            _funcionamDaRonda() == 1
+                ? tr('1 de {0} funciona', [_s.concluidas.length])
+                : tr('{0} de {1} funcionam', [_funcionamDaRonda(), _s.concluidas.length]),
+            [tr('Envia para Ver TV as que funcionam e já as podes ver.')]),
+        MomentoRotina.semNada when _r.total == 0 && _r.saltadas > 0 => (
+            tr('Nenhuma lista nova para verificar'),
+            [
+              _r.saltadas == 1
+                  ? tr('A única que apareceu falhou há menos de 3 dias. Em «Como verificar» podes repetir essas também.')
+                  : tr('As {0} que apareceram falharam há menos de 3 dias. Em «Como verificar» podes repetir essas também.',
+                      [_r.saltadas]),
+            ]),
+        MomentoRotina.semNada => (
+            _r.total == 0 ? tr('Nenhuma lista encontrada') : tr('Nenhuma lista funcionou'),
+            [
+              _r.total == 0
+                  ? tr('Experimenta outras fontes ou mais dias.')
+                  : tr('{0} não funcionam e {1} ficaram inconclusivas. Experimenta outras fontes ou mais dias.',
+                      [_r.falharam, _r.inconclusivas]),
+            ]),
+        _ => (tr('Arranjar listas para hoje'), [_ondeProcura()]),
+      };
+
+  /// O que corre ao lado e o que falhou.
+  List<(String, Color)> _avisos(MomentoRotina m) {
+    final falhadas = _r.fontesFalhadas.length;
+    return [
+      for (final t in widget.tarefas.emCurso)
+        (t.detalhe.isEmpty ? t.titulo : '${t.titulo} · ${t.detalhe}', Tokens.anelFoco),
+      if (_r.saltadas > 0 && (m == MomentoRotina.aVerificar || m == MomentoRotina.fim))
+        (
+          _r.saltadas == 1
+              ? tr('1 que falhou há menos de 3 dias não se repetiu.')
+              : tr('{0} que falharam há menos de 3 dias não se repetiram.', [_r.saltadas]),
+          Tokens.texto2
+        ),
+      if (falhadas > 0 && !_r.aRepetir)
+        (
+          falhadas == 1
+              ? tr('1 fonte falhou. Em Detalhes podes tentar outra vez.')
+              : tr('{0} fontes falharam. Em Detalhes podes tentar outra vez.', [falhadas]),
+          Tokens.aviso
+        ),
+      if (_r.erroEnvio case final e?) (tr('Não se conseguiu guardar em Ver TV: {0}', [e]), Tokens.mau),
+    ];
   }
 
   /// «Procura listas de hoje em 2 sites, em 3 canais de Telegram e nas 18 de Ver TV…»
@@ -348,17 +500,6 @@ class CartaoRotinaState extends State<CartaoRotina> {
     return tr('{0}, fonte {1} de {2}. {3} encontradas.', [_r.aLer[i].nome, i + 1, _r.aLer.length, _r.encontradas]);
   }
 
-  String _boasAteAgora() {
-    final n = _r.boasEmVerTv;
-    if (n == 0) return _r.funcionam > 0 ? tr('A enviar as primeiras para Ver TV') : tr('Ainda nenhuma a funcionar');
-    return n == 1 ? tr('1 já funciona e está em Ver TV') : tr('{0} já funcionam e estão em Ver TV', [n]);
-  }
-
-  static String _progresso(int feitas, int total, Duration? e) {
-    final base = tr('{0} de {1} verificadas', [feitas, total]);
-    return tr('{0}. Podes sair deste ecrã, continua sozinha.', [e == null ? base : '$base, ${textoEstimativa(e)}']);
-  }
-
   static String _aInsistir(int n) => n == 1
       ? tr('Falta 1 lista difícil. A app continua a tentar sozinha e, se funcionar, junta-a.')
       : tr('Faltam {0} listas difíceis. A app continua a tentar sozinha e junta as que funcionarem.', [n]);
@@ -370,6 +511,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
   String _resumo() {
     final novas = _r.novas, inc = _r.inconclusivasEmVerTv, mas = _r.deixaramDeFuncionar.length;
     return [
+      if (_r.boasEmVerTv == 0) tr('Nenhuma certa, mas há inconclusivas em Ver TV.'),
       if (novas > 0) novas == 1 ? tr('1 é nova.') : tr('{0} são novas.', [novas]),
       if (inc > 0) inc == 1 ? tr('Há mais 1 inconclusiva.') : tr('Há mais {0} inconclusivas.', [inc]),
       if (mas > 0)
@@ -379,19 +521,44 @@ class CartaoRotinaState extends State<CartaoRotina> {
     ].join(' ');
   }
 
-  // ---------------------------------------------------------------- barra
+  // ---------------------------------------------------------------- pontos
 
-  Widget? _barra(MomentoRotina m) => switch (m) {
-        MomentoRotina.aProcurar => LinearProgressIndicator(
-            minHeight: 8, value: _r.aLer.length < 2 ? null : _r.fonteAtual / _r.aLer.length),
-        MomentoRotina.aVerificar || MomentoRotina.interrompida || MomentoRotina.fim => BarraEstados(
-            funcionam: _r.funcionam, inconclusivas: _r.inconclusivas, falharam: _r.falharam, total: _r.total),
-        MomentoRotina.emPausa when _r.fase == FaseRotina.aVerificar => BarraEstados(
-            funcionam: _r.funcionam, inconclusivas: _r.inconclusivas, falharam: _r.falharam, total: _r.total),
-        MomentoRotina.aMao || MomentoRotina.emPausa => _barraDaRonda(),
-        MomentoRotina.aMaoFeita => _barraDaRonda(total: _s.concluidas.length),
-        _ => null,
-      };
+  /// Um ponto por lista e a legenda (null = não há contas a mostrar).
+  Widget? _pontos(MomentoRotina m) {
+    final rotina = switch (m) {
+      MomentoRotina.aVerificar || MomentoRotina.interrompida || MomentoRotina.fim => true,
+      MomentoRotina.semNada when _r.total > 0 => true,
+      MomentoRotina.emPausa => _r.fase == FaseRotina.aVerificar,
+      MomentoRotina.aMao || MomentoRotina.aMaoFeita => false,
+      _ => null,
+    };
+    if (rotina == null) return null;
+    Ponto ponto(String id, String? estado) => switch (estado) {
+          'funciona' => Ponto.funciona,
+          'inconclusivo' => Ponto.inconclusiva,
+          'nao_funciona' => Ponto.falhou,
+          _ => passoEmEspera(_s.passos[id] ?? 'na fila') ? Ponto.falta : Ponto.aTestar,
+        };
+    final pontos = rotina
+        ? [for (final id in _r.ids) ponto(id, _r.resultadoDe(id))]
+        : [
+            for (final id in _s.concluidas) ponto(id, _s.colecao.porId(id)?.ultima?.estado ?? 'inconclusivo'),
+            if (m == MomentoRotina.aMao || m == MomentoRotina.emPausa)
+              for (final id in _s.passos.keys) ponto(id, null),
+          ];
+    int n(Ponto p) => pontos.where((x) => x == p).length;
+    final boas = n(Ponto.funciona), inc = n(Ponto.inconclusiva), mas = n(Ponto.falhou);
+    return Semantics(
+      label: tr('{0} de {1} verificadas: {2} funcionam, {3} inconclusivas, {4} não funcionam',
+          [boas + inc + mas, pontos.length, boas, inc, mas]),
+      excludeSemantics: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        PontosListas(pontos),
+        const SizedBox(height: Tokens.e12),
+        LegendaPontos(funcionam: boas, inconclusivas: inc, falharam: mas, total: pontos.length),
+      ]),
+    );
+  }
 
   int _daRonda(EstadoLista e) => _s.concluidas.where((id) {
         final l = _s.colecao.porId(id);
@@ -399,12 +566,6 @@ class CartaoRotinaState extends State<CartaoRotina> {
       }).length;
 
   int _funcionamDaRonda() => _daRonda(EstadoLista.funciona);
-
-  Widget _barraDaRonda({int? total}) => BarraEstados(
-      funcionam: _funcionamDaRonda(),
-      inconclusivas: _daRonda(EstadoLista.inconclusiva),
-      falharam: _daRonda(EstadoLista.naoFunciona),
-      total: total ?? _s.total);
 }
 
 /// O progresso às cores: verde as que funcionam, amarelo as inconclusivas, vermelho as que não, e o
@@ -445,5 +606,46 @@ class BarraEstados extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// O que se está a passar, com uma troca suave quando muda. Ocupa sempre pelo menos duas linhas no
+/// telemóvel, para o cartão não mudar de altura a cada frase.
+class _Frase extends StatelessWidget {
+  const _Frase(this.texto);
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final telemovel = ecraTelemovel(context), tv = ecraTv(context);
+    return Row(children: [
+      const Icon(Icons.info_outline_rounded, size: 20, color: Tokens.anelFoco),
+      const SizedBox(width: 10),
+      Expanded(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: (telemovel ? 40 : 24) * fatorTexto(context)),
+          child: Semantics(
+            liveRegion: true,
+            child: AnimatedSwitcher(
+              duration: duracaoAnimada(context, Tokens.duracaoLenta),
+              // a que sai desaparece logo: duas frases por cima uma da outra não se leem
+              switchInCurve: const Interval(.25, 1, curve: Tokens.curva),
+              switchOutCurve: const Interval(.7, 1),
+              layoutBuilder: (atual, antes) =>
+                  Stack(alignment: Alignment.centerLeft, children: [...antes, ?atual]),
+              transitionBuilder: (filho, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                    position: Tween(begin: const Offset(0, .35), end: Offset.zero).animate(a), child: filho),
+              ),
+              child: Text(texto,
+                  // só com outra conta («Faltam 9…») muda sem animação
+                  key: ValueKey(texto.replaceAll(RegExp(r'\d+'), '')),
+                  style: TextStyle(fontSize: telemovel ? 14 : tv ? 17 : 15, height: 1.35, color: Tokens.texto)),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 }

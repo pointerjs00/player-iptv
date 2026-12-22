@@ -201,6 +201,16 @@ void main() {
       expect((r.naMeta, r.porVerificar, prefs.metaListas), (true, 2, 50));
     });
 
+    test('parada na meta, uma maior continua', () async {
+      prefs.metaListas = 50;
+      criar({_sa: hosts('boa', 105), _sb: []}, muitas: 55, workers: 1);
+      await r.atualizarTudo();
+      await _ate(() => r.fase == FaseRotina.fim);
+      r.meta = 100;
+      await _ate(() => r.fase == FaseRotina.fim && r.funcionam == 100);
+      expect((r.naMeta, r.porVerificar), (true, 5));
+    });
+
     test('à meta, as que esperavam a 2.ª volta ficam com o resultado da 1.ª', () async {
       prefs.metaListas = 50;
       falso = _Falso();

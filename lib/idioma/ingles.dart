@@ -2423,4 +2423,86 @@ const textosIngles = <String, String>{
       '1 more list working in Watch TV',
   'Mais {0} listas a funcionar em Ver TV':
       '{0} more lists working in Watch TV',
+  '1 não funciona':
+      '1 does not work',
+  '{0} não funcionam':
+      '{0} do not work',
+  '1 que falhou há menos de 3 dias não se repetiu.':
+      '1 that failed less than 3 days ago was not repeated.',
+  '{0} que falharam há menos de 3 dias não se repetiram.':
+      '{0} that failed less than 3 days ago were not repeated.',
+  'A começar':
+      'Starting',
+  'A começar pelas que funcionavam da última vez.':
+      'Starting with the ones that worked last time.',
+  'A primeira lista a dar imagem aparece aqui.':
+      'The first list with a picture shows up here.',
+  'A única que apareceu falhou há menos de 3 dias. Em «Como verificar» podes repetir essas também.':
+      'The only one found failed less than 3 days ago. In “How to check” you can have those repeated too.',
+  'As {0} que apareceram falharam há menos de 3 dias. Em «Como verificar» podes repetir essas também.':
+      'The {0} found failed less than 3 days ago. In “How to check” you can have those repeated too.',
+  'Agora as novas, das mais recentes para as mais antigas, uma de cada servidor primeiro.':
+      'Now the new ones, from newest to oldest, one from each server first.',
+  'Agora as novas. Podes sair daqui, continua sozinha.':
+      'Now the new ones. You can leave this screen, it carries on.',
+  'Agora as que não deram da última vez. Podes sair daqui, continua sozinha.':
+      'Now the ones that did not work last time. You can leave this screen, it carries on.',
+  'As primeiras já dão imagem. Podes abrir uma enquanto o resto continua.':
+      'The first ones already have a picture. You can open one while the rest carries on.',
+  'As que já funcionam estão em Ver TV. As outras continuam quando quiseres.':
+      'The ones that work are in Watch TV. The others carry on whenever you like.',
+  'Continua do ponto onde ficou, quando quiseres.':
+      'It carries on from where it stopped, whenever you like.',
+  'Cada ponto são {0} listas':
+      'Each dot is {0} lists',
+  'Cerca de {0} para chegar às {1}':
+      'About {0} to reach {1}',
+  'Cerca de {0} para ficar pronto':
+      'About {0} until ready',
+  'Está quase':
+      'Almost there',
+  'Já tens {0} a funcionar. As outras {1} ficam guardadas para quando quiseres.':
+      'You already have {0} working. The other {1} are kept for whenever you like.',
+  'Nenhuma certa, mas há inconclusivas em Ver TV.':
+      'None for sure, but there are inconclusive ones in Watch TV.',
+  'Nenhuma lista nova para verificar':
+      'No new lists to check',
+  'O servidor do canal que estás a ver espera. Os outros continuam, mais devagar.':
+      'The server of the channel you are watching waits. The others carry on, more slowly.',
+  'O servidor {0} falha quase sempre. A lista que falta dele fica para o fim.':
+      'The server {0} almost always fails. Its remaining list is left for last.',
+  'O servidor {0} falha quase sempre. As outras {1} listas dele ficam para o fim.':
+      'The server {0} almost always fails. Its other {1} lists are left for last.',
+  'Pronto':
+      'Ready',
+  'Só faltam as do servidor do canal que estás a ver.':
+      'Only the ones from the server of the channel you are watching are left.',
+  'Ver já':
+      'Watch now',
+  'Ver todas em Ver TV':
+      'See all in Watch TV',
+  'Verificar o resto':
+      'Check the rest',
+  'lista a funcionar':
+      'list working',
+  'listas a funcionar':
+      'lists working',
+  'verificada':
+      'checked',
+  'verificadas':
+      'checked',
+  '{0} h {1} min':
+      '{0} h {1} min',
+  '{0} s':
+      '{0} s',
+  '{0}, as outras ficam guardadas':
+      '{0}, the others are kept',
+  '{0}, em {1}':
+      '{0}, in {1}',
+  '{0}, só falta 1 difícil':
+      '{0}, only 1 difficult one left',
+  '{0}, só faltam as difíceis':
+      '{0}, only the difficult ones left',
+  'À espera que feches o canal':
+      'Waiting for you to close the channel',
 };

@@ -14,6 +14,7 @@ import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/gestor/rotina.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/importar/pesquisa_fontes.dart';
+import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/protocolos/protocolo.dart';
 import 'package:player_iptv/rede/http.dart';
@@ -97,13 +98,17 @@ class ApoioGestor {
   late FontesFalsas fontes;
   late Rotina rotina;
   final guardados = <String>[];
+
+  /// As listas (e o canal) abertas em «Ver já».
+  final abertos = <(String, Canal?)>[];
   bool falharGuardar = false;
 
   /// Prepara tudo. `gestor` e `verTv`: o servidor e o estado ('' = por verificar).
   static Future<ApoioGestor> criar(WidgetTester t,
       {Map<String, String> gestor = const {},
       Map<String, String> verTv = const {},
-      Map<String, List<String>?> fontes = const {siteA: [], siteB: []}}) async {
+      Map<String, List<String>?> fontes = const {siteA: [], siteB: []},
+      int muitas = 200}) async {
     final a = ApoioGestor();
     Importada nova(MapEntry<String, String> e) => Importada(
         contaDe(e.key), e.value.isEmpty ? null : resultado(e.value, motivo: e.value == 'funciona' ? '' : 'motivo'));
@@ -140,6 +145,7 @@ class ApoioGestor {
         pesquisa: a.fontes,
         preferencias: a.prefs,
         espera: const Duration(milliseconds: 5),
+        muitas: muitas,
         agora: () => hojeTeste);
     addTearDown(() async {
       a.verificador.soltar();
@@ -160,6 +166,7 @@ class ApoioGestor {
       rotina: rotina,
       preferencias: prefs,
       agora: () => hojeTeste,
+      verCanal: (_, _, l, c) async => abertos.add((hostDaLista(l), c)),
       guardar: (nome, Uint8List bytes, mime) async {
         guardados.add(nome);
         if (falharGuardar) throw const ErroGuardar('Sem espaço');
@@ -201,12 +208,13 @@ class ApoioGestor {
 }
 
 /// Deixa acabar o trabalho em disco (IO real), com um frame entre cada passo.
-Future<void> esperar(WidgetTester t, bool Function() feito) async {
-  for (var i = 0; i < 200 && !feito(); i++) {
+/// `voltas`: mais do que as habituais só quando há dezenas de listas a verificar.
+Future<void> esperar(WidgetTester t, bool Function() feito, {int voltas = 200}) async {
+  for (var i = 0; i < voltas && !feito(); i++) {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await t.pump(const Duration(milliseconds: 10));
   }
-  expect(feito(), isTrue, reason: 'esperou 2 s');
+  expect(feito(), isTrue, reason: 'esperou $voltas voltas');
   await assentar(t);
 }
 

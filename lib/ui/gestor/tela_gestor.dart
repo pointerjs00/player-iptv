@@ -28,6 +28,7 @@ import 'juntar.dart';
 import 'linha_gestor.dart';
 import 'painel_atividade.dart';
 import 'textos_gestor.dart';
+import 'ver_ja.dart';
 
 export 'acoes_gestor.dart' show guardarNoAparelho;
 
@@ -40,7 +41,11 @@ export 'acoes_gestor.dart' show guardarNoAparelho;
 /// um nível: da barra à linha, da lista ao cartão, do cartão para fora.
 class TelaGestor extends StatefulWidget {
   const TelaGestor({super.key, required this.biblioteca, required this.area, required this.servico,
-      required this.tarefas, required this.rotina, this.preferencias, this.guardar = guardarNoAparelho, this.agora});
+      required this.tarefas, required this.rotina, this.preferencias, this.guardar = guardarNoAparelho, this.agora,
+      this.verCanal = verCanalJa});
+
+  /// Abre um canal de «Ver já» (injetável para os testes).
+  final VerCanalJa verCanal;
 
   /// As listas de Ver TV (recebem os envios).
   final Biblioteca biblioteca;
@@ -89,9 +94,9 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
 
   /// As zonas, de cima para baixo.
   static FocusNode _zona(String nome) => FocusNode(debugLabel: nome, canRequestFocus: false, skipTraversal: true);
-  final _zCartao = _zona('Cartão'), _zJuntar = _zona('Juntar'), _zCabecalho = _zona('Cabeçalho');
+  final _zCartao = _zona('Cartão'), _zVerJa = _zona('Ver já'), _zJuntar = _zona('Juntar'), _zCabecalho = _zona('Cabeçalho');
   final _zFiltros = _zona('Filtros'), _zLinhas = _zona('Listas'), _zBarra = _zona('Barra');
-  late final _zonas = [_zCartao, _zJuntar, _zCabecalho, _zFiltros, _zLinhas, _zBarra];
+  late final _zonas = [_zCartao, _zVerJa, _zJuntar, _zCabecalho, _zFiltros, _zLinhas, _zBarra];
 
   final _focosFiltros = [for (final (_, t, _) in _filtros) FocusNode(debugLabel: 'Filtro $t')];
   final _focoPesquisa = FocusNode(debugLabel: 'Procurar nas listas');
@@ -218,6 +223,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
         await _atualizarTudo();
       case AcaoRotina.continuar:
         await _r.continuar();
+      case AcaoRotina.resto:
+        await _r.verificarResto();
       case AcaoRotina.continuarJa:
         _s.retomar();
       case AcaoRotina.tirarFalhadas:
@@ -343,7 +350,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       _voltarALinha();
       return true;
     }
-    if (_em(_zLinhas) || _em(_zFiltros) || _em(_zCabecalho) || _em(_zJuntar)) {
+    if (_em(_zLinhas) || _em(_zFiltros) || _em(_zCabecalho) || _em(_zJuntar) || _em(_zVerJa)) {
       _focarCartao();
       return true;
     }
@@ -407,6 +414,17 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                       aoAgir: (a) => unawaited(_agir(a)),
                     ),
                     cima: telemovel ? Tokens.e12 : Tokens.e24,
+                  ),
+                  SliverToBoxAdapter(
+                    child: zona(
+                      _zVerJa,
+                      VerJa(
+                        rotina: _r,
+                        margem: margem,
+                        aoVer: (l, c) => unawaited(widget.verCanal(context, widget.biblioteca, l, c)),
+                        aoVerTodas: () => TelaPrincipal.irPara(context, Seccao.verTv),
+                      ),
+                    ),
                   ),
                   caixa(_zJuntar, _juntar(telemovel)),
                   // sem listas não há o que procurar, filtrar ou enviar: só o começo
