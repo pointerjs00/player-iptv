@@ -306,7 +306,7 @@ class IndicadoresAjuste extends StatelessWidget {
                     width: 6,
                     height: 150,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(Tokens.raioMini),
                       child: Stack(fit: StackFit.expand, children: [
                         const ColoredBox(color: Color(0x33FFFFFF)),
                         Align(

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/ancora_menu.dart';
 import 'design/ecra.dart';
 import 'design/movimento.dart';
 import 'design/sombra.dart';
@@ -297,11 +298,13 @@ class _TemaConformeRealceState extends State<TemaConformeRealce> {
   void initState() {
     super.initState();
     FocusManager.instance.addHighlightModeListener(_mudou);
+    AncoraMenu.ligar();
   }
 
   @override
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_mudou);
+    AncoraMenu.desligar();
     super.dispose();
   }
 

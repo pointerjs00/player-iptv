@@ -36,7 +36,7 @@ class BarraTeclas extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Tokens.e8, vertical: 2),
               decoration: BoxDecoration(
                 color: Tokens.superficie3,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(Tokens.raioPequeno),
                 border: Border.all(color: Tokens.bordaVidro),
               ),
               child: Text(tr(tecla),

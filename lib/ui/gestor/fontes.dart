@@ -142,9 +142,11 @@ class FontesGuardadasState extends State<FontesGuardadas> {
     final marcada = widget.marcadas.contains(f), favorita = _favoritas.contains(f);
     final tipo = _tg ? 'tg' : 'site';
     void alternar() => _marcar(f, !marcada);
-    Widget botao(String chave, String dica, IconData icone, VoidCallback f, {Color cor = Tokens.texto2}) =>
-        IconButton(key: Key(chave), tooltip: dica, icon: Icon(icone, color: cor), onPressed: f);
+    Widget botao(String chave, String dica, Widget icone, VoidCallback f) =>
+        IconButton(key: Key(chave), tooltip: dica, color: Tokens.texto2, icon: icone, onPressed: f);
     return Focus(
+      // (ao passar para os favoritos a linha muda de sítio: leva o estado dela, com a estrela a saltar)
+      key: ValueKey('linha-$tipo-$f'),
       canRequestFocus: false,
       skipTraversal: true,
       includeSemantics: false,
@@ -166,12 +168,11 @@ class FontesGuardadasState extends State<FontesGuardadas> {
           fim: ExcludeFocus(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               botao('favorito-$tipo-$f', favorita ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos'),
-                  favorita ? Icons.star_rounded : Icons.star_outline_rounded, () => _alternarFavorita(f),
-                  cor: favorita ? Tokens.aviso : Tokens.texto2),
+                  Estrela(marcada: favorita, de: f), () => _alternarFavorita(f)),
               if (!_tg && !ecraTelemovel(context))
-                botao('editar-$tipo-$f', tr('Editar o endereço'), Icons.edit_outlined, () => unawaited(_editar(f))),
+                botao('editar-$tipo-$f', tr('Editar o endereço'), const Icon(Icons.edit_outlined), () => unawaited(_editar(f))),
               botao('remover-$tipo-$f', _tg ? tr('Remover o canal') : tr('Remover o site'),
-                  Icons.delete_outline_rounded, () => _remover(f)),
+                  const Icon(Icons.delete_outline_rounded), () => _remover(f)),
             ]),
           ),
         ),

@@ -477,7 +477,7 @@ class CabecalhoSeccao extends StatelessWidget {
               height: 34,
               decoration: BoxDecoration(
                 gradient: Tokens.gradienteAcento,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(Tokens.raioPequeno),
               ),
               child: Icon(icone, size: 18, color: Colors.white),
             ),

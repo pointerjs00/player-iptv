@@ -107,12 +107,14 @@ ThemeData temaApp({bool realceFoco = true}) {
     ),
     // a dica do rato com as cores da app (a do Material é uma etiqueta branca)
     tooltipTheme: TooltipThemeData(
+      // a primeira espera; passando logo para o botão ao lado, a seguinte aparece sem esperar
       waitDuration: const Duration(milliseconds: 400),
+      exitDuration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: Tokens.e8),
       textStyle: const TextStyle(color: Tokens.texto, fontSize: 13),
       decoration: BoxDecoration(
         color: const Color(0xFF14224A),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(Tokens.raioPequeno),
         border: Border.all(color: Tokens.vidroForte),
       ),
     ),
@@ -209,7 +211,10 @@ final _fundoFoco = Realce.fundo;
 
 /// O fundo dos botões principais: o gradiente índigo→violeta (mais claro com o rato/foco/toque);
 /// desligado, vidro.
-Widget _fundoGradiente(BuildContext context, Set<WidgetState> s, Widget? filho) {
+Widget _fundoGradiente(BuildContext context, Set<WidgetState> s, Widget? filho) =>
+    _fundoCheio(s, filho, Tokens.gradienteAcento.colors);
+
+Widget _fundoCheio(Set<WidgetState> s, Widget? filho, List<Color> base) {
   if (s.contains(WidgetState.disabled)) {
     return Premir(
         premido: false,
@@ -221,7 +226,7 @@ Widget _fundoGradiente(BuildContext context, Set<WidgetState> s, Widget? filho) 
       ? .22
       : (s.contains(WidgetState.hovered) || foco ? .12 : 0.0);
   final cores = [
-    for (final c in Tokens.gradienteAcento.colors) Color.lerp(c, Colors.white, claro)!,
+    for (final c in base) Color.lerp(c, Colors.white, claro)!,
   ];
   // com o comando, o foco tem de se ver num botão que já é da cor de acento: anel claro de 3 px
   // (por cima do gradiente; o `side` do Material ficava por baixo dele) e brilho por fora
@@ -236,6 +241,10 @@ Widget _fundoGradiente(BuildContext context, Set<WidgetState> s, Widget? filho) 
           ),
           child: filho));
 }
+
+/// O botão cheio de uma ação que apaga: vermelho, para não se confundir com um «Guardar».
+final botaoPerigo = ButtonStyle(
+    backgroundBuilder: (_, s, filho) => _fundoCheio(s, filho, const [Tokens.perigo, Tokens.perigo]));
 
 /// Nos outros botões encolhe o que está dentro (o contorno é do Material do botão).
 Widget _conteudoPremido(BuildContext context, Set<WidgetState> s, Widget? filho) =>

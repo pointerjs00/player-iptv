@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:player_iptv/ui/design/janela.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/canal.dart';
@@ -204,11 +205,11 @@ void main() {
     expect(t.widget<IconButton>(mais).tooltip, 'Opções da lista');
     alvo48(t, mais);
     noEcra(t, mais, ecra);
-    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(Janela), findsNothing);
     await t.tap(mais);
     await t.pumpAndSettle();
-    expect(find.byType(Dialog), findsOneWidget, reason: 'o ⋮ abre o menu da lista');
-    expect(find.descendant(of: find.byType(Dialog), matching: find.byType(ListTile)), findsAtLeastNWidgets(4),
+    expect(find.byType(Janela), findsOneWidget, reason: 'o ⋮ abre o menu da lista');
+    expect(find.descendant(of: find.byType(Janela), matching: find.byType(ListTile)), findsAtLeastNWidgets(4),
         reason: 'as ações da lista (sem Gestor nem verificação neste ecrã: 4)');
   });
 

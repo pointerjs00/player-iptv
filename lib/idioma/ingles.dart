@@ -2316,4 +2316,8 @@ const textosIngles = <String, String>{
       'Portrait, with the channels below',
   'A dar agora':
       'Playing now',
+  'Mais ações':
+      'More actions',
+  'Nenhuma lista aqui. Muda de filtro ou marca listas para usar estas ações.':
+      'No lists here. Change the filter or tick some lists to use these actions.',
 };

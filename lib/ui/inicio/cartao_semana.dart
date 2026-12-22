@@ -133,7 +133,7 @@ class _Barras extends StatelessWidget {
                     height: 4 + (altura - 4) * v,
                     decoration: BoxDecoration(
                       color: i == porDia.length - 1 ? Tokens.acento : Tokens.acento2.withValues(alpha: .55),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(Tokens.raioMini),
                       boxShadow: i == porDia.length - 1
                           ? [BoxShadow(color: Tokens.acento.withValues(alpha: .5), blurRadius: 10)]
                           : const [],

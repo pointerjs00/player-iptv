@@ -173,9 +173,9 @@ class _Botao extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Tokens.superficie3,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(Tokens.raioPequeno),
         child: InkWell(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(Tokens.raioPequeno),
           canRequestFocus: false, // só toque/rato: o foco é da linha
           onTap: aoCarregar,
           child: SizedBox(

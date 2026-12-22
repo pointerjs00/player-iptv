@@ -104,7 +104,8 @@ class _SecaoJogosState extends State<SecaoJogos> {
               // na TV, o foco não abre o teclado (só OK) e Voltar fecha-o sem tirar o foco do campo
               child: CampoTv(
                 controller: _equipa,
-                decoration: InputDecoration(hintText: tr('Nome da equipa')),
+                decoration: InputDecoration(
+                    labelText: tr('Nome da equipa'), floatingLabelBehavior: FloatingLabelBehavior.always),
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _adicionarEquipa(),
               ),

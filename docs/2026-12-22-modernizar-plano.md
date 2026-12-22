@@ -72,5 +72,12 @@ origem. O vídeo no destaque fica ligado de origem.
 - Tarefa 6 feita: `player/lista_canais.dart` (`ListaCanais`, `PainelCanais`, `PorBaixoDoVideo`), `VistaPlayer.canais` (tecla L ou
   «guia»), `ControlosPlayer.aoAlto/aoRodar`, `_LugarVideo` + método nativo `caixa` no ExoPlayer, `player/rota_player.dart`
   (`OrigemPlayer`, `RotaPlayer`). No modo «Jogo» a lista por cima do vídeo continua a ser «Outras fontes». Falta ver no emulador.
-- Próximo: tarefa 7, Gestor (`gestor/tela_gestor.dart` `_barra`, `inicio/acoes_lista.dart`, `design/janela.dart` `escolherAcao`).
-- A versão 1.0.40 (novidades, push, publicar) só com confirmação do João.
+- Tarefa 6, transição: `player/rota_player.dart` (o player cresce a partir da imagem do destaque).
+- Tarefa 7 feita: «Remover» afastado com um traço (`_barra`), a barra diz porque está desligada, `botaoPerigo` (`tema.dart`) nas
+  confirmações, `escolherAcao` abre junto do rato ou da linha no computador (`design/ancora_menu.dart`), botão «Mais ações» em cada
+  linha, `design/nasce_de.dart` (o botão «Atualizar tudo» estica até à barra). O menu das listas de Ver TV passou a ser o mesmo.
+  Corrigido de caminho: a barra e o cabeçalho do Gestor transbordavam em janelas estreitas (600 a 770 px).
+- Tarefa 8 feita: folha que se arrasta (`_FolhaArrastavel`), saídas 30% mais curtas, `Abanar`, `Estrela`, dicas do rato, raios por
+  tokens, avisos 20×12, «Nome da equipa» por cima do campo. O ▶ redondo do «Continuar a ver» já não existe (é um botão com texto).
+- Próximo: tarefa 9. Emuladores (telemóvel: player ao alto e rodar, crescer/encolher, vídeo do destaque, arrastar folha; TV: L/guia e
+  painel de canais), Windows com cópia, revisão do ramo, apagar `test_fotos/`. Depois a 1.0.40, só com confirmação do João.

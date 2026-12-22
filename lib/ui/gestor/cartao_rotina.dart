@@ -77,6 +77,9 @@ class CartaoRotinaState extends State<CartaoRotina> {
   final _focos = {for (final a in AcaoRotina.values) a: FocusNode(debugLabel: 'Rotina ${a.name}')};
   List<AcaoRotina> _acoes = const [];
 
+  /// Onde estava «Atualizar tudo» quando se carregou nele: a barra de progresso nasce daí.
+  Rect? _botaoAtualizar;
+
   Rotina get _r => widget.rotina;
   ServicoVerificacao get _s => widget.servico;
 
@@ -172,6 +175,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
             ]),
           );
           final barra = _barra(m);
+          final aAtualizar = m == MomentoRotina.aProcurar || m == MomentoRotina.aVerificar;
           return SuperficieVidro(
             padding: EdgeInsets.all(telemovel ? Tokens.e16 : 20),
             child: LayoutBuilder(builder: (context, caixa) {
@@ -187,7 +191,10 @@ class CartaoRotinaState extends State<CartaoRotina> {
                     Row(children: [Expanded(child: textos), const SizedBox(width: Tokens.e24), botoes])
                   else
                     textos,
-                  if (barra != null) ...[const SizedBox(height: Tokens.e16), barra],
+                  if (barra != null) ...[
+                    const SizedBox(height: Tokens.e16),
+                    NasceDe(key: const Key('barra-rotina'), origem: aAtualizar ? _botaoAtualizar : null, child: barra),
+                  ],
                   if (!aoLado) ...[const SizedBox(height: Tokens.e16), botoes],
                 ]),
               );
@@ -200,7 +207,11 @@ class CartaoRotinaState extends State<CartaoRotina> {
     Widget botao(AcaoRotina a) {
       final (icone, rotulo) = _rotulo(a, m);
       final chave = ValueKey(a);
-      void agir() => widget.aoAgir(a);
+      void agir() {
+        if (a == AcaoRotina.atualizar) _botaoAtualizar = _focos[a]!.rect;
+        widget.aoAgir(a);
+      }
+
       final texto = Text(rotulo, maxLines: 1, overflow: TextOverflow.ellipsis);
       final principal = a == acoes.last && a != AcaoRotina.detalhes;
       return principal

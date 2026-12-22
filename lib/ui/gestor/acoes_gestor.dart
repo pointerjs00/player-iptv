@@ -20,6 +20,7 @@ import '../../verificar/exportar.dart';
 import '../../verificar/servico.dart';
 import '../design/design.dart';
 import '../design/mensagens.dart';
+import '../tema.dart' show botaoPerigo;
 import '../poupanca_dados.dart';
 import '../principal/tela_principal.dart';
 import '../verificar/dialogos_gestor.dart';
@@ -244,6 +245,7 @@ class _JanelaRemoverState extends State<_JanelaRemover> {
         TextButton(autofocus: true, onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         FilledButton.icon(
           key: const Key('confirmar-remover'),
+          style: botaoPerigo,
           onPressed: () => Navigator.pop(context, _tambem),
           icon: const Icon(Icons.delete_outline_rounded),
           label: Text(tr('Remover {0}', [nListas(widget.n)])),

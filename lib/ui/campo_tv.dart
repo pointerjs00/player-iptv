@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/abanar.dart';
+
 /// Um campo de texto que se usa com o comando da TV: receber o foco não abre o teclado no
 /// ecrã (fica só de leitura até carregar em OK ou tocar), e as setas cima/baixo saem do campo
 /// em vez de ficarem presas nele. Num campo de várias linhas, a escrever, cima/baixo movem o
@@ -165,7 +167,7 @@ class _CampoTvState extends State<CampoTv> {
         onKeyEvent: _tecla,
         skipTraversal: true,
         canRequestFocus: false,
-        child: TextField(
+        child: Abanar(motivo: widget.decoration.errorText, child: TextField(
           focusNode: _foco,
           controller: widget.controller,
           minLines: widget.minLines,
@@ -184,7 +186,7 @@ class _CampoTvState extends State<CampoTv> {
             setState(() => _aEscrever = false);
             widget.onSubmitted?.call(v);
           },
-        ),
+        )),
       ),
     );
   }

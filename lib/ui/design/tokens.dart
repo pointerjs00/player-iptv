@@ -55,6 +55,9 @@ abstract final class Tokens {
   /// O vermelho do direto, e só dele: fundo do selo, com o texto branco.
   static const direto = Color(0xFFD92D35);
 
+  /// O fundo dos botões que apagam (o branco lê-se com mais de 4,5:1).
+  static const perigo = Color(0xFFB3282F);
+
   // estados (pílulas)
   static const ok = Color(0xFF5EE0A0);
   static const mau = Color(0xFFFF9A9A);
@@ -78,6 +81,8 @@ abstract final class Tokens {
   static const raioCartao = 20.0;
   static const raioBotao = 14.0;
   static const raioCampo = 12.0;
+  static const raioPequeno = 8.0;
+  static const raioMini = 4.0;
   static const raioPilula = 999.0;
 
   // --- espaçamentos ---
@@ -131,6 +136,10 @@ abstract final class Tokens {
   static const duracaoRapida = Duration(milliseconds: 180);
   static const duracaoMedia = Duration(milliseconds: 240);
   static const duracaoLenta = Duration(milliseconds: 320);
+
+  /// Fechar é cerca de 30% mais rápido do que abrir.
+  static const duracaoSaidaRapida = Duration(milliseconds: 120);
+  static const duracaoSaida = Duration(milliseconds: 170);
 
   /// Entrar, crescer, aparecer (Material 3 "emphasized decelerate").
   static const curva = Cubic(0.05, 0.7, 0.1, 1.0);

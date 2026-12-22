@@ -256,7 +256,7 @@ class _Cartao extends StatelessWidget {
       _ => Icons.info_outline,
     };
     final corpo = Container(
-      padding: const EdgeInsets.symmetric(horizontal: Tokens.e16, vertical: Tokens.e12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: Tokens.e12),
       decoration: BoxDecoration(
         color: Tokens.superficie2,
         borderRadius: BorderRadius.circular(Tokens.raioBotao),

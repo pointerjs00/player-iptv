@@ -4,7 +4,6 @@
 library;
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../dados/biblioteca.dart';
@@ -12,6 +11,7 @@ import '../../modelo/conta.dart';
 import '../campo_tv.dart';
 import '../design/design.dart';
 import '../realce_foco.dart';
+import '../tema.dart' show botaoPerigo;
 import '../../idioma/idioma.dart';
 
 enum AcaoLista {
@@ -82,74 +82,19 @@ final _reMac = RegExp(r'^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$');
 /// (Stalker: "portal MAC"; Xtream: o get.php; M3U: a lista).
 String linkParaCopiar(Conta c) => c.tipo == Tipo.stalker ? '${c.endereco} ${c.mac}' : linkConta(c);
 
-/// Engole o OK mantido (as repetições e o soltar) dentro do menu: o OK mantido que abriu o
-/// menu não pode escolher logo uma ação.
-bool _eOk(LogicalKeyboardKey k) => teclasOk.contains(k);
-
-/// O menu de ações de uma lista (centrado, para o comando): devolve a ação escolhida (null =
-/// Voltar). Sem `comGestor` não há "Enviar para o Gestor"; sem `comVerificar` não há "Verificar
-/// agora"; "Copiar link" só no Windows.
+/// O menu de ações de uma lista (ver [escolherAcao]): devolve a escolhida (null = Voltar). Sem
+/// `comGestor` não há "Enviar para o Gestor"; sem `comVerificar` não há "Verificar agora"; "Copiar
+/// link" só no Windows.
 Future<AcaoLista?> mostrarMenuLista(BuildContext context, Lista lista,
         {bool comGestor = true, bool comVerificar = true}) =>
-    showDialog<AcaoLista>(
-      context: context,
-      builder: (ctx) {
-        final tv = ecraTv(ctx);
-        final emWindows = defaultTargetPlatform == TargetPlatform.windows;
-        final acoes = [
-          for (final a in AcaoLista.values)
-            if ((comGestor || a != AcaoLista.enviarGestor) &&
-                (comVerificar || a != AcaoLista.verificar) &&
-                (emWindows || a != AcaoLista.copiarLink))
-              a,
-        ];
-        return Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          includeSemantics: false,
-          onKeyEvent: (_, e) =>
-              e is! KeyDownEvent && _eOk(e.logicalKey) ? KeyEventResult.handled : KeyEventResult.ignored,
-          child: Dialog(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: tv ? 440 : 380),
-              child: Padding(
-                padding: const EdgeInsets.all(Tokens.e16),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e4, Tokens.e8, Tokens.e12),
-                    child: Text(lista.nomeMostrado, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: tv ? 20 : 18, fontWeight: FontWeight.w600)),
-                  ),
-                  // rola em ecrãs baixos (telemóvel na horizontal)
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (final (i, a) in acoes.indexed)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: RealceFoco(
-                        construir: (_, aoMudarFoco) => ListTile(
-                          autofocus: i == 0,
-                          onFocusChange: aoMudarFoco,
-                          leading: Icon(a.iconePara(lista), color: a == AcaoLista.eliminar ? Tokens.mau : Tokens.texto2),
-                          title: Text(a.rotuloPara(lista), style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w500,
-                              color: a == AcaoLista.eliminar ? Tokens.mau : null)),
-                          subtitle: Text(a.explicacaoPara(lista),
-                              style: TextStyle(fontSize: tv ? 14 : 12.5, color: Tokens.texto2)),
-                          onTap: () => Navigator.pop(ctx, a),
-                        ),
-                      ),
-                    ),
-                      ]),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        );
-      },
-    );
+    escolherAcao<AcaoLista>(context, titulo: lista.nomeMostrado, acoes: [
+      for (final a in AcaoLista.values)
+        if ((comGestor || a != AcaoLista.enviarGestor) &&
+            (comVerificar || a != AcaoLista.verificar) &&
+            (defaultTargetPlatform == TargetPlatform.windows || a != AcaoLista.copiarLink))
+          AcaoMenu(a, a.iconePara(lista), a.rotuloPara(lista),
+              explicacao: a.explicacaoPara(lista), perigo: a == AcaoLista.eliminar),
+    ]);
 
 /// "Remover lista": pede confirmação (a lista sai com os favoritos e a cache de canais).
 Future<bool> confirmarEliminar(BuildContext context, Lista l) async =>
@@ -161,7 +106,8 @@ Future<bool> confirmarEliminar(BuildContext context, Lista l) async =>
         content: Text(tr('A lista {0} sai de Ver TV (os favoritos e a cache de canais também).', [l.nomeMostrado])),
         actions: [
           TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Remover'))),
+          FilledButton(
+              style: botaoPerigo, onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Remover'))),
         ],
       ),
     ) ==

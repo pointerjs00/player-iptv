@@ -21,6 +21,7 @@ import 'package:player_iptv/ui/tema.dart';
 import 'package:player_iptv/verificar/estado.dart';
 import 'package:player_iptv/verificar/servico.dart';
 import 'package:player_iptv/verificar/verificador.dart';
+import 'apoio_telemovel.dart' show carregarRoboto;
 
 Widget _app(Widget w) =>
     MaterialApp(theme: temaApp(), builder: (_, c) => TemaConformeRealce(child: c!), home: w);
@@ -44,6 +45,8 @@ class _Rapido extends Verificador {
 }
 
 void main() {
+  // (a letra de teste do Flutter é o dobro da larga: a barra do Gestor não cabia)
+  setUpAll(carregarRoboto);
   late Directory pasta;
   late Biblioteca bib;
   late AreaGestor area;

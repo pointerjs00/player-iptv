@@ -290,7 +290,7 @@ class _Colunas extends StatelessWidget {
                     height: 3 + (altura - 3) * (maximo == 0 ? 0 : valores[i].inSeconds / maximo),
                     decoration: BoxDecoration(
                       color: maximo > 0 && valores[i].inSeconds == maximo ? Tokens.acento : Tokens.acento2.withValues(alpha: .55),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(Tokens.raioMini),
                     ),
                   ),
                   const SizedBox(height: 4),

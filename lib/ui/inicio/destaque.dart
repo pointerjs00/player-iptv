@@ -265,8 +265,8 @@ class Destaque extends StatelessWidget {
       ),
     );
     final oFavorito = favorito ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos');
-    final icone = Icon(favorito ? Icons.star_rounded : Icons.star_outline_rounded,
-        size: 22, color: favorito ? Tokens.aviso : Tokens.texto, semanticLabel: telemovel ? oFavorito : null);
+    final icone = Estrela(marcada: favorito, de: canal.chave,
+        tamanho: 22, apagada: Tokens.texto, rotulo: telemovel ? oFavorito : null);
     // no telemóvel só a estrela: os três cabem numa linha
     final estrela = telemovel
         ? OutlinedButton(

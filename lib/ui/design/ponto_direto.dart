@@ -70,7 +70,7 @@ class SeloDireto extends StatelessWidget {
     final t = tamanho ?? (ecraTv(context) ? 14.0 : 12.5);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: t * .65, vertical: t * .22),
-      decoration: BoxDecoration(color: Tokens.direto, borderRadius: BorderRadius.circular(7)),
+      decoration: BoxDecoration(color: Tokens.direto, borderRadius: BorderRadius.circular(Tokens.raioPequeno)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         PontoDireto(tamanho: t * .5, cor: Colors.white),
         SizedBox(width: t * .45),

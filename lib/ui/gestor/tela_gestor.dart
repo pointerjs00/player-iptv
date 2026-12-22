@@ -178,7 +178,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       return n == 1 ? tr('1 lista marcada') : tr('{0} listas marcadas', [n]);
     }
     final n = _doFiltro().length;
-    if (n == 0) return tr('Nenhuma lista');
+    if (n == 0) return tr('Nenhuma lista aqui. Muda de filtro ou marca listas para usar estas ações.');
     if (_pesquisa.text.trim().isNotEmpty) return n == 1 ? tr('1 lista encontrada') : tr('{0} listas encontradas', [n]);
     if (_filtro == null) return n == 1 ? tr('A única lista') : tr('Todas as {0} listas', [n]);
     return '${nListas(n)}: ${tr(_filtros.firstWhere((f) => f.$1 == _filtro).$3)}';
@@ -427,7 +427,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                 LayoutBuilder(builder: (context, caixa) {
                   // a letra do sistema conta: com ela grande, a barra passa à forma do telemóvel
                   final largura = caixa.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-                  return _barra(alvo, telemovel || largura < 640, curta: largura < 900);
+                  return _barra(alvo, telemovel || largura < 770, curta: largura < 1000);
                 }),
               ),
               if (ecraTv(context) && _g.listas.isNotEmpty)
@@ -513,16 +513,18 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       label: Text(tr('Como verificar')),
     );
     final titulo = Text(tr('As minhas listas'), style: _titulo);
-    if (telemovel) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Widget empilhado() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         titulo,
         const SizedBox(height: Tokens.e8),
         procurar,
         Wrap(alignment: WrapAlignment.spaceBetween, children: [marcar, como]),
       ]);
-    }
+    if (telemovel) return empilhado();
     return LayoutBuilder(
-      builder: (context, caixa) => Row(children: [
+      // (numa janela estreita, ou com a letra grande, também não cabem lado a lado)
+      builder: (context, caixa) => caixa.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 560
+          ? empilhado()
+          : Row(children: [
         if (caixa.maxWidth >= 680) Expanded(child: titulo) else const Spacer(),
         SizedBox(width: caixa.maxWidth >= 900 ? 280 : 220, child: procurar),
         const SizedBox(width: Tokens.e8),
@@ -616,20 +618,28 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       liveRegion: true,
       child: Text(_textoAlvo(),
           key: const Key('alvo'),
-          maxLines: 1,
+          maxLines: liga ? 1 : 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
               fontWeight: FontWeight.w500, color: _marcadas.isEmpty ? Tokens.texto2 : Tokens.texto)),
     );
     void Function()? fazer(_Acao a) => liga ? () => unawaited(_fazer(a, _alvo())) : null;
     const acoes = [_Acao.verificar, _Acao.enviar, _Acao.guardar, _Acao.remover];
+    // «Remover» à parte: um dedo (ou um clique) ao lado de «Guardar» não apaga listas
+    Widget traco(double margem) => Container(
+        key: const Key('traco-remover'),
+        width: 1,
+        height: 28,
+        margin: EdgeInsets.symmetric(horizontal: margem),
+        color: Tokens.bordaVidro);
     final Widget corpo;
     if (telemovel) {
       const curtos = ['Verificar', 'Enviar', 'Guardar', 'Remover'];
       corpo = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0), child: texto),
         Row(children: [
-          for (final (i, a) in acoes.indexed)
+          for (final (i, a) in acoes.indexed) ...[
+            if (a == _Acao.remover) traco(Tokens.e12),
             Expanded(
               child: TextButton(
                 key: ValueKey('acao-${a.name}'),
@@ -650,6 +660,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                 ]),
               ),
             ),
+          ],
         ]),
       ]);
     } else {
@@ -658,7 +669,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
         child: Row(children: [
           Expanded(child: texto),
           const SizedBox(width: Tokens.e12),
-          for (final a in acoes)
+          for (final a in acoes) ...[
+            if (a == _Acao.remover) Padding(padding: const EdgeInsets.only(left: Tokens.e8), child: traco(Tokens.e8)),
             Padding(
               padding: const EdgeInsets.only(left: Tokens.e8),
               child: a == _Acao.enviar
@@ -676,6 +688,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
                       icon: Icon(_rotulo(a).$1, size: 20),
                       label: Text(curta && a == _Acao.guardar ? tr('Guardar') : _rotulo(a).$2)),
             ),
+          ],
         ]),
       );
     }

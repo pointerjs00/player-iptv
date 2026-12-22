@@ -234,9 +234,9 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
         excludeSemantics: true,
         child: Material(
           color: Tokens.superficie3,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(Tokens.raioPequeno),
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(Tokens.raioPequeno),
             focusNode: no,
             canRequestFocus: aoTocar != null,
             onTap: aoTocar,
@@ -280,7 +280,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: extremo ? Tokens.acento : (dentro ? Tokens.superficie3 : null),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(Tokens.raioPequeno),
             border: comFoco ? Border.all(color: Tokens.anelFoco, width: 4) : null,
           ),
           child: Text('${d.day}',
@@ -348,7 +348,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: Tokens.e16),
         decoration: BoxDecoration(
           color: Tokens.superficie2,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(Tokens.raioBotao),
           border: destaque ? Border.all(color: Tokens.acento, width: 2) : null,
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -395,7 +395,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
         padding: const EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: 10),
         decoration: BoxDecoration(
           color: Tokens.superficie2,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(Tokens.raioBotao),
           border: Border.all(color: destaque ? Tokens.acento : Colors.transparent, width: 2),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1924,8 +1924,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                       trailing: ExcludeFocus(
                         child: IconButton(
                           tooltip: fav ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos'),
-                          icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded,
-                              color: fav ? Tokens.aviso : Tokens.texto2, size: tv ? 28 : 24),
+                          icon: Estrela(marcada: fav, de: c.id, tamanho: tv ? 28 : 24),
                           onPressed: favorito,
                           // no telemóvel, um alvo de 48 × 48 (também numa janela estreita do
                           // computador, onde o tema não junta a margem de toque)

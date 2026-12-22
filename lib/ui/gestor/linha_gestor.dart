@@ -110,6 +110,18 @@ class LinhaGestor extends StatelessWidget {
           Expanded(flex: 6, child: Align(alignment: Alignment.centerLeft, child: _estado(telemovel: false))),
           const SizedBox(width: Tokens.e12),
           SizedBox(width: 92, child: aqui),
+          // com o comando, as mesmas ações estão na tecla Menu
+          if (!ecraTv(context))
+            ExcludeFocus(
+              child: IconButton(
+                tooltip: tr('Mais ações'),
+                visualDensity: VisualDensity.compact,
+                iconSize: 20,
+                color: Tokens.texto2,
+                icon: const Icon(Icons.more_vert_rounded),
+                onPressed: aoMenu,
+              ),
+            ),
         ]),
       );
     }
