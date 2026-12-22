@@ -198,6 +198,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     final gestor = t.widget<TelaGestor>(find.byType(TelaGestor, skipOffstage: false)).servico;
     final verTv = t.widget<TelaInicio>(find.byType(TelaInicio, skipOffstage: false)).servico!;
+    expect(gestor.aoLerCanais, isNotNull, reason: 'os canais lidos guardam-se para Ver TV');
     final dono = Object();
     addTearDown(() => SinalPlayer.instancia.fechar(dono));
     SinalPlayer.instancia.abrir(dono);

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/importar/importar.dart';
+import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/tarefas/servico_tarefas.dart';
 import 'package:player_iptv/ui/design/componentes.dart';
@@ -110,6 +111,8 @@ void main() {
         body: TelaGestor(
             biblioteca: bib, area: area, servico: ServicoVerificacao(bib, colecao: area), tarefas: tarefas))));
     await t.pump();
+    await t.runAsync(() => area.guardarCanais(area.listas.single,
+        ConteudoLista(const ['G'], const [Canal(id: '1', nome: 'c', grupo: 'G', url: 'u')])));
     await t.tap(cartao('Exportar'));
     await t.pumpAndSettle();
     semPlayer(t, 'passo enviar');
@@ -126,6 +129,8 @@ void main() {
     await t.pump();
     final resultado = tarefas.recentes.first.resultado ?? '';
     expect(resultado, '1 lista enviada para Ver TV · 1 nova');
+    // os canais que a verificação leu foram com ela
+    expect(await t.runAsync(() => bib.dataCache(bib.listas.single.id)), isNotNull);
     expect(_resto.hasMatch(resultado), isFalse);
     semPlayer(t, 'depois de enviar');
   });

@@ -195,6 +195,94 @@ void main() {
       expect((await Biblioteca.abrir(pasta)).listas.first.favorita, isTrue);
     });
 
+    group('os canais guardados no Gestor', () {
+      final canais = ConteudoLista(const ['N'], const [Canal(id: 'novo', nome: 'n', grupo: 'N', url: 'u')]);
+      Future<List<String>?> ids(String id) async => (await b.canaisEmCache(id))?.canais.map((c) => c.id).toList();
+
+      test('enviar leva os canais: Ver TV já os tem sem abrir a lista', () async {
+        for (final l in g.listas) {
+          await g.guardarCanais(l, canais);
+          // os que Ver TV já tinha são mais antigos
+        }
+        for (final f in Directory('${pasta.path}${Platform.pathSeparator}canais').listSync().whereType<File>()) {
+          f.setLastModifiedSync(DateTime(2026, 1, 1));
+        }
+        await b.receber(g.listas, ModoEnvio.adicionar, canaisDe: g.canaisGuardados);
+        expect(await ids(b.listas.first.id), ['novo'], reason: 'a que já lá estava');
+        expect(await ids(b.listas.last.id), ['novo'], reason: 'a nova');
+        for (final l in g.listas) {
+          expect(await g.canaisGuardados(l.id), isNull, reason: 'mudaram de sítio');
+        }
+      });
+
+      test('os canais mais recentes de Ver TV ficam', () async {
+        await g.guardarCanais(g.listas.first, canais);
+        (await g.canaisGuardados(g.listas.first.id))!.setLastModifiedSync(DateTime(2026, 1, 1));
+        await b.receber(g.listas, ModoEnvio.adicionar, canaisDe: g.canaisGuardados);
+        expect(await ids(b.listas.first.id), ['1']);
+        expect(await g.canaisGuardados(g.listas.first.id), isNull, reason: 'já não servem');
+      });
+
+      test('sem canais guardados, ou se falhar a mudá-los, o envio faz-se na mesma', () async {
+        final r = await b.receber(g.listas, ModoEnvio.adicionar, canaisDe: g.canaisGuardados);
+        expect((r.adicionadas, r.atualizadas), (1, 1));
+        expect(await ids(b.listas.first.id), ['1']);
+        final r2 = await b.receber(g.listas, ModoEnvio.adicionar,
+            canaisDe: (_) async => throw const FileSystemException('bloqueado'));
+        expect((r2.adicionadas, r2.atualizadas), (0, 0));
+        await b.receber(g.listas, ModoEnvio.adicionar, canaisDe: (_) async => File('${pasta.path}/nao_existe'));
+        expect(await ids(b.listas.first.id), ['1']);
+      });
+
+      test('saem com a lista: remover, limpar e passar a não funcionar', () async {
+        final [x, y] = g.listas;
+        await g.guardarCanais(x, canais);
+        await g.guardarCanais(y, canais);
+        expect(await g.canaisGuardados(x.id), isNotNull);
+        await g.registarVerificacao(y.id, _u('funciona', 10));
+        expect(await g.canaisGuardados(y.id), isNotNull);
+        await g.registarVerificacao(y.id, _u('nao_funciona', 11));
+        expect(await g.canaisGuardados(y.id), isNull);
+        await g.remover([x.id]);
+        expect(await g.canaisGuardados(x.id), isNull);
+        await g.guardarCanais(y, canais);
+        await g.limpar();
+        expect(await g.canaisGuardados(y.id), isNull);
+      });
+
+      test('uma lista que já saiu, ou que sai a meio da escrita, não deixa ficheiro', () async {
+        final [x, y] = g.listas;
+        final escrita = g.guardarCanais(x, canais);
+        final saida = g.remover([x.id]);
+        await Future.wait([escrita, saida]);
+        expect(await g.canaisGuardados(x.id), isNull);
+        await g.remover([y.id]);
+        await g.guardarCanais(y, canais);
+        expect(await g.canaisGuardados(y.id), isNull);
+      });
+
+      test('um restauro sem a lista apaga-os', () async {
+        await g.guardarCanais(g.listas.first, canais);
+        final id = g.listas.first.id;
+        await g.restaurar([], substituir: true);
+        expect(await g.canaisGuardados(id), isNull);
+      });
+
+      test('ao abrir saem os órfãos e os de há mais de 7 dias', () async {
+        final [x, y] = g.listas;
+        await g.guardarCanais(x, canais);
+        await g.guardarCanais(y, canais);
+        (await g.canaisGuardados(x.id))!.setLastModifiedSync(DateTime.now().subtract(const Duration(days: 8)));
+        (await g.canaisGuardados(y.id))!.setLastModifiedSync(DateTime.now().subtract(const Duration(days: 1)));
+        final orfao = File('${(await g.canaisGuardados(y.id))!.parent.path}${Platform.pathSeparator}orfao.json')
+          ..writeAsStringSync('{}');
+        final r = await AreaGestor.abrir(pasta);
+        expect(await r.canaisGuardados(x.id), isNull);
+        expect(await r.canaisGuardados(y.id), isNotNull);
+        expect(orfao.existsSync(), isFalse);
+      });
+    });
+
     test('M2: se a gravação falhar, o Player fica como estava (memória = disco) e o erro chega', () async {
       final antes = [for (final l in b.listas) (hostDe(l.conta.endereco), l.ultima?.estado)];
       // o ficheiro passa a ser uma pasta: a troca atómica (rename) falha

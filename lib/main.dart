@@ -202,7 +202,8 @@ class AppPlayerIptv extends StatefulWidget {
 class _AppPlayerIptvState extends State<AppPlayerIptv> {
   // um só ritmo por servidor para o Gestor e para o Player: nunca batem ao mesmo servidor ao mesmo tempo
   final _ritmo = RitmoHost();
-  late final _servico = ServicoVerificacao(widget.biblioteca, colecao: widget.area, ritmo: _ritmo);
+  late final _servico = ServicoVerificacao(widget.biblioteca,
+      colecao: widget.area, ritmo: _ritmo, aoLerCanais: widget.area.guardarCanais);
   late final _servicoPlayer = ServicoVerificacao(widget.biblioteca, ritmo: _ritmo);
   // ver um canal faz pausa na verificação do Gestor (a de uma lista, pedida em Ver TV, segue)
   late final PausaDuranteOPlayer _pausa;

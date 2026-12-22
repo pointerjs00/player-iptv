@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/importar/importar.dart';
+import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/protocolos/protocolo.dart';
 import 'package:player_iptv/rede/http.dart';
@@ -455,6 +456,50 @@ void main() {
     expect(f.pico, 1);
     expect(daBib(x)!.ultima, isNull);
     expect(daBib(y)!.ultima?.estado, 'funciona');
+  });
+
+  group('os canais lidos', () {
+    final canais = ConteudoLista(const ['G'], const [Canal(id: '1', nome: 'c', grupo: 'G', url: 'u')]);
+
+    /// Lê `conteudo` e dá os resultados pedidos, um por volta.
+    Future<List<String>> entregues(ConteudoLista? conteudo, List<ResultadoVerificacao> voltas,
+        {Future<void> Function()? ao}) async {
+      final l = (await juntar(1)).single;
+      final r = <String>[];
+      final s = ServicoVerificacao(bib,
+          verificador: _Funcao((c, volta, can) async {
+            (Zone.current[progressoZona] as ProgressoVerificacao).conteudo = conteudo;
+            return voltas[volta - 1];
+          }),
+          ritmo: RitmoHost(intervalo: Duration.zero),
+          aoLerCanais: (l, c) async {
+            r.add(l.id);
+            expect(identical(c, conteudo), isTrue);
+            await ao?.call();
+          });
+      await s.verificar(l).timeout(const Duration(seconds: 5));
+      expect(s.ocupado, isFalse);
+      return [for (final id in r) id == l.id ? 'a certa' : id];
+    }
+
+    const ok = ResultadoVerificacao(EstadoV.funciona, 'ok');
+    const inc = ResultadoVerificacao(EstadoV.inconclusivo, 'tempo esgotado');
+    const mau = ResultadoVerificacao(EstadoV.naoFunciona, 'sem imagem');
+
+    test('seguem os de uma que funciona', () async => expect(await entregues(canais, [ok]), ['a certa']));
+    test('seguem os de uma inconclusiva, uma só vez', () async {
+      expect(await entregues(canais, [inc, ok]), ['a certa']);
+    });
+    test('não seguem os de uma que não funciona', () async => expect(await entregues(canais, [mau]), isEmpty));
+    test('não segue uma lista incompleta nem vazia', () async {
+      expect(await entregues(ConteudoLista(canais.grupos, canais.canais, completa: false), [ok]), isEmpty);
+      expect(await entregues(ConteudoLista(const [], const []), [ok]), isEmpty);
+      expect(await entregues(null, [ok]), isEmpty);
+    });
+    test('se guardar os canais falhar, o resultado conta na mesma', () async {
+      await entregues(canais, [ok], ao: () async => throw const FileSystemException('disco cheio'));
+      expect(bib.listas.single.ultima?.estado, 'funciona');
+    });
   });
 
   group('pausa', () {

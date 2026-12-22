@@ -10,6 +10,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../importar/importar.dart';
+import '../modelo/canal.dart';
 import '../modelo/conta.dart';
 import 'biblioteca.dart';
 
@@ -62,6 +63,7 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
         }
       }
     }
+    await g._arrumarCanais();
     return g;
   }
 
@@ -127,6 +129,7 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
       notifyListeners();
       rethrow;
     }
+    await _apagarCanais(plano.idsSemCache);
     return ResultadoRestauro(plano, desfazer);
   }
 
@@ -134,12 +137,10 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
     final s = ids.toSet();
     _listas.removeWhere((l) => s.contains(l.id));
     await _guardar();
+    await _apagarCanais(s);
   }
 
-  Future<void> limpar() async {
-    _listas.clear();
-    await _guardar();
-  }
+  Future<void> limpar() => remover([for (final l in _listas) l.id]);
 
   @override
   Future<void> registarVerificacao(String id, UltimaVerificacao v) async {
@@ -147,6 +148,57 @@ class AreaGestor extends ChangeNotifier implements ColecaoListas {
     if (l == null) return;
     l.ultima = v;
     await _guardar();
+    // não vai para Ver TV: os canais dela só ocupavam espaço
+    if (v.estado == 'nao_funciona') await _apagarCanais([id]);
+  }
+
+  // Os canais que a verificação leu, até a lista ir para Ver TV (ver [Biblioteca.receber]).
+
+  Directory get _pastaCanais => Directory('${_pasta.path}${Platform.pathSeparator}canais_gestor');
+  File _ficheiroCanais(String id) => File('${_pastaCanais.path}${Platform.pathSeparator}$id.json');
+
+  /// Quanto tempo se guardam os canais de uma lista que não chegou a ser enviada.
+  static const validadeCanais = Duration(days: 7);
+
+  /// Guarda os canais lidos ao verificar `lista`. Se ela já não estiver no Gestor (ou sair a meio
+  /// da escrita), não fica nada.
+  Future<void> guardarCanais(Lista lista, ConteudoLista c) async {
+    if (porId(lista.id) == null) return;
+    await _pastaCanais.create(recursive: true);
+    await escreverAtomico(_ficheiroCanais(lista.id), await textoCanais(c));
+    if (porId(lista.id) == null) await _apagarCanais([lista.id]);
+  }
+
+  /// O ficheiro com os canais guardados desta lista (null = não há).
+  Future<File?> canaisGuardados(String id) async {
+    final f = _ficheiroCanais(id);
+    return await f.exists() ? f : null;
+  }
+
+  Future<void> _apagarCanais(Iterable<String> ids) async {
+    for (final id in ids) {
+      try {
+        final f = _ficheiroCanais(id);
+        if (await f.exists()) await f.delete();
+      } on FileSystemException {
+        // sai na próxima arrumação
+      }
+    }
+  }
+
+  /// Ao abrir: saem os canais de listas que já não existem, os antigos e os restos de escritas.
+  Future<void> _arrumarCanais() async {
+    try {
+      if (!await _pastaCanais.exists()) return;
+      final ficam = {for (final l in _listas) _ficheiroCanais(l.id).path};
+      final limite = DateTime.now().subtract(validadeCanais);
+      await for (final f in _pastaCanais.list()) {
+        if (f is! File) continue;
+        if (!ficam.contains(f.path) || (await f.lastModified()).isBefore(limite)) await f.delete();
+      }
+    } on FileSystemException {
+      // fica para a próxima: o Gestor abre na mesma
+    }
   }
 
   Future<void> _gravacoes = Future.value();

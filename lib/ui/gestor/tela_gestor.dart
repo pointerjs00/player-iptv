@@ -414,6 +414,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
     if (enviar.isEmpty) return _aviso(tr('Já não há listas para enviar.'));
     // o que a tarefa precisa, antes de qualquer await
     final b = _b;
+    final area = _g;
     final ctx = context;
     final aDecorrer = agora.aDecorrer;
     final n = enviar.length;
@@ -422,7 +423,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
       (p) async {
         final ResumoEnvio r;
         try {
-          r = await b.receber(enviar, modo, manter: manter);
+          r = await b.receber(enviar, modo, manter: manter, canaisDe: area.canaisGuardados);
         } catch (e) {
           throw _ErroTarefa(tr('Não foi possível enviar ({0}). As listas de Ver TV não mudaram.', [descreverErro(e)]));
         }

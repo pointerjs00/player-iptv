@@ -481,7 +481,7 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
   /// de canais). As enviadas que já existiam (pela chave) ficam com o resultado do Gestor e
   /// continuam favoritas se já o eram.
   Future<ResumoEnvio> receber(Iterable<Lista> doGestor, ModoEnvio modo,
-      {Set<ManterAoSubstituir> manter = const {}}) async {
+      {Set<ManterAoSubstituir> manter = const {}, Future<File?> Function(String idGestor)? canaisDe}) async {
     final enviadas = {for (final l in doGestor) chave(l.conta): l};
     bool mantem(Lista l) => switch (modo) {
           ModoEnvio.adicionar => true,
@@ -526,7 +526,31 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
         // uma cache que não se apaga já não é usada (o id não volta a existir)
       }
     }
+    if (canaisDe != null) {
+      final ids = {for (final l in _listas) chave(l.conta): l.id};
+      for (final MapEntry(key: k, value: g) in enviadas.entries) {
+        if (ids[k] case final id?) await _receberCanais(id, () => canaisDe(g.id));
+      }
+    }
     return ResumoEnvio(adicionadas: adicionadas, atualizadas: atualizadas, removidas: sair.length);
+  }
+
+  /// Muda para a cache de `id` os canais que a verificação leu, a não ser que os de cá sejam mais
+  /// recentes. O rename guarda a data (a da leitura), que diz ao índice dos Jogos o que mudou.
+  Future<void> _receberCanais(String id, Future<File?> Function() origem) async {
+    try {
+      final f = await origem();
+      if (f == null) return;
+      final daqui = await dataCache(id);
+      if (daqui != null && daqui.isAfter(await f.lastModified())) {
+        await f.delete();
+        return;
+      }
+      await _pastaCanais.create(recursive: true);
+      await _emFila(() => f.rename(_ficheiroCanais(id).path));
+    } on FileSystemException {
+      // as listas já foram enviadas; os canais pedem-se ao abrir a lista
+    }
   }
 
   static bool _mesmoResultado(UltimaVerificacao? a, UltimaVerificacao b) =>
@@ -698,10 +722,7 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
 
   Future<void> guardarCanais(String id, ConteudoLista c) async {
     await _pastaCanais.create(recursive: true);
-    // o JSON de uma lista grande faz-se num isolate (só se mandam os mapas, já simples)
-    final texto = c.canais.length < 2000
-        ? jsonEncode(c.paraJson())
-        : await _codificarNumIsolate(c);
+    final texto = await textoCanais(c);
     await _emFila(() => _escreverAtomico(_ficheiroCanais(id), texto));
   }
 
@@ -747,5 +768,9 @@ ConteudoLista _lerCanais(String texto) => ConteudoLista.deJson(jsonDecode(texto)
 // funções de topo: a closure mandada para o isolate não pode levar o `this` da Biblioteca
 Future<ConteudoLista> _lerCanaisNumIsolate(String caminho) =>
     Isolate.run(() => _lerCanais(File(caminho).readAsStringSync()));
+
+/// Os canais como se gravam em disco. O JSON de uma lista grande faz-se num isolate.
+Future<String> textoCanais(ConteudoLista c) async =>
+    c.canais.length < 2000 ? jsonEncode(c.paraJson()) : await _codificarNumIsolate(c);
 
 Future<String> _codificarNumIsolate(ConteudoLista c) => Isolate.run(() => jsonEncode(c.paraJson()));

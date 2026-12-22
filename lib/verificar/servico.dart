@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../dados/biblioteca.dart';
 import '../dados/preferencias.dart';
+import '../modelo/canal.dart';
 import '../modelo/conta.dart';
 import '../rede/http.dart';
 import 'estado.dart';
@@ -24,7 +25,7 @@ import 'verificador.dart';
 class ServicoVerificacao extends ChangeNotifier {
   ServicoVerificacao(this.biblioteca,
       {ColecaoListas? colecao, Verificador? verificador, int? workers, RitmoHost? ritmo,
-      this.preferencias, DateTime Function()? agora})
+      this.preferencias, this.aoLerCanais, DateTime Function()? agora})
       : _workers = workers, // ignore: prefer_initializing_formals
         colecao = colecao ?? biblioteca,
         verificador = verificador ?? Verificador(),
@@ -36,6 +37,10 @@ class ServicoVerificacao extends ChangeNotifier {
 
   /// Onde se gravam os resultados (o Gestor na app; a biblioteca por omissão).
   final ColecaoListas colecao;
+
+  /// Recebe os canais que a verificação leu de uma lista que funciona ou ficou inconclusiva (uma
+  /// vez por lista, só se vieram todos), para não ser preciso pedi-los outra vez.
+  final Future<void> Function(Lista lista, ConteudoLista conteudo)? aoLerCanais;
   final Verificador verificador;
   final int? _workers;
 
@@ -395,11 +400,27 @@ class ServicoVerificacao extends ChangeNotifier {
     t.aGravar = true;
     try {
       await colecao.registarVerificacao(t.id, paraUltima(r));
+      await _entregarCanais(t, r);
       return true;
     } catch (_) {
       return false;
     } finally {
       t.aGravar = false;
+    }
+  }
+
+  /// Espera pelo fim, para não juntar em memória listas de milhares de canais por escrever. Uma
+  /// falha aqui (disco cheio) não mexe no resultado, que já está gravado.
+  Future<void> _entregarCanais(_Tarefa t, ResultadoVerificacao r) async {
+    final entregar = aoLerCanais;
+    final c = t.progresso.conteudo;
+    if (entregar == null || t.canaisEntregues || r.estado == EstadoV.naoFunciona) return;
+    if (c == null || !c.completa || c.canais.isEmpty) return;
+    t.canaisEntregues = true;
+    try {
+      await entregar(t.lista, c);
+    } catch (_) {
+      // só se perde a poupança: os canais pedem-se ao abrir a lista
     }
   }
 
@@ -479,6 +500,9 @@ class _Tarefa {
 
   /// O que as voltas desta lista já conseguiram (a 2.ª continua daí).
   final progresso = ProgressoVerificacao();
+
+  /// Os canais lidos já seguiram para [ServicoVerificacao.aoLerCanais].
+  bool canaisEntregues = false;
 
   /// A gravar o resultado da volta: `cancelar` ignora-a (o resultado seria gravado na mesma).
   bool aGravar = false;
