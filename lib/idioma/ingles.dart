@@ -1896,8 +1896,8 @@ const textosIngles = <String, String>{
       'The list is already queued.',
   'A procurar listas':
       'Looking for lists',
-  'A rede fica toda para o canal. Continua sozinha quando o fechas.':
-      'The whole connection goes to the channel. It resumes by itself when you close it.',
+  'O servidor dessa lista fica só para o canal. As outras continuam, mais devagar.':
+      'That list’s server is left to the channel. The others go on, more slowly.',
   'A verificar listas':
       'Checking lists',
   'A única lista':
@@ -1974,8 +1974,8 @@ const textosIngles = <String, String>{
       'This device has no app for choosing files. You can add the lists in “Type or paste”.',
   'Experimenta outras fontes ou mais dias.':
       'Try other sources or more days.',
-  'Fazer pausa enquanto vês um canal':
-      'Pause while you watch a channel',
+  'Dar prioridade ao canal que vês':
+      'Give priority to the channel you watch',
   'Fechar os detalhes':
       'Close the details',
   'Feito':
@@ -2220,6 +2220,8 @@ const textosIngles = <String, String>{
       'paused',
   'Acabadas de verificar · {0}':
       'Just checked · {0}',
+  'A verificação continua nos outros servidores · {0} por verificar':
+      'Checking goes on with the other servers · {0} to check',
   'Verificação em pausa enquanto vês · {0} por verificar':
       'Checking paused while you watch · {0} left',
   'Dá em 1 lista que funciona':

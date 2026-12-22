@@ -255,7 +255,8 @@ Maquete: `docs/maquetes/2026-12-22-gestor-espera/`. Tarefas:
 - [x] T1 motor: meta (`metaListas`, 100 de origem, só com mais de 200 listas; `Rotina.meta/naMeta/verificarResto`, `servico.largar`), ordem
   (`ordemDaRotina`: por fonte e por servidor), saltar as que falharam há menos de 3 dias (`saltarFalhadas`, `Rotina.saltadas`), 16 em
   simultâneo no PC, gravações juntas no Gestor com mais de 200 listas, opções em «Como verificar».
-- [ ] T2 verificar enquanto se vê um canal: só o servidor (e o MAC) da lista aberta espera; no máximo 4 ao mesmo tempo.
+- [x] T2 verificar enquanto se vê um canal: `SinalPlayer.conta` + `servico.verCanalDe` (o servidor e o MAC da lista aberta esperam; das outras,
+  4 ao mesmo tempo). Sem se saber a conta, pausa como antes.
 - [ ] T3 cartão novo e fila «Ver já».
 - [ ] T4 lista por servidor, motivos curtos, filtro por motivo.
 - [ ] T5 Detalhes.

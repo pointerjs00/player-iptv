@@ -114,7 +114,7 @@ class JanelaPlayer {
 
   Future<void> _mostrar(Map<String, dynamic> msg, void Function(String motivo)? aoFalhar) async {
     final novo = !_sinal.aberto;
-    _sinal.abrir(this);
+    _sinal.abrir(this, conta: _listaDe?.call(msg['i'] as int).conta);
     // só ao abrir a janela: a trocar de canal já se disse
     if (novo && _sinal.aviso != null) msg['aviso'] = _sinal.aviso;
     if (_ligacao != null) {
@@ -253,6 +253,7 @@ class JanelaPlayer {
       _enviar({'tipo': 'fonte', 'pedido': m['pedido'], 'erro': 'canal desconhecido'});
       return;
     }
+    _sinal.abrir(this, conta: lista.conta);
     _aoVer?.call(_canais[i]);
     try {
       final f = await Protocolo.para(lista.conta).fonte(lista.conta, _canais[i]);

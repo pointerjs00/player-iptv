@@ -17,8 +17,8 @@ List<Widget> opcoesVerificacao(
     [
       InterruptorOpcao(
           key: const Key('pausar-ao-ver'),
-          titulo: tr('Fazer pausa enquanto vês um canal'),
-          explicacao: tr('A rede fica toda para o canal. Continua sozinha quando o fechas.'),
+          titulo: tr('Dar prioridade ao canal que vês'),
+          explicacao: tr('O servidor dessa lista fica só para o canal. As outras continuam, mais devagar.'),
           valor: p.pausarAoVer,
           aoMudar: (v) => mudar(() => p.pausarAoVer = v)),
       InterruptorOpcao(

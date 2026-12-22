@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/guia/programa.dart';
+import 'package:player_iptv/desporto/onde_ver.dart';
 import 'package:player_iptv/janelas/janela_player.dart';
 import 'package:player_iptv/janelas/sinal_player.dart';
 import 'package:player_iptv/modelo/canal.dart';
@@ -107,6 +108,21 @@ void main() {
       player.destroy();
       await ate(() => !sinal.aberto);
       expect(sinal.aberto, isFalse);
+    });
+
+    test('ao mudar de fonte, passa a ser a conta da lista dessa fonte', () async {
+      final sinal = SinalPlayer();
+      int? p;
+      String? tk;
+      final j = JanelaPlayer.paraTestes((porta, t) async => (p, tk) = (porta, t), sinal: sinal);
+      addTearDown(j.fechar);
+      final outra = Lista(id: 'z', ordem: 2, conta: contaDeLinha('http://127.0.0.1:9/get.php?username=u&password=p')!);
+      await j.mostrarFontes([FonteCanal(_lista, _canais[0]), FonteCanal(outra, _canais[0])]);
+      expect(sinal.conta, _lista.conta);
+      final l = await LigacaoPrincipal.ligar(p!, token: tk!, aoFechar: () {});
+      l.fonte(1).ignore();
+      await ate(() => sinal.conta == outra.conta);
+      expect(sinal.conta, outra.conta);
     });
 
     test('desliga se o player não chegar a abrir', () async {

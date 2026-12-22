@@ -69,6 +69,7 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
       imagemInicial: origem?.imagem,
     ),
     origem: origem,
+    conta: conta,
   );
   return atual.value;
 }
@@ -94,6 +95,7 @@ Future<void> abrirFontes(BuildContext context, List<FonteCanal> fontes,
   }
   final canais = [for (final f in fontes) f.canal];
   final resolver = resolverDasFontes(fontes);
+  final dono = Object();
   await _mostrarPagina(
     context,
     (aoSair, aoRodar) => PlayerCanais(
@@ -106,13 +108,17 @@ Future<void> abrirFontes(BuildContext context, List<FonteCanal> fontes,
       trocaAutomatica: trocaAutomatica,
       aoFuncionar: aoFuncionar == null ? null : (i) => aoFuncionar(fontes[i]),
       resolver: (c, {continuar = false}) {
-        if (!continuar) aoVer?.call(fontes[_indiceDe(fontes, c)]);
+        final i = _indiceDe(fontes, c);
+        if (i >= 0) SinalPlayer.instancia.abrir(dono, conta: fontes[i].lista.conta);
+        if (!continuar) aoVer?.call(fontes[i]);
         return resolver(c);
       },
       aoSair: aoSair,
       criarSessao: criarSessaoDireto,
       aoTempoVisto: tempoVistoDasFontes(fontes),
     ),
+    dono: dono,
+    conta: fontes.first.lista.conta,
   );
 }
 
@@ -145,11 +151,11 @@ void Function(Canal canal, Duration tempo) tempoVistoDasFontes(List<FonteCanal> 
 /// `aoRodar` é null na TV (sempre deitada).
 typedef _FazerPlayer = Widget Function(VoidCallback aoSair, ValueChanged<bool>? aoRodar);
 
-Future<void> _mostrarPagina(BuildContext context, _FazerPlayer player, {OrigemPlayer? origem}) async {
+Future<void> _mostrarPagina(BuildContext context, _FazerPlayer player, {OrigemPlayer? origem, Object? dono, Conta? conta}) async {
   // o sinal dá-se aqui e não no initState/dispose da página: quem o ouve faz setState, e aí
   // estaria a meio de uma construção
-  final dono = Object();
-  SinalPlayer.instancia.abrir(dono);
+  dono ??= Object();
+  SinalPlayer.instancia.abrir(dono, conta: conta);
   try {
     await Navigator.of(context).push(RotaPlayer(pagina: _PaginaPlayer(player: player), origem: origem));
   } finally {

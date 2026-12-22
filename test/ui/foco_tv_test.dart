@@ -608,7 +608,7 @@ void main() {
       for (final (abrir, dentro) in [
         (find.text('Escrever ou colar'), ['Portal MAC', '[campo', 'Juntar e verificar']),
         (find.text('Mudar fontes'), ['As de Ver TV', 'Hoje', 'Enviar também as inconclusivas']),
-        (find.text('Como verificar'), ['Fazer pausa enquanto vês um canal', 'Listas ao mesmo tempo', 'Feito']),
+        (find.text('Como verificar'), ['Dar prioridade ao canal que vês', 'Listas ao mesmo tempo', 'Feito']),
         (find.text('Guardar em ficheiro'), ['Accounts.json', 'Ficheiros .ini']),
       ]) {
         await t.ensureVisible(abrir);

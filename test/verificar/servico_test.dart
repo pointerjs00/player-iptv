@@ -86,6 +86,37 @@ void main() {
 
   Lista? daBib(Lista l) => bib.listas.where((x) => x.id == l.id).firstOrNull;
 
+  test('enquanto se vê um canal: o servidor e o MAC dele esperam, os outros continuam (4 de cada vez)', () async {
+    final falso = _Falso();
+    final s = ServicoVerificacao(bib, verificador: falso, ritmo: RitmoHost(intervalo: Duration.zero), workers: 8);
+    await bib.adicionar([
+      for (var i = 0; i < 12; i++) Importada(contaDeLinha('http://s$i.com/c/ 00:1A:79:00:00:${(i + 10)}')!),
+      Importada(contaDeLinha('http://outro.com/c/ 00:1A:79:00:00:10')!), // o MAC da s0
+    ]);
+    final fim = s.verificarVarias(bib.listas);
+    await _ate(() => falso.comecadas.length == 8);
+    s.verCanalDe(bib.listas.first.conta);
+    await _ate(() => s.passos[bib.listas.first.id] == 'na fila');
+    falso.comecadas.clear();
+    String end(int i) => bib.listas[i].conta.endereco;
+    for (var i = 1; i < 12; i++) {
+      falso.soltar(end(i));
+    }
+    await _ate(() => s.feitas == 11);
+    await _dar();
+    expect(s.feitas, 11);
+    expect(falso.comecadas, isNot(contains(end(0))));
+    expect(falso.comecadas, isNot(contains(end(12))), reason: 'o mesmo MAC noutro servidor também espera');
+    expect((s.workers, s.esperaPeloCanal, s.emPausa), (4, true, false));
+    s.verCanalDe(null);
+    expect((s.workers, s.esperaPeloCanal), (8, false));
+    falso
+      ..soltar(end(0))
+      ..soltar(end(12));
+    await fim;
+    expect(falso.comecadas, containsAll([end(0), end(12)]));
+  });
+
   test('no computador, com mais de 200 listas, são 16 ao mesmo tempo (se não se escolheu outro número)', () async {
     final prefs = Preferencias.omissao();
     final falso = _Falso();

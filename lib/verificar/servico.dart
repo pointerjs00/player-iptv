@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -52,11 +53,44 @@ class ServicoVerificacao extends ChangeNotifier {
   /// `_servir`: baixá-lo não cancela as que correm, só atrasa as novas).
   /// No computador, com muitas listas e sem ninguém ter escolhido outro número, são o dobro.
   int get workers {
+    final n = _normais;
+    return _aVer == null ? n : min(n, _maxAoVer);
+  }
+
+  int get _normais {
     final n = _workers ?? _opcoes.listasEmSimultaneo;
     return _workers == null && _computador && total > muitasListas && n == Preferencias.padraoListasEmSimultaneo
         ? n * 2
         : n;
   }
+
+  /// Quantas ao mesmo tempo enquanto se vê um canal.
+  static const _maxAoVer = 4;
+
+  /// A conta do canal que se está a ver (null = nenhum).
+  Conta? get aVer => _aVer;
+  Conta? _aVer;
+
+  /// Está a ver-se um canal desta conta: as listas do servidor e do MAC dela esperam (as que estavam a
+  /// meio voltam ao início da fila) e as outras continuam, mais devagar. Null = já não se vê nada.
+  void verCanalDe(Conta? c) {
+    if (c == _aVer) return;
+    _aVer = c;
+    for (final t in _emCurso) {
+      if (_reservada(t.lista.conta)) _interromper(t);
+    }
+    notifyListeners();
+    _servir();
+  }
+
+  bool _reservada(Conta c) {
+    final v = _aVer;
+    return v != null && (_host(c) == _host(v) || (_mac(v).isNotEmpty && _mac(c) == _mac(v)));
+  }
+
+  /// Só faltam as do servidor do canal que se está a ver.
+  bool get esperaPeloCanal =>
+      _aVer != null && ocupado && _emCurso.isEmpty && [..._fila, ..._reteste].every((t) => _reservada(t.lista.conta));
 
   final bool _computador;
 
@@ -255,14 +289,16 @@ class ServicoVerificacao extends ChangeNotifier {
   void pausar() {
     if (emPausa) return;
     _inicioPausa = _agora();
-    for (final t in _emCurso) {
-      // as que Parar já cancelou e ainda estão a sair não voltam
-      if (t.aGravar || t.cancelamento!.cancelado) continue;
-      t.interrompida = true;
-      passos[t.id] = t.r1 == null ? _passoNaFila : _passoReteste;
-      t.cancelamento?.cancelar();
-    }
+    _emCurso.forEach(_interromper);
     notifyListeners();
+  }
+
+  void _interromper(_Tarefa t) {
+    // as que Parar já cancelou e ainda estão a sair não voltam
+    if (t.aGravar || t.cancelamento!.cancelado) return;
+    t.interrompida = true;
+    passos[t.id] = t.r1 == null ? _passoNaFila : _passoReteste;
+    t.cancelamento?.cancelar();
   }
 
   void retomar() {
@@ -429,6 +465,7 @@ class ServicoVerificacao extends ChangeNotifier {
       final c = _fila[i].lista.conta;
       final m = _mac(c);
       if (m.isNotEmpty && _macsOcupados.contains(m)) continue;
+      if (_reservada(c)) continue;
       final n = _hostsOcupados[_host(c)] ?? 0;
       if (n >= _maxPorServidor) continue;
       if (_dificil(_fila[i])) {
@@ -449,7 +486,7 @@ class ServicoVerificacao extends ChangeNotifier {
       final c = _reteste[i].lista.conta;
       final m = _mac(c);
       if (m.isNotEmpty && _macsOcupados.contains(m)) continue;
-      if ((_hostsOcupados[_host(c)] ?? 0) == 0) return i;
+      if (!_reservada(c) && (_hostsOcupados[_host(c)] ?? 0) == 0) return i;
     }
     return null;
   }

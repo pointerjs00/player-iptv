@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/dados/preferencias.dart';
+import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/janelas/sinal_player.dart';
 import 'package:player_iptv/verificar/pausa_player.dart';
 import 'package:player_iptv/verificar/servico.dart';
@@ -81,6 +82,21 @@ void main() {
     s.pausar();
     prefs.volume = 10; // outra preferência não mexe na pausa
     expect(s.emPausa, isTrue);
+  });
+
+  testWidgets('sabendo a lista que se vê, só o servidor dela espera; volta 10 s depois de fechar', (t) async {
+    final p = PausaDuranteOPlayer(s, sinal);
+    addTearDown(p.dispose);
+    final c1 = contaDeLinha('http://um.pt/get.php?username=u&password=p')!, c2 = contaDeLinha('http://dois.pt/get.php?username=u&password=p')!;
+    sinal.abrir(dono, conta: c1);
+    expect((s.emPausa, s.aVer), (false, c1));
+    sinal.abrir(dono, conta: c2);
+    expect(s.aVer, c2);
+    sinal.fechar(dono);
+    await t.pump(const Duration(seconds: 9));
+    expect(s.aVer, c2);
+    await t.pump(const Duration(seconds: 2));
+    expect(s.aVer, isNull);
   });
 
   testWidgets('depois de dispose o sinal não faz nada e não ficam temporizadores', (t) async {

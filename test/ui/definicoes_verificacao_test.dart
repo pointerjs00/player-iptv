@@ -39,7 +39,7 @@ void main() {
 
   /// As três primeiras opções são os interruptores; a seguir vêm os números.
   Future<void> passarInterruptores(WidgetTester t) async {
-    expect(textosFocados(), contains('Fazer pausa enquanto vês um canal'));
+    expect(textosFocados(), contains('Dar prioridade ao canal que vês'));
     for (var i = 0; i < 3; i++) {
       await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     }
@@ -47,7 +47,7 @@ void main() {
 
   testWidgets('Verificação mostra as opções por ordem, com as descrições do mockup', (t) async {
     await abrir(t);
-    final ordem = ['Fazer pausa enquanto vês um canal', 'Voltar a testar as inconclusivas', 'Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal', 'Canais de teste'];
+    final ordem = ['Dar prioridade ao canal que vês', 'Voltar a testar as inconclusivas', 'Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal', 'Canais de teste'];
     final ys = [for (final o in ordem) t.getTopLeft(find.text(o)).dy];
     expect([...ys]..sort(), ys, reason: 'ordem de cima para baixo');
     for (final d in [
