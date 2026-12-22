@@ -1,0 +1,37 @@
+ecrã 960x540 60 Hz TV
+ver tv: descer                 16.7ms n= 117 fora=  7 perdidas= 77 construir=0.6/3.1/4.0 desenhar=2.8/17.2/20.5
+ver tv: subir                  16.7ms n= 131 fora=  0 perdidas=126 construir=0.3/2.8/3.9 desenhar=2.2/5.2/14.2
+ver tv: vídeo do destaque      16.7ms n= 102 fora=  0 perdidas=141 construir=0.2/2.3/3.1 desenhar=2.1/5.0/5.7
+secção Jogos (1.ª)             16.7ms n=  43 fora=  8 perdidas=  5 construir=0.8/2.4/4.2 desenhar=15.5/17.8/18.4
+secção Gestor (1.ª)            16.7ms n=  39 fora=  5 perdidas=  0 construir=0.9/3.7/4.1 desenhar=15.5/17.9/20.1
+secção Definições (1.ª)        16.7ms n=  39 fora=  9 perdidas=  0 construir=0.8/3.9/3.9 desenhar=15.4/22.0/22.3
+secção Ver TV (1.ª)            16.7ms n=  62 fora=  0 perdidas= 31 construir=0.7/3.5/3.6 desenhar=2.1/5.3/7.4
+secção Jogos (2.ª)             16.7ms n=  42 fora=  0 perdidas=  3 construir=0.8/3.7/3.9 desenhar=2.1/4.7/5.1
+secção Gestor (2.ª)            16.7ms n=  39 fora=  0 perdidas=  0 construir=0.8/3.4/4.0 desenhar=1.9/4.8/5.1
+secção Definições (2.ª)        16.7ms n=  39 fora=  0 perdidas=  0 construir=0.8/2.0/3.4 desenhar=2.2/5.2/5.5
+secção Ver TV (2.ª)            16.7ms n=  62 fora=  0 perdidas= 31 construir=0.7/2.6/6.4 desenhar=2.2/3.5/5.2
+jogos: descer                  16.7ms n= 247 fora=  0 perdidas=  0 construir=1.0/6.1/9.1 desenhar=3.0/8.3/10.7
+jogos: subir                   16.7ms n= 254 fora= 36 perdidas=  0 construir=1.1/5.2/7.0 desenhar=15.1/19.0/21.0
+gestor: descer                 16.7ms n= 184 fora= 36 perdidas=  0 construir=1.1/3.6/11.0 desenhar=15.6/18.5/19.3
+gestor: subir                  16.7ms n= 169 fora=  0 perdidas=  0 construir=0.9/4.1/4.8 desenhar=2.7/6.8/9.8
+gestor: marcar                 16.7ms n=  39 fora=  0 perdidas=  0 construir=0.8/3.9/4.6 desenhar=1.7/2.2/4.9
+gestor: desmarcar              16.7ms n=  39 fora=  0 perdidas=  0 construir=0.7/4.1/4.6 desenhar=1.6/4.4/4.4
+  (não encontrei o que tocar)
+gestor: abrir menu: sem imagens
+gestor: fechar menu            16.7ms n=  14 fora=  0 perdidas=  0 construir=0.9/1.2/1.2 desenhar=1.7/2.2/5.1
+definições: descer             16.7ms n=  55 fora=  7 perdidas=  0 construir=0.9/5.5/13.0 desenhar=12.2/19.5/20.8
+definições: subir              16.7ms n=  76 fora=  8 perdidas=  0 construir=1.0/10.9/12.6 desenhar=15.1/17.6/19.5
+lista: abrir                   16.7ms n=  46 fora=  4 perdidas=  7 construir=0.9/7.1/26.5 desenhar=15.0/17.4/17.9
+lista: descer                  16.7ms n= 196 fora=  0 perdidas=  2 construir=1.0/2.4/5.5 desenhar=2.7/5.7/11.3
+lista: subir                   16.7ms n= 192 fora=  0 perdidas=  1 construir=1.0/1.7/2.3 desenhar=2.6/5.1/6.9
+lista: BAIXO preso             16.7ms n= 372 fora=  0 perdidas=  3 construir=1.1/1.9/5.7 desenhar=2.8/4.8/7.5
+lista: CIMA preso              16.7ms n= 378 fora=  0 perdidas= 12 construir=1.1/2.8/5.1 desenhar=2.8/4.6/5.9
+lista: 8 passos                16.7ms n= 145 fora=  0 perdidas=  6 construir=0.9/1.7/4.2 desenhar=2.6/4.5/4.8
+lista: outro grupo             16.7ms n=  43 fora=  0 perdidas=  7 construir=0.9/4.2/7.5 desenhar=1.8/3.4/6.6
+lista: voltar                  16.7ms n=  51 fora=  8 perdidas= 11 construir=0.7/4.1/11.0 desenhar=15.6/18.3/18.7
+ver canal: abrir               16.7ms n= 202 fora=  4 perdidas=  4 construir=0.6/3.8/7.7 desenhar=0.9/16.8/37.1
+ver canal: mostrar controlos   16.7ms n=  17 fora=  0 perdidas=  0 construir=0.8/1.1/1.6 desenhar=1.2/2.1/6.2
+ver canal: outro canal         16.7ms n=  16 fora=  1 perdidas=  0 construir=1.2/3.1/3.6 desenhar=13.9/16.4/18.6
+ver canal: lista por cima      16.7ms n=  18 fora=  0 perdidas=  1 construir=0.7/2.1/4.1 desenhar=1.8/3.4/5.1
+ver canal: andar na lista      16.7ms n= 163 fora=  0 perdidas=  5 construir=0.8/1.9/2.3 desenhar=1.2/2.4/2.5
+FIM

@@ -181,5 +181,12 @@ class MedidasLista {
 - Decisões tomadas na execução: o destaque mantém o esbatido por máscara (medido: não pesa); o título desvia-se até p≈0,28 e não 0,38, para nunca tocar
   no logótipo; num ecrã baixo está sempre em faixa; a letra do destaque cresce até 1,4; na TV a ordem está só no ⋮ e no Menu; a coluna dos detalhes deu
   lugar a «Programação» no menu do canal; CIMA no 1.º canal continua a ir à pesquisa; atualizar está no ⋮ e em F5.
-- Próximo passo: testes que faltam em `test/ui/lista_aberta_fluidez_test.dart` (40× BAIXO/CIMA, mudar de grupo a meio, lista curta, canais à vista,
-  letra a 200 %), depois a tarefa 7: medir em Windows, TV e telemóvel, rever o ramo e fechar.
+- **7 feita.** Medições em `docs/medicoes/2026-12-22-depois-*.txt`. A andar na lista: TV (emulador, 60 Hz) 0 imagens fora do tempo em todos os
+  movimentos; computador (240 Hz) no máximo 1,7 %; telemóvel (emulador) 1 imagem perdida em 147 a 158 por movimento.
+- Regressão encontrada ao medir e corrigida: o vídeo do destaque a tocar com a lista a andar deixava até 53 imagens fora do tempo em 378 (com BAIXO ou
+  CIMA presos, na TV). Agora o vídeo pára na imagem em que ia e continua 300 ms depois de a lista parar (`emMovimento`, em `video_destaque.dart`);
+  em Ver TV, também com a página a rolar. As máscaras do destaque não pesam (medido sem elas).
+- Por melhorar: abrir uma lista tem uma imagem lenta (cerca de 25 ms) quando os canais aparecem, já com o ecrã parado; Ver TV a descer no
+  computador a 240 Hz (62 em 245, desenho de 4 ms). No emulador da TV, o Gestor a descer é igual à 1.0.40 (sem imagens perdidas).
+- Os emuladores servem para comparar versões no mesmo dia, não para garantir a box: falta o João experimentar lá.
+- Próximo passo: o João ver e decidir. Sem push nem versão nova sem ele pedir.

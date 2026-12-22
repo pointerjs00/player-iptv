@@ -1,0 +1,21 @@
+Só a lista aberta, duas voltas:
+ecrã 411x890 60 Hz telemóvel
+lista: abrir                   16.7ms n=  33 fora=  6 perdidas= 10 construir=1.2/20.8/23.4 desenhar=6.7/33.1/36.6
+lista: descer                  16.7ms n= 157 fora= 14 perdidas=  1 construir=1.1/3.8/4.5 desenhar=14.7/17.4/25.6
+lista: subir                   16.7ms n= 158 fora=  0 perdidas=  0 construir=1.0/1.9/2.1 desenhar=2.0/3.0/3.6
+lista: detalhes                16.7ms n= 129 fora= 11 perdidas=  0 construir=1.1/4.5/18.4 desenhar=15.0/17.6/19.9
+lista: fechar detalhes         16.7ms n=  16 fora=  0 perdidas=  0 construir=1.3/1.8/5.0 desenhar=15.2/16.3/16.6
+lista: outro grupo             16.7ms n=  16 fora=  0 perdidas=  0 construir=0.9/1.5/7.7 desenhar=2.1/2.7/3.5
+lista: abrir grupos            16.7ms n=  39 fora=  1 perdidas=  0 construir=1.0/3.1/8.1 desenhar=15.0/16.5/18.0
+lista: voltar                  16.7ms n=  34 fora=  2 perdidas=  6 construir=0.9/4.0/5.9 desenhar=14.8/16.7/16.8
+FIM
+ecrã 411x890 60 Hz telemóvel
+lista: abrir                   16.7ms n=  34 fora=  7 perdidas= 11 construir=1.1/48.4/49.7 desenhar=14.6/25.9/29.2
+lista: descer                  16.7ms n= 147 fora=  0 perdidas=  0 construir=1.2/2.6/2.8 desenhar=2.1/3.2/3.7
+lista: subir                   16.7ms n= 149 fora=  1 perdidas=  1 construir=1.0/4.2/6.7 desenhar=2.0/15.4/20.0
+lista: detalhes                16.7ms n= 126 fora=  0 perdidas=  0 construir=1.1/1.7/6.9 desenhar=2.1/4.2/7.7
+lista: fechar detalhes         16.7ms n=  17 fora=  0 perdidas=  0 construir=1.1/1.4/5.0 desenhar=1.9/2.6/2.9
+lista: outro grupo             16.7ms n=  16 fora=  0 perdidas=  0 construir=1.0/1.8/7.0 desenhar=2.1/2.4/3.0
+lista: abrir grupos            16.7ms n=  39 fora=  5 perdidas=  0 construir=1.3/1.9/9.0 desenhar=15.1/17.1/17.5
+lista: voltar                  16.7ms n=  33 fora=  1 perdidas=  7 construir=1.0/3.7/5.6 desenhar=3.3/16.3/18.7
+FIM
