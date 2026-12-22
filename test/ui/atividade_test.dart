@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
+import 'package:player_iptv/gestor/rotina.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/protocolos/protocolo.dart';
 import 'package:player_iptv/rede/http.dart';
 import 'package:player_iptv/tarefas/servico_tarefas.dart';
-import 'package:player_iptv/ui/gestor/indicador_atividade.dart';
+import 'package:player_iptv/ui/gestor/cartao_rotina.dart';
+import 'package:player_iptv/ui/gestor/painel_atividade.dart';
 import 'package:player_iptv/ui/gestor/tela_gestor.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/realce_foco.dart';
@@ -46,8 +48,10 @@ void main() {
   late Biblioteca bib;
   late AreaGestor area;
   late ServicoTarefas tarefas;
+  final enviadas = <Lista>[];
 
   setUp(() async {
+    enviadas.clear();
     pasta = Directory.systemTemp.createTempSync('atividade_ui');
     bib = await Biblioteca.abrir(pasta);
     area = await AreaGestor.abrir(pasta);
@@ -61,14 +65,16 @@ void main() {
   });
 
   Widget casca(ServicoVerificacao s, {Seccao inicial = Seccao.verTv}) {
-    final p = ValueNotifier<EcraGestor?>(null);
+    final r = Rotina(biblioteca: bib, area: area, servico: s);
+    addTearDown(r.dispose);
     return _app(TelaPrincipal(
       inicial: inicial,
       tarefas: tarefas,
       verificacao: s,
-      pedidoGestor: p,
+      rotina: r,
+      enviarBoas: (_, l) => enviadas.addAll(l),
       verTv: const Scaffold(body: Text('ecra ver tv')),
-      gestor: TelaGestor(biblioteca: bib, area: area, servico: s, tarefas: tarefas, pedido: p),
+      gestor: TelaGestor(biblioteca: bib, area: area, servico: s, tarefas: tarefas, rotina: r),
       definicoes: const SizedBox(),
     ));
   }
@@ -80,7 +86,11 @@ void main() {
   }
 
   Future<void> abrirPainel(WidgetTester t) async {
-    await t.tap(find.byType(IndicadorAtividade));
+    await t.pump(const Duration(milliseconds: 500)); // o cartão acaba de crescer
+    final botao = find.byKey(const ValueKey(AcaoRotina.detalhes));
+    Focus.of(t.element(find.descendant(of: botao, matching: find.byType(Text)))).requestFocus();
+    await t.pump();
+    await t.tap(botao);
     // com tarefas a decorrer há barras a animar: não se espera que assente
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
@@ -101,13 +111,13 @@ void main() {
     tarefas.iniciar('Pesquisa no stbstalker · hoje', (p) => c.future);
     await t.pump();
     await abrirPainel(t);
-    expect(find.text('Atividade'), findsOneWidget);
+    final painel = find.byType(PainelAtividade);
+    expect(find.descendant(of: painel, matching: find.text('Detalhes')), findsOneWidget);
     expect(find.text('2 a decorrer · 0 terminadas'), findsOneWidget);
     expect(find.text('Verificação das listas'), findsOneWidget);
-    expect(find.text('Pesquisa no stbstalker · hoje'), findsOneWidget);
-    expect(find.text('Parar'), findsNWidgets(2));
-    expect(find.text('Ver detalhe'), findsNWidgets(2));
-    expect(find.textContaining('Podes fechar este painel'), findsOneWidget);
+    expect(find.descendant(of: painel, matching: find.text('Pesquisa no stbstalker · hoje')), findsOneWidget);
+    expect(find.descendant(of: painel, matching: find.text('Parar')), findsNWidgets(2));
+    expect(find.textContaining('Podes fechar isto'), findsOneWidget);
     s.parar();
     c.complete('ok');
     await t.pump();
@@ -122,9 +132,11 @@ void main() {
     tarefas.iniciar('Pesquisa no stbstalker · hoje', (p) => pesquisa.future);
     await t.pump();
     await abrirPainel(t);
-    expect(find.text('Enviar 2 listas para Ver TV'), findsOneWidget);
-    expect(find.text('Parar'), findsOneWidget, reason: 'só a pesquisa se pode parar');
-    final cartaoEnvio = find.ancestor(of: find.text('Enviar 2 listas para Ver TV'), matching: find.byType(Column)).first;
+    final painel = find.byType(PainelAtividade);
+    Finder no(String s) => find.descendant(of: painel, matching: find.text(s));
+    expect(no('Enviar 2 listas para Ver TV'), findsOneWidget);
+    expect(no('Parar'), findsOneWidget, reason: 'só a pesquisa se pode parar');
+    final cartaoEnvio = find.ancestor(of: no('Enviar 2 listas para Ver TV'), matching: find.byType(Column)).first;
     expect(find.descendant(of: cartaoEnvio, matching: find.text('Parar')), findsNothing);
     envio.complete('ok');
     pesquisa.complete('ok');
@@ -175,7 +187,7 @@ void main() {
     expect(repetiu, 1);
   });
 
-  testWidgets('em Ver TV, quando a verificacao do Gestor acaba, "Ver resultados" leva ao Gestor', (t) async {
+  testWidgets('em Ver TV, quando a verificacao do Gestor acaba, oferece enviar as que funcionam', (t) async {
     tamanho(t);
     await adicionar(t, ['http://a.com/c/ 00:1A:79:00:00:01', 'http://b.com/c/ 00:1A:79:00:00:02']);
     final s = ServicoVerificacao(bib, colecao: area, verificador: _Rapido());
@@ -187,24 +199,28 @@ void main() {
       await t.pump();
     }
     expect(find.text('Verificação terminada: 2 funcionam, 0 não'), findsOneWidget);
-    expect(find.text('Menu: Ver resultados'), findsOneWidget);
+    expect(find.text('Menu: Enviar as 2 que funcionam'), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pumpAndSettle();
-    expect(find.text('Verificação'), findsOneWidget, reason: 'o sub-ecrã da verificação está aberto');
+    expect(enviadas, hasLength(2));
   });
 
-  testWidgets('Voltar fecha o painel e o foco regressa ao indicador', (t) async {
+  testWidgets('Voltar fecha o painel e o foco regressa ao botão', (t) async {
     tamanho(t);
     final s = ServicoVerificacao(bib, colecao: area, verificador: _Preso());
     await t.pumpWidget(casca(s, inicial: Seccao.gestor));
+    final c = Completer<String>();
+    tarefas.iniciar('Uma tarefa', (p) => c.future);
     await t.pump();
     await abrirPainel(t);
-    expect(find.text('Atividade'), findsOneWidget);
+    expect(find.byType(PainelAtividade), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
-    await t.pumpAndSettle();
-    expect(find.text('Atividade'), findsNothing);
-    final foco = FocusManager.instance.primaryFocus!;
-    expect(foco.debugLabel, 'Indicador de atividade');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PainelAtividade), findsNothing);
+    expect(FocusManager.instance.primaryFocus!.debugLabel, 'Rotina detalhes');
+    c.complete('ok');
+    await t.pump(const Duration(seconds: 10));
   });
 
   Future<void> acabarVerificacao(WidgetTester t, int n) async {

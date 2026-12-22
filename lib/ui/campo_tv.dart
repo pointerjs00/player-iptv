@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,7 +70,12 @@ class _CampoTvState extends State<CampoTv> {
   }
 
   void _mudouFoco() {
-    if (!_foco.hasFocus && _aEscrever) setState(() => _aEscrever = false);
+    if (!_foco.hasFocus && _aEscrever) {
+      setState(() => _aEscrever = false);
+    } else if (_foco.hasFocus && !_aEscrever && defaultTargetPlatform == TargetPlatform.windows) {
+      // com um teclado a sério não há nada a abrir: chegar ao campo (Tab, Ctrl+F) já é escrever
+      setState(() => _aEscrever = true);
+    }
   }
 
   @override

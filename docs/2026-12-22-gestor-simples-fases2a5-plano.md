@@ -40,4 +40,8 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
 
 ## Estado
 
-Por começar a tarefa 1.
+- **Feitas (com commit):** tarefas 1 a 5 (rotina, ecrã único, janelas, painel «Detalhes», ecrãs antigos e testes deles fora).
+- **A seguir:** tarefa 6 (à volta): pastilha da rotina e fila «Acabadas de verificar» em Ver TV
+  (`lib/ui/inicio/tela_inicio.dart`, `rotina.acabadas`), «Dá em N listas que funcionam» nos Jogos, aviso de pausa no player.
+  Depois a 7 (menores da fase 1 e auditoria), a 9 (resto da app pelas normas) e a 8 (app verdadeira e revisão).
+- **Decisões do João:** âmbito é a app toda; sem perguntas; sem push nem publicação; as listas dele servem para testar, só sobre uma cópia.

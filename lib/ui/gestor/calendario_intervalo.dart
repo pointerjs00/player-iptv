@@ -31,7 +31,7 @@ String _mesLongo(int m) => (idiomaApp.value == Idioma.en ? _mesesLongosEn : _mes
 
 DateTime _soDia(DateTime d) => DateTime(d.year, d.month, d.day);
 
-/// Abre o calendário num ecrã inteiro. Devolve o intervalo ao carregar em «Procurar e juntar»,
+/// Abre o calendário num ecrã inteiro. Devolve o intervalo ao carregar em «Usar estas datas»,
 /// ou `null` com Voltar.
 Future<DateTimeRange?> escolherIntervalo(
   BuildContext context, {
@@ -71,7 +71,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
   /// O anel no dia com o foco (o comando e o teclado); no telemóvel, ao toque, não se mostra.
   bool _anel = true;
   final _noGrade = FocusNode(debugLabel: 'Calendário');
-  final _noProcurar = FocusNode(debugLabel: 'Procurar e juntar');
+  final _noProcurar = FocusNode(debugLabel: 'Usar estas datas');
   final _noRecomecar = FocusNode(debugLabel: 'Recomeçar');
   final _noAnterior = FocusNode(debugLabel: 'Mês anterior');
   final _noSeguinte = FocusNode(debugLabel: 'Mês seguinte');
@@ -144,7 +144,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
         fechou = true;
       }
     });
-    // com as duas datas, o foco vai para «Procurar e juntar»: o comando chega lá sem sair da grelha
+    // com as duas datas, o foco vai para «Usar estas datas»: o comando chega lá sem sair da grelha
     if (fechou) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _noProcurar.requestFocus();
@@ -206,7 +206,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
     return KeyEventResult.handled;
   }
 
-  /// Botões do painel: ↑ ↓ andam entre «Procurar e juntar» e «Recomeçar»; ← volta à grelha.
+  /// Botões do painel: ↑ ↓ andam entre «Usar estas datas» e «Recomeçar»; ← volta à grelha.
   KeyEventResult _teclaPainel(FocusNode no, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
@@ -383,7 +383,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
         skipTraversal: true,
         onKeyEvent: _teclaPainel,
         child: Wrap(spacing: Tokens.e12, runSpacing: Tokens.e12, children: [
-          FilledButton(focusNode: _noProcurar, onPressed: pronto ? _procurar : null, child: Text(tr('Procurar e juntar'))),
+          FilledButton(focusNode: _noProcurar, onPressed: pronto ? _procurar : null, child: Text(tr('Usar estas datas'))),
           OutlinedButton(focusNode: _noRecomecar, onPressed: _recomecar, child: Text(tr('Recomeçar'))),
         ]),
       ),
@@ -474,7 +474,7 @@ class _CalendarioIntervaloState extends State<CalendarioIntervalo> {
                     focusNode: _noProcurar,
                     style: FilledButton.styleFrom(minimumSize: alto),
                     onPressed: pronto ? _procurar : null,
-                    child: Text(tr('Procurar e juntar')),
+                    child: Text(tr('Usar estas datas')),
                   ),
                 ),
               ]),

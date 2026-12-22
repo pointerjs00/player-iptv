@@ -6,23 +6,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
+import 'package:player_iptv/gestor/rotina.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
-import 'package:player_iptv/protocolos/protocolo.dart';
-import 'package:player_iptv/rede/http.dart';
 import 'package:player_iptv/tarefas/servico_tarefas.dart';
 import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
-import 'package:player_iptv/ui/design/componentes.dart';
 import 'package:player_iptv/ui/design/ecra.dart';
 import 'package:player_iptv/ui/gestor/tela_gestor.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/realce_foco.dart';
 import 'package:player_iptv/ui/tema.dart';
-import 'package:player_iptv/verificar/estado.dart';
 import 'package:player_iptv/verificar/servico.dart';
-import 'package:player_iptv/verificar/verificador.dart';
+
+import 'apoio_telemovel.dart' show carregarRoboto;
 
 /// I6: tudo só com as setas, OK e Voltar (sem requestFocus nem toques).
 
@@ -144,18 +142,9 @@ void _realceTv() {
   addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
 }
 
-/// Verificador que espera até `soltar`.
-class _Lento extends Verificador {
-  final soltar = Completer<void>();
-  @override
-  Future<ResultadoVerificacao> verificarUmaVez(Conta conta, List<String> canaisTeste,
-      {Duration timeout = const Duration(seconds: 8), Cancelamento? cancelamento, Aviso? aviso}) async {
-    await soltar.future;
-    return const ResultadoVerificacao(EstadoV.funciona, 'ok');
-  }
-}
-
 void main() {
+  setUpAll(carregarRoboto);
+
   late Directory pasta;
   late Biblioteca bib;
   late AreaGestor area;
@@ -166,25 +155,11 @@ void main() {
     area = await AreaGestor.abrir(pasta);
   });
 
-  TelaGestor telaGestor({ServicoVerificacao? s, String? baseStb, ValueNotifier<EcraGestor?>? pedido}) => baseStb == null
-      ? TelaGestor(
-          biblioteca: bib,
-          area: area,
-          servico: s ?? ServicoVerificacao(bib, colecao: area),
-          tarefas: ServicoTarefas(),
-          pedido: pedido)
-      : TelaGestor(
-          biblioteca: bib,
-          area: area,
-          servico: s ?? ServicoVerificacao(bib, colecao: area),
-          tarefas: ServicoTarefas(),
-          baseStb: baseStb,
-          pedido: pedido);
-
-  /// Abre o passo com este nome (com um toque no seu cartão do resumo).
-  Future<void> abrirPasso(WidgetTester t, String passo) async {
-    await t.tap(find.descendant(of: find.byType(CartaoModerno), matching: find.text(passo)));
-    await t.pumpAndSettle();
+  TelaGestor telaGestor({ServicoVerificacao? s}) {
+    final servico = s ?? ServicoVerificacao(bib, colecao: area);
+    final rotina = Rotina(biblioteca: bib, area: area, servico: servico);
+    addTearDown(rotina.dispose);
+    return TelaGestor(biblioteca: bib, area: area, servico: servico, tarefas: ServicoTarefas(), rotina: rotina);
   }
 
   /// A app (a casca): Ver TV e, por omissão, o Gestor verdadeiro.
@@ -194,25 +169,23 @@ void main() {
         definicoes: const SizedBox(),
       );
 
-  /// Ver TV vazio: "Ir para o Gestor" (OK), o passo 1 do Gestor (OK) e a origem "Adicionar lista"
-  /// (DIREITA e OK) abrem o painel de colar (só com o comando).
+  /// Ver TV vazio: "Ir para o Gestor" (OK) e «Escrever ou colar», com o tipo "Várias (colar)" (só com
+  /// o comando).
   Future<void> abrirAdicionar(WidgetTester t) async {
     await t.pumpWidget(_app(casca()));
     await t.pump();
     expect(_focado(), 'Ir para o Gestor');
     await _tecla(t, LogicalKeyboardKey.select);
     await t.pumpAndSettle();
-    expect(_focado(), startsWith('1 | Importar'));
-    await _tecla(t, LogicalKeyboardKey.select);
-    await t.pumpAndSettle();
-    expect(_focado(), startsWith('Ficheiros'));
-    await _tecla(t, LogicalKeyboardKey.arrowRight);
-    await _tecla(t, LogicalKeyboardKey.select);
-    await t.pumpAndSettle();
-    expect(_focado(), startsWith('Adicionar lista'));
-    // o último tipo, "Várias (colar)" (DIREITA passa por todos, mesmo partidos em duas linhas)
+    expect(_focado(), 'Atualizar tudo');
     await _tecla(t, LogicalKeyboardKey.arrowDown);
-    expect(_focado(), startsWith('Portal MAC'));
+    await t.pumpAndSettle();
+    expect(_focado(), 'Ficheiro');
+    await _tecla(t, LogicalKeyboardKey.arrowRight);
+    expect(_focado(), 'Escrever ou colar');
+    await _tecla(t, LogicalKeyboardKey.select);
+    await t.pumpAndSettle();
+    expect(_focado(), 'Portal MAC');
     expect(find.text('Endereço MAC'), findsOneWidget);
     // passar por um tipo já mostra os campos dele (sem OK)
     await _tecla(t, LogicalKeyboardKey.arrowRight);
@@ -225,8 +198,6 @@ void main() {
       await _tecla(t, LogicalKeyboardKey.arrowRight);
     }
     expect(_focado(), startsWith('Várias (colar)'));
-    await _tecla(t, LogicalKeyboardKey.select);
-    await t.pumpAndSettle();
   }
   tearDown(() async {
     try {
@@ -383,83 +354,6 @@ void main() {
     expect(_focado(), contains('002B'));
   });
 
-  group('I6: Gestor', () {
-    Future<(ServicoVerificacao, _Lento)> abrirVerificar(WidgetTester t) async {
-      _tamanho(t, 1200, 1600);
-      await t.runAsync(() => area.adicionar([Importada(contaDeLinha('http://x.com/c/ 00:1A:79:00:00:01')!)]));
-      final f = _Lento();
-      final s = ServicoVerificacao(bib, colecao: area, verificador: f, ritmo: RitmoHost(intervalo: Duration.zero));
-      // o progresso da verificação (como o "Ver resultados" da casca o abre)
-      final pedido = ValueNotifier<EcraGestor?>(null);
-      addTearDown(pedido.dispose);
-      await t.pumpWidget(_app(Scaffold(body: telaGestor(s: s, pedido: pedido))));
-      await t.pump();
-      pedido.value = EcraGestor.verificacao;
-      await t.pumpAndSettle();
-      return (s, f);
-    }
-
-    testWidgets('I6: "Verificar mais (fila)" é o primeiro foco; "Parar" devolve-lhe o foco', (t) async {
-      final (s, f) = await abrirVerificar(t);
-      expect(_focado(), contains('Verificar mais (fila)'));
-      s.verificarVarias(area.listas);
-      await t.pump();
-      expect(s.ocupado, isTrue);
-      expect(_focado(), contains('Verificar mais (fila)'));
-      await _irPara(t, 'Parar');
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 300));
-      // a confirmação começa em "Cancelar"; DIREITA chega a "Parar"
-      expect(_focado(), 'Cancelar');
-      await _tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(_focado(), 'Parar');
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 300));
-      expect(_focado(), contains('Verificar mais (fila)'));
-      f.soltar.complete();
-      for (var i = 0; i < 10 && s.ocupado; i++) {
-        await t.pump();
-        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-      }
-      await t.pump();
-      expect(s.ocupado, isFalse);
-      expect(_focado(), contains('Verificar mais (fila)'));
-    });
-
-    testWidgets('I6: "Procurar e juntar" (stbstalker) mantém o foco e inicia a pesquisa em segundo plano', (t) async {
-      HttpOverrides.global = null;
-      late ServerSocket calado;
-      final ligacoes = <Socket>[];
-      await t.runAsync(() async {
-        calado = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-        calado.listen(ligacoes.add);
-      });
-      addTearDown(() => t.runAsync(() async {
-            for (final c in ligacoes) {
-              c.destroy();
-            }
-            await calado.close();
-          }));
-      _tamanho(t, 1200, 1600);
-      await t.pumpWidget(_app(Scaffold(body: telaGestor(baseStb: 'http://127.0.0.1:${calado.port}/'))));
-      await t.pump();
-      await abrirPasso(t, 'Importar');
-      await t.tap(find.text('Listas de um site'));
-      await t.pump();
-      await _irPara(t, 'Procurar e juntar');
-      await t.runAsync(() async {
-        await _tecla(t, LogicalKeyboardKey.select);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await t.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(_focado(), contains('Procurar e juntar'));
-      await _fechar(t);
-    });
-  });
-
   group('Tarefa C', () {
     // Android TV a 1080p: 960×540 lógicos (densidade 2)
     Future<void> inicioComGestor(WidgetTester t, {Widget? gestor}) async {
@@ -515,40 +409,15 @@ void main() {
       expect(t.takeException(), isNull);
       final nav = find.byType(NavigationBar);
       expect(find.descendant(of: nav, matching: find.text('Gestor')).hitTestable(), findsOneWidget);
-      expect(find.text('Adicionar lista'), findsNothing, reason: 'Ver TV não adiciona');
+      expect(find.text('Escrever ou colar').hitTestable(), findsNothing, reason: 'Ver TV não adiciona');
       await t.tap(find.descendant(of: nav, matching: find.text('Gestor')));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      await abrirPasso(t, 'Importar');
-      expect(t.takeException(), isNull);
-      expect(find.text('Adicionar lista').hitTestable(), findsOneWidget);
+      expect(find.text('Escrever ou colar').hitTestable(), findsOneWidget);
     });
 
-    testWidgets('T3: a importação continua alcançável no Gestor: o passo 1 é o 1.º controlo, à direita da '
-        'barra, e OK nele leva às origens',
-        (t) async {
-      await inicioComGestor(t, gestor: gestorVerdadeiro());
-      await _tecla(t, LogicalKeyboardKey.arrowLeft);
-      expect(_focado(), 'Ver TV');
-      // em Ver TV não há origens de importação: DIREITA volta ao cartão
-      await _tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(_focado(), contains('001A'));
-      await _tecla(t, LogicalKeyboardKey.arrowLeft);
-      await _tecla(t, LogicalKeyboardKey.arrowDown);
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pumpAndSettle();
-      await _tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(_focado(), startsWith('1 | Importar'));
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pumpAndSettle();
-      expect(_focado(), startsWith('Ficheiros'));
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pumpAndSettle();
-      expect(find.text('Escolher ficheiros'), findsOneWidget);
-    });
-
-    testWidgets('T2: "Adicionar lista": o campo não abre o teclado com o foco, Voltar sai da '
-        'edição e chega-se a "Juntar ao Gestor" só com setas e OK', (t) async {
+    testWidgets('T2: "Escrever ou colar": o campo não abre o teclado com o foco, Voltar sai da '
+        'edição e chega-se a "Juntar" só com setas e OK', (t) async {
       _tamanho(t, 960, 540);
       await abrirAdicionar(t);
       await _tecla(t, LogicalKeyboardKey.arrowDown);
@@ -556,7 +425,7 @@ void main() {
       expect(t.testTextInput.isVisible, isFalse, reason: 'o foco sozinho não abre o teclado no ecrã');
       // sem escrever, as setas saem do campo (e voltam)
       await _tecla(t, LogicalKeyboardKey.arrowDown);
-      expect(_focado(), 'Juntar ao Gestor');
+      expect(_focado(), 'Juntar');
       await _tecla(t, LogicalKeyboardKey.arrowUp);
       expect(_focado(), contains('[campo'));
       // OK escreve
@@ -569,10 +438,10 @@ void main() {
       await t.sendKeyEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape);
       await t.pump();
       expect(t.testTextInput.isVisible, isFalse);
-      expect(find.text('Juntar ao Gestor'), findsOneWidget, reason: 'o painel continua aberto');
+      expect(find.text('Juntar'), findsOneWidget, reason: 'o painel continua aberto');
       expect(_focado(), contains('[campo http://x.com/l.m3u'));
       await _tecla(t, LogicalKeyboardKey.arrowDown);
-      expect(_focado(), 'Juntar ao Gestor');
+      expect(_focado(), 'Juntar');
       await t.runAsync(() async {
         await _tecla(t, LogicalKeyboardKey.select);
         await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -580,12 +449,12 @@ void main() {
       await t.pumpAndSettle();
       expect(area.listas, hasLength(1));
       expect(bib.listas, isEmpty, reason: 'entra no Gestor, não no Player');
-      expect(find.text('Novas no Gestor'), findsOneWidget);
-      expect(find.text('Verificar a 1 nova'), findsOneWidget);
+      expect(find.text('1 lista nova.'), findsNothing, reason: 'sem serviço de avisos neste teste');
+      expect(_focado(), 'Escrever ou colar', reason: 'o foco volta a quem abriu a janela');
     });
 
     testWidgets('T2 (emulador): o Voltar do sistema a escrever acaba a edição sem sair do ecrã; '
-        'depois as setas chegam a "Juntar ao Gestor" e OK importa', (t) async {
+        'depois as setas chegam a "Juntar" e OK importa', (t) async {
       _tamanho(t, 960, 540);
       await abrirAdicionar(t);
       await _tecla(t, LogicalKeyboardKey.arrowDown);
@@ -597,11 +466,11 @@ void main() {
       // no Android TV o IME come a tecla BACK e o Flutter só recebe o "voltar" do sistema (popRoute)
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      expect(find.text('Juntar ao Gestor'), findsOneWidget, reason: 'o ecrã de importar continua aberto');
+      expect(find.text('Juntar'), findsOneWidget, reason: 'o ecrã de importar continua aberto');
       expect(t.testTextInput.isVisible, isFalse);
       expect(_focado(), contains('[campo http://x.com/l.m3u'), reason: 'o texto fica');
       await _tecla(t, LogicalKeyboardKey.arrowDown);
-      expect(_focado(), 'Juntar ao Gestor');
+      expect(_focado(), 'Juntar');
       await t.runAsync(() async {
         await _tecla(t, LogicalKeyboardKey.select);
         await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -610,14 +479,14 @@ void main() {
       expect(area.listas, hasLength(1));
     });
 
-    testWidgets('T2: sem estar a escrever, o Voltar do sistema volta ao ecrã principal do Gestor', (t) async {
+    testWidgets('T2: sem estar a escrever, o Voltar do sistema fecha a janela', (t) async {
       _tamanho(t, 960, 540);
       await abrirAdicionar(t);
       await _tecla(t, LogicalKeyboardKey.arrowDown);
       expect(_focado(), contains('[campo'));
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      expect(find.text('Juntar ao Gestor'), findsNothing);
+      expect(find.text('Juntar'), findsNothing);
     });
 
     testWidgets('T1 (I1): no telemóvel/rato (modo toque) o foco automático não desenha a borda; '
@@ -689,26 +558,6 @@ void main() {
       // o Player não gere nada
       expect(vistos, isNot(contains('Adicionar listas')));
       expect(vistos.where((v) => v.contains('Verificar')), isEmpty, reason: '$vistos');
-      // o Gestor: os cartões do resumo; nos passos, a faixa, as origens, a barra do passo 2 e o passo 3
-      await t.tap(find.text('Gestor'));
-      await t.pumpAndSettle();
-      final noGestor = <String>{};
-      expect(await _semRealceAoPercorrer(t, 8, vistos: noGestor), isEmpty);
-      expect(noGestor.join(' / '), allOf(contains('1 | Importar'), contains('2 | Verificar'),
-          contains('3 | Exportar')));
-      await abrirPasso(t, 'Importar');
-      expect(await _semRealceAoPercorrer(t, 8, vistos: noGestor), isEmpty);
-      await t.tap(find.widgetWithText(TextButton, 'Voltar'));
-      await t.pumpAndSettle();
-      await abrirPasso(t, 'Verificar');
-      expect(await _semRealceAoPercorrer(t, 16, vistos: noGestor), isEmpty);
-      await t.tap(find.widgetWithText(TextButton, 'Voltar'));
-      await t.pumpAndSettle();
-      await abrirPasso(t, 'Exportar');
-      expect(await _semRealceAoPercorrer(t, 10, vistos: noGestor), isEmpty);
-      expect(noGestor.join(' / '), allOf(contains('Ficheiros'), contains('Escolher ficheiros'),
-          contains('Limpar o Gestor'), contains('Ações (0)'), contains('1 · Importar | 2 · Verificar'),
-          contains('Funcionam')));
     });
 
     testWidgets('T1: Conteúdo — grupos, canais, pesquisa e Atualizar com realce (a estrela não é paragem)',
@@ -736,98 +585,34 @@ void main() {
       expect(vistos, contains('UK'), reason: '$vistos');
     });
 
-    testWidgets('T1: Gestor — botões, chips, caixas e formato com realce', (t) async {
+    testWidgets('T1: Gestor — cartão, juntar, filtros, linhas, barra e janelas com realce', (t) async {
       _realceTv();
       _tamanho(t, 1200, 1600);
       await t.runAsync(() => area.adicionar([Importada(contaDeLinha('http://x.com/c/ 00:1A:79:00:00:01')!)]));
-      final lento = _Lento();
-      final s = ServicoVerificacao(bib, colecao: area, verificador: lento, ritmo: RitmoHost(intervalo: Duration.zero));
-      await t.pumpWidget(_app(Scaffold(body: telaGestor(s: s))));
+      await t.pumpWidget(_app(Scaffold(body: telaGestor())));
       await t.pump();
       final vistos = <String>{};
-      // o resumo: os três cartões e, com uma verificação a decorrer, a barra do progresso
-      s.verificar(area.listas.first);
-      await t.pump();
-      final falhas = await _semRealceAoPercorrer(t, 8, vistos: vistos);
-      expect(falhas, isEmpty);
-      expect(vistos.join(' / '), allOf(contains('1 | Importar'), contains('3 | Exportar'),
-          contains('A verificar 0/1')));
-      // o passo 2: a faixa, o indicador, pesquisa, estados, Ações, a ☐ do cabeçalho e as linhas
-      await abrirPasso(t, 'Verificar');
-      await t.tap(find.byKey(const ValueKey('caixaCabecalho')));
-      await t.pump();
-      // (até dar a volta: depois de "Voltar" vem a faixa)
-      expect(await _semRealceAoPercorrer(t, 20, vistos: vistos), isEmpty);
-      expect(vistos.join(' / '), allOf(contains('1 · Importar | 2 · Verificar'), contains('Funcionam · 0'),
-          contains('001X'), contains('Ações (1)'), contains('A verificar 0/1'), contains('Parar')));
-      // o menu Ações: os itens com realce
-      await t.tap(find.byKey(const ValueKey('botaoAcoes')));
-      await t.pumpAndSettle();
-      final noMenu = <String>{};
-      // (com a verificação a decorrer, também "Parar a verificação")
-      expect(await _semRealceAoPercorrer(t, 4, vistos: noMenu), isEmpty);
-      expect(noMenu, containsAll(['Verificar selecionadas', 'Verificar todas', 'Parar a verificação', 'Remover do gestor']),
-          reason: '$noMenu');
-      await t.binding.handlePopRoute();
-      await t.pumpAndSettle();
-      // o progresso (pelo indicador do topo: a Atividade e "Ver detalhe")
-      await t.tap(find.text('A verificar 0/1'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Ver detalhe'));
-      await t.pumpAndSettle();
-      expect(await _semRealceAoPercorrer(t, 4, vistos: vistos), isEmpty);
-      s.parar();
-      lento.soltar.complete();
-      for (var i = 0; i < 10 && s.ocupado; i++) {
+      expect(await _semRealceAoPercorrer(t, 24, vistos: vistos), isEmpty);
+      expect(vistos.join(' / '), allOf(contains('Atualizar tudo'), contains('Ficheiro'), contains('Funcionam 0'),
+          contains('x.com'), contains('Enviar para Ver TV'), contains('Remover')));
+      for (final (abrir, dentro) in [
+        (find.text('Escrever ou colar'), ['Portal MAC', '[campo', 'Juntar e verificar']),
+        (find.text('Mudar fontes'), ['As de Ver TV', 'Hoje', 'Enviar também as inconclusivas']),
+        (find.text('Como verificar'), ['Fazer pausa enquanto vês um canal', 'Listas ao mesmo tempo', 'Feito']),
+        (find.text('Guardar em ficheiro'), ['Accounts.json', 'Ficheiros .ini']),
+      ]) {
+        await t.ensureVisible(abrir);
         await t.pump();
-        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await t.tap(abrir);
+        await t.pumpAndSettle();
+        final naJanela = <String>{};
+        expect(await _semRealceAoPercorrer(t, 24, vistos: naJanela), isEmpty);
+        for (final d in dentro) {
+          expect(naJanela.join(' / '), contains(d));
+        }
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
       }
-      await t.pump();
-      await t.tap(find.widgetWithText(TextButton, 'Voltar'));
-      await t.pumpAndSettle();
-      await t.tap(find.widgetWithText(TextButton, 'Voltar'));
-      await t.pumpAndSettle();
-      // o passo 1
-      await abrirPasso(t, 'Importar');
-      expect(await _semRealceAoPercorrer(t, 8, vistos: vistos), isEmpty);
-      await t.tap(find.widgetWithText(TextButton, 'Voltar'));
-      await t.pumpAndSettle();
-      // o passo 3 e o formato da exportação (as opções do diálogo)
-      await abrirPasso(t, 'Exportar');
-      await t.ensureVisible(find.textContaining('Todas ('));
-      await t.tap(find.textContaining('Todas ('));
-      await t.pump();
-      expect(await _semRealceAoPercorrer(t, 10, vistos: vistos), isEmpty);
-      await t.tap(find.widgetWithText(OutlinedButton, 'Exportar 1 lista'));
-      await t.pumpAndSettle();
-      expect(await _semRealceAoPercorrer(t, 3, vistos: vistos), isEmpty);
-      expect(vistos.join(' / '), allOf(contains('Escolher ficheiros'), contains('Verificar mais (fila)'),
-          contains('Enviar 1 lista'), contains('Exportar 1 lista'), contains('Accounts.json'), contains('Ficheiros .ini')));
-      expect(vistos.join(' / '), allOf(contains('Adicionar lista'), contains('Limpar o Gestor')));
-    });
-
-    testWidgets('T1: ecrã de importar — origens, painel e campo com realce', (t) async {
-      _realceTv();
-      _tamanho(t, 960, 540);
-      await t.pumpWidget(_app(casca()));
-      await t.pump();
-      await t.pump();
-      expect(_semRealce(), isNull, reason: '"Ir para o Gestor" com realce');
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pumpAndSettle();
-      expect(_focado(), startsWith('1 | Importar'));
-      expect(_semRealce(), isNull, reason: 'o passo 1 com realce');
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pumpAndSettle();
-      expect(_focado(), startsWith('Ficheiros'));
-      expect(_semRealce(), isNull, reason: 'a origem "Ficheiros" com realce');
-      await _tecla(t, LogicalKeyboardKey.arrowRight);
-      await _tecla(t, LogicalKeyboardKey.select);
-      await t.pumpAndSettle();
-      final vistos = <String>{};
-      final falhas = await _semRealceAoPercorrer(t, 12, vistos: vistos);
-      expect(falhas, isEmpty);
-      expect(vistos.join(' / '), allOf(contains('Adicionar lista'), contains('[campo'), contains('Juntar ao Gestor')));
     });
 
     testWidgets('D1: DIREITA do 1.º cartão foca o 2.º cartão e só há um realce; o cartão é uma só '

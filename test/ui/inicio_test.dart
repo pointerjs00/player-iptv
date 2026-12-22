@@ -272,13 +272,11 @@ void main() {
       expect(find.text('Ainda não há listas para ver'), findsOneWidget);
       expect(
           find.text(
-              'As listas entram pelo Gestor. Lá podes importá-las, ver quais funcionam e enviar as boas para aqui.'),
+              'No Gestor, «Atualizar tudo» procura listas, vê quais funcionam e põe-nas aqui.'),
           findsOneWidget);
-      for (final s in ['Importar', 'Verificar', 'Enviar']) {
+      for (final s in ['Escolhe onde procurar', 'Atualizar tudo', 'Ver TV']) {
         expect(find.text(s), findsOneWidget);
       }
-      expect(find.text('Ficheiro, texto colado, stbstalker ou Telegram'), findsOneWidget);
-      expect(find.text('Testamos 3 canais de cada lista'), findsOneWidget);
       expect(find.text('As que funcionam aparecem aqui'), findsOneWidget);
       // o Início não oferece importar a cópia de segurança (é nas Definições)
       expect(find.text('Importar cópia de segurança'), findsNothing);

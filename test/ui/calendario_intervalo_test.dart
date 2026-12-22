@@ -33,7 +33,7 @@ void main() {
   }
 
   bool procurarLigado(WidgetTester t) =>
-      (t.widget(find.widgetWithText(FilledButton, 'Procurar e juntar')) as FilledButton).onPressed != null;
+      (t.widget(find.widgetWithText(FilledButton, 'Usar estas datas')) as FilledButton).onPressed != null;
 
   testWidgets('abre no mês de fim, com título em pt-PT e a semana a começar à segunda', (t) async {
     await abrir(t);
@@ -94,8 +94,8 @@ void main() {
     expect(find.text('18 nov. 2026'), findsOneWidget);
     expect(find.text('—'), findsNothing);
     expect(procurarLigado(t), isTrue);
-    // o foco passou para «Procurar e juntar»; volta à grelha com ↑ e recomeça com o 3.º OK
-    expect(textosFocados(), 'Procurar e juntar');
+    // o foco passou para «Usar estas datas»; volta à grelha com ↑ e recomeça com o 3.º OK
+    expect(textosFocados(), 'Usar estas datas');
     await tecla(t, LogicalKeyboardKey.arrowLeft);
     await tecla(t, LogicalKeyboardKey.select);
     expect(find.text('—'), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     expect(procurarLigado(t), isTrue);
   });
 
-  testWidgets('«Recomeçar» limpa as marcas e «Procurar e juntar» devolve o intervalo', (t) async {
+  testWidgets('«Recomeçar» limpa as marcas e «Usar estas datas» devolve o intervalo', (t) async {
     DateTimeRange? r;
     var fechou = false;
     await abrir(t, aoFechar: (x) {
@@ -131,7 +131,7 @@ void main() {
     await t.tap(find.text('12'));
     await t.pump();
     expect(procurarLigado(t), isTrue);
-    await t.tap(find.text('Procurar e juntar'));
+    await t.tap(find.text('Usar estas datas'));
     await t.pumpAndSettle();
     expect(fechou, isTrue);
     expect(r, DateTimeRange(start: DateTime(2026, 11, 3), end: DateTime(2026, 11, 12)));
@@ -163,18 +163,18 @@ void main() {
     expect(find.text('novembro 2026'), findsOneWidget);
   });
 
-  testWidgets('abre com o intervalo preenchido e chega a Procurar e juntar só com setas', (t) async {
+  testWidgets('abre com o intervalo preenchido e chega a Usar estas datas só com setas', (t) async {
     DateTimeRange? r;
     await abrir(t, aoFechar: (x) => r = x);
     await tecla(t, LogicalKeyboardKey.arrowDown); // 26 > hoje: bloqueado, foco no botão
-    expect(textosFocados(), 'Procurar e juntar');
+    expect(textosFocados(), 'Usar estas datas');
     await tecla(t, LogicalKeyboardKey.arrowDown);
     expect(textosFocados(), 'Recomeçar');
     await tecla(t, LogicalKeyboardKey.arrowUp);
-    expect(textosFocados(), 'Procurar e juntar');
+    expect(textosFocados(), 'Usar estas datas');
     await tecla(t, LogicalKeyboardKey.arrowLeft); // volta à grelha
     await tecla(t, LogicalKeyboardKey.arrowRight); // 20 > hoje
-    expect(textosFocados(), 'Procurar e juntar');
+    expect(textosFocados(), 'Usar estas datas');
     await tecla(t, LogicalKeyboardKey.select);
     await t.pumpAndSettle();
     expect(r, DateTimeRange(start: DateTime(2026, 11, 10), end: hoje));
@@ -212,7 +212,7 @@ void main() {
     await tecla(t, LogicalKeyboardKey.select); // De 4
     await tecla(t, LogicalKeyboardKey.arrowLeft); // 3
     await tecla(t, LogicalKeyboardKey.select); // Até: foco salta para Procurar
-    expect(textosFocados(), 'Procurar e juntar');
+    expect(textosFocados(), 'Usar estas datas');
     await tecla(t, LogicalKeyboardKey.arrowLeft); // volta à grelha, ao dia 3
     await tecla(t, LogicalKeyboardKey.select); // 3.º OK: recomeça
     expect(find.text('3 nov. 2026'), findsOneWidget);

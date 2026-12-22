@@ -88,6 +88,9 @@ void main() {
   noAndroid('Verificação: sem a nota «← → mudam o valor» e os números por baixo do título', (t, ecra) async {
     await abrir(t, 'Verificação');
     for (final titulo in ['Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal']) {
+      await t.scrollUntilVisible(find.text(titulo), 200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.widgetWithText(SeletorNumero, titulo));
+      await t.pump();
       final linha = find.widgetWithText(SeletorNumero, titulo);
       final mais = find.descendant(of: linha, matching: find.text('+'));
       // o controlo passa para baixo do título (ao lado, o texto ficava apertado)

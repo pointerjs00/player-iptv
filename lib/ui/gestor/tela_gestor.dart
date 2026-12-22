@@ -1,995 +1,685 @@
+import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../dados/area_gestor.dart';
 import '../../dados/biblioteca.dart';
-import '../../dados/guardar_ficheiro.dart';
-import '../../importar/posts_por_data.dart';
-import '../../importar/telegram.dart';
-import '../../rede/http.dart';
+import '../../dados/preferencias.dart';
+import '../../gestor/rotina.dart';
+import '../../idioma/idioma.dart';
+import '../../modelo/canal.dart' show semAcentos;
+import '../../modelo/conta.dart';
 import '../../tarefas/servico_tarefas.dart';
-import '../../verificar/exportar.dart';
 import '../../verificar/servico.dart';
+import '../avanca_com_o_tempo.dart';
 import '../campo_tv.dart';
+import '../conteudo/opcoes_conteudo.dart' show OkMantido;
 import '../design/barra_teclas.dart';
 import '../design/design.dart';
-import '../design/mensagens.dart';
-import '../principal/tela_principal.dart';
-import '../realce_foco.dart';
-import '../verificar/dialogos_gestor.dart';
-import 'indicador_atividade.dart';
-import 'painel_atividade.dart';
-import 'passo_enviar.dart';
-import 'passo_verificar.dart';
-import 'tela_como_verifica.dart';
-import '../avanca_com_o_tempo.dart';
-import 'tela_importar.dart';
-import 'tela_verificacao.dart';
-import '../../idioma/idioma.dart';
+import '../navegacao_blocos.dart';
 import '../poupanca_dados.dart';
-import '../../edicao.dart';
+import '../principal/tela_principal.dart';
+import 'acoes_gestor.dart';
+import 'cartao_rotina.dart';
+import 'como_verificar.dart';
+import 'fontes.dart';
+import 'juntar.dart';
+import 'linha_gestor.dart';
+import 'painel_atividade.dart';
+import 'textos_gestor.dart';
 
-/// Os ecrãs do Gestor: o resumo (ao entrar), os três passos e o progresso da verificação (que
-/// se abre do passo 2).
-enum EcraGestor { resumo, importar, verificar, enviar, verificacao }
+export 'acoes_gestor.dart' show guardarNoAparelho;
 
-/// Separador "Gestor": a área de trabalho com as suas próprias listas ([AreaGestor]).
+/// O Gestor, num só ecrã: o cartão de «Atualizar tudo», juntar listas, os filtros com os totais, as
+/// listas e, sempre presa em baixo, a barra do que se pode fazer às marcadas (ou, sem marcadas, às do
+/// filtro).
 ///
-/// Abre sempre no resumo, sem nenhum passo aberto: três cartões (1 Importar · 2 Verificar · 3
-/// Exportar), cada um com o seu estado, e, com uma verificação a decorrer, a barra do
-/// progresso (OK nela abre o progresso). Dentro de cada passo, a faixa dos passos no topo diz em
-/// qual se está (← → mudam de passo). Em cima, o [IndicadorAtividade] diz o que está a decorrer.
-///
-/// Nada espera: com uma verificação a decorrer todos os passos continuam ligados (verificar mais
-/// junta à fila; remover uma lista a ser verificada cancela só essa). Os ecrãs vivem num
-/// [IndexedStack]: trocar de ecrã (ou de secção) não perde o filtro, a seleção nem o que lá estava.
-/// Voltar num passo regressa ao resumo, com o foco no cartão desse passo; no progresso regressa
-/// Guarda um ficheiro exportado: no telemóvel e no Windows escolhe-se a pasta ("Guardar como");
-/// na TV vai para Transferências.
-Future<ResultadoGuardar> guardarNoAparelho(String nome, Uint8List bytes, String mimeType) =>
-    guardarFicheiro(nome, bytes, mimeType, tv: EcraTv.nativo);
-
-/// ao passo 2, com o foco onde estava.
+/// Comando: CIMA/BAIXO percorrem as zonas e as linhas; numa linha OK marca, DIREITA vai à barra (onde
+/// ESQUERDA ou CIMA voltam à mesma linha) e Menu ou OK mantido abrem as ações dessa lista. Voltar sobe
+/// um nível: da barra à linha, da lista ao cartão, do cartão para fora.
 class TelaGestor extends StatefulWidget {
   const TelaGestor({super.key, required this.biblioteca, required this.area, required this.servico,
-      required this.tarefas, this.pedido, this.baseStb = edicaoPartilha ? '' : stbBase,
-      this.baseTelegram = telegramBase, this.guardar = guardarNoAparelho});
+      required this.tarefas, required this.rotina, this.preferencias, this.guardar = guardarNoAparelho, this.agora});
 
-  /// As listas de Ver TV (recebem os envios) e os canais de teste.
+  /// As listas de Ver TV (recebem os envios).
   final Biblioteca biblioteca;
   final AreaGestor area;
 
   /// Grava os resultados no Gestor.
   final ServicoVerificacao servico;
 
-  /// O trabalho longo que corre fora dos ecrãs (o indicador mostra-o).
+  /// O trabalho longo que corre fora dos ecrãs.
   final ServicoTarefas tarefas;
+  final Rotina rotina;
 
-  /// Quem quiser que o Gestor abra um ecrã (a casca, no "Ver resultados" do aviso da verificação)
-  /// põe aqui o ecrã; o Gestor abre-o e volta a pôr null.
-  final ValueNotifier<EcraGestor?>? pedido;
-
-  /// O blog a pesquisar (injetável para os testes).
-  final String baseStb;
-  final String baseTelegram;
+  /// Por omissão, as da app.
+  final Preferencias? preferencias;
 
   /// Guarda o ficheiro exportado (injetável para os testes; por omissão, a janela do sistema).
-  final Future<ResultadoGuardar> Function(String nome, Uint8List bytes, String mimeType) guardar;
+  final GuardarFicheiro guardar;
+
+  /// O relógio dos «há 5 min» (trocável nos testes).
+  final DateTime Function()? agora;
 
   @override
   State<TelaGestor> createState() => _TelaGestorState();
 }
 
+enum _Acao { verificar, cancelar, enviar, guardar, remover }
+
 class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
-  EcraGestor _ecra = EcraGestor.resumo;
+  late var _acoes = _criarAcoes();
 
-  /// Os passos, pela ordem da faixa.
-  static const _passos = [EcraGestor.importar, EcraGestor.verificar, EcraGestor.enviar];
-  static const _nomesPassos = ['Importar', 'Verificar', 'Exportar'];
-
-  /// Os nomes na faixa do telemóvel (curtos, para caberem inteiros os três).
-  static const _nomesCurtos = ['Importar', 'Verificar', 'Enviar'];
-
-  /// As marcadas do passo 3 (ids): ficam ao mudar de passo; as que saem do Gestor saem daqui.
+  /// O filtro (null = todas) e a pesquisa.
+  EstadoLista? _filtro;
+  final _pesquisa = TextEditingController();
   final _marcadas = <String>{};
 
-  /// A seleção do passo 2 que já passou para as marcadas do passo 3 (ver [_levarSelecao]).
-  Set<String> _levadas = const {};
+  static const _filtros = <(EstadoLista?, String, String)>[
+    (null, 'Todas', ''),
+    (EstadoLista.funciona, 'Funcionam', 'funcionam'),
+    (EstadoLista.inconclusiva, 'Inconclusivas', 'inconclusivas'),
+    (EstadoLista.naoFunciona, 'Não funcionam', 'não funcionam'),
+    (EstadoLista.porVerificar, 'Por verificar', 'por verificar'),
+  ];
 
-  /// As importações em curso e o seu resumo (sobrevivem a sair do ecrã de importar).
-  final _registo = RegistoImportacoes();
+  final _cartao = GlobalKey<CartaoRotinaState>();
+  final _rolar = ScrollController();
 
-  /// Quando acabou a última exportação desta sessão (null antes da primeira).
-  DateTime? _ultimaExportacao;
+  /// As zonas, de cima para baixo.
+  static FocusNode _zona(String nome) => FocusNode(debugLabel: nome, canRequestFocus: false, skipTraversal: true);
+  final _zCartao = _zona('Cartão'), _zJuntar = _zona('Juntar'), _zCabecalho = _zona('Cabeçalho');
+  final _zFiltros = _zona('Filtros'), _zLinhas = _zona('Listas'), _zBarra = _zona('Barra');
+  late final _zonas = [_zCartao, _zJuntar, _zCabecalho, _zFiltros, _zLinhas, _zBarra];
 
-  /// O passo 2 ("Verificar mais (fila)" abre-o já filtrado).
-  final _passoVerificar = GlobalKey<PassoVerificarState>();
-  final _passoEnviar = GlobalKey<PassoEnviarState>();
+  final _focosFiltros = [for (final (_, t, _) in _filtros) FocusNode(debugLabel: 'Filtro $t')];
+  final _focoPesquisa = FocusNode(debugLabel: 'Procurar nas listas');
+  final _focosLinhas = <String, FocusNode>{};
 
-  /// Os cartões do resumo (o foco volta ao cartão do passo de onde se veio).
-  final _focosCartoes = [for (final p in _nomesPassos) FocusNode(debugLabel: 'Cartão $p')];
+  /// A última linha com o foco (a barra devolve-lho) e a ordem em que as linhas estavam.
+  String? _linha;
+  List<String> _ordem = const [];
 
-  /// A barra do progresso no resumo (OK abre o progresso).
-  final _focoBarraAtividade = FocusNode(debugLabel: 'Barra da verificação');
+  /// Com o foco numa linha, as que se veem não mudam de sítio nem saem quando chega um resultado.
+  List<String>? _congeladas;
 
-  /// A faixa dos passos (uma só paragem do foco) e o "Voltar" por cima dela.
-  final _focoFaixa = FocusNode(debugLabel: 'Faixa dos passos');
-  final _focoVoltar = FocusNode(debugLabel: 'Voltar');
-  final _focoPararTopo = FocusNode(debugLabel: 'Parar (topo)');
+  VoidCallback? _tirarVoltar, _tirarEntrada;
 
-  /// O primeiro controlo de cada ecrã (recebe o foco ao abrir).
-  final _focoOrigens = FocusNode(debugLabel: 'Origens da importação');
-  final _focoPesquisa = FocusNode(debugLabel: 'Pesquisar listas');
-  final _focoFuncionam = FocusNode(debugLabel: 'As que funcionam');
-  final _focoVerificarMais = FocusNode(debugLabel: 'Verificar mais (fila)');
-  final _blocoVerificacao = FocusNode(debugLabel: 'Bloco Verificação', canRequestFocus: false, skipTraversal: true);
-
-  /// Onde estava o foco ao sair de cada ecrã (Voltar no progresso devolve-o ao passo 2).
-  final _ultimoFoco = <EcraGestor, FocusNode?>{};
-
-  /// O foco do indicador de atividade (o painel devolve-lho ao fechar).
-  final _focoIndicador = FocoForaDaEntrada(debugLabel: 'Indicador de atividade');
-
-  /// Tira o registo do Voltar na casca.
-  VoidCallback? _tirarVoltar;
-
-  Biblioteca get _b => widget.biblioteca;
   AreaGestor get _g => widget.area;
   ServicoVerificacao get _s => widget.servico;
+  Rotina get _r => widget.rotina;
+  Preferencias get _p => widget.preferencias ?? Preferencias.atual;
+  DateTime get _agora => (widget.agora ?? DateTime.now)();
+
+  AcoesGestor _criarAcoes() => AcoesGestor(
+      biblioteca: widget.biblioteca,
+      area: widget.area,
+      servico: widget.servico,
+      tarefas: widget.tarefas,
+      rotina: widget.rotina,
+      preferencias: widget.preferencias,
+      guardar: widget.guardar);
 
   @override
-  void initState() {
-    super.initState();
-    _g.addListener(_aoMudarArea);
-    widget.pedido?.addListener(_aoPedido);
-    _s.addListener(_aoMudarServico);
-  }
-
-  /// A barra do progresso desaparece quando a verificação acaba (ou é parada): se tinha o foco,
-  /// depois do frame ele passa ao cartão 2 (senão perdia-se, ou o Flutter devolvia-o a um
-  /// controlo qualquer do resumo).
-  void _aoMudarServico() {
-    if (_s.ocupado || !_focoBarraAtividade.hasPrimaryFocus) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // (a barra só existe com o serviço ocupado: se recomeçou, ela voltou e fica com o foco)
-      if (!mounted || _ecra != EcraGestor.resumo || _s.ocupado) return;
-      _focosCartoes[1].requestFocus();
-    });
-  }
-
-  /// A casca pediu um ecrã.
-  void _aoPedido() {
-    final e = widget.pedido?.value;
-    if (e == null) return;
-    widget.pedido!.value = null;
-    if (e != _ecra) return _abrir(e);
-    // já lá está: só leva o foco ao primeiro controlo
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _ecra == EcraGestor.verificacao) _focoVerificarMais.requestFocus();
-    });
+  void didUpdateWidget(TelaGestor antigo) {
+    super.didUpdateWidget(antigo);
+    _acoes = _criarAcoes();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _tirarVoltar ??= TelaPrincipal.aoVoltar(context, _voltar);
-  }
-
-  @override
-  void didUpdateWidget(TelaGestor antigo) {
-    super.didUpdateWidget(antigo);
-    if (antigo.pedido != widget.pedido) {
-      antigo.pedido?.removeListener(_aoPedido);
-      widget.pedido?.addListener(_aoPedido);
-    }
-    if (antigo.servico != widget.servico) {
-      antigo.servico.removeListener(_aoMudarServico);
-      widget.servico.addListener(_aoMudarServico);
-    }
-    if (antigo.area != widget.area) {
-      antigo.area.removeListener(_aoMudarArea);
-      widget.area.addListener(_aoMudarArea);
-    }
+    _tirarEntrada ??= TelaPrincipal.aoEntrar(context, () => _cartao.currentState?.focarPrincipal());
   }
 
   @override
   void dispose() {
     _tirarVoltar?.call();
-    widget.pedido?.removeListener(_aoPedido);
-    _focoIndicador.dispose();
-    _registo.dispose();
-    _g.removeListener(_aoMudarArea);
-    _s.removeListener(_aoMudarServico);
-    for (final f in [
-      ..._focosCartoes,
-      _focoBarraAtividade,
-      _focoFaixa,
-      _focoVoltar,
-      _focoPararTopo,
-      _focoOrigens,
-      _focoPesquisa,
-      _focoFuncionam,
-      _focoVerificarMais,
-      _blocoVerificacao,
-    ]) {
+    _tirarEntrada?.call();
+    _pesquisa.dispose();
+    _rolar.dispose();
+    for (final f in [..._zonas, ..._focosFiltros, _focoPesquisa, ..._focosLinhas.values]) {
       f.dispose();
     }
     super.dispose();
   }
 
-  /// As listas do Gestor mudaram: as marcadas que saíram do Gestor saem das marcadas.
-  void _aoMudarArea() => _marcadas.removeWhere((id) => _g.porId(id) == null);
+  // ---------------------------------------------------------------- as listas
 
-  // ---------------------------------------------------------------- ecrãs
+  FocusNode _focoLinha(String id) => _focosLinhas.putIfAbsent(id, () => FocusNode(debugLabel: 'Linha'));
 
-  /// Mostra o ecrã `e` e põe-lhe o foco: na faixa (`naFaixa`, ao mudar de passo nela), no
-  /// primeiro controlo de um passo, no cartão do passo de onde se veio (no resumo) ou, ao voltar
-  /// do progresso ao passo 2, onde lá estava.
-  /// `focoAntes`: onde o foco fica ao voltar a este ecrã (por omissão, onde está agora).
-  void _abrir(EcraGestor e, {bool naFaixa = false, FocusNode? focoAntes}) {
-    final antes = _ecra;
-    if (e == antes) return;
-    _ultimoFoco[antes] = focoAntes ?? FocusManager.instance.primaryFocus;
-    if (e == EcraGestor.enviar) _levarSelecao();
-    setState(() => _ecra = e);
-    // depois do frame: o ecrã novo já pode receber o foco (o antigo deixa de poder)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _ecra != e) return;
-      _alvoDoFoco(e, antes, naFaixa).requestFocus();
-    });
+  bool _serve(Lista l) {
+    if (_filtro != null && estadoDe(l) != _filtro) return false;
+    final q = semAcentos(_pesquisa.text.trim());
+    return q.isEmpty || semAcentos('${nomeNoGestor(l)} ${l.nome} ${l.origem?.nome ?? ''}').contains(q);
   }
 
-  /// As listas selecionadas em Verificar chegam marcadas a Exportar (juntam-se às que lá estão).
-  /// Só quando a seleção mudou: o que se desmarca em Exportar não volta a marcar-se sozinho.
-  void _levarSelecao() {
-    final selecao = _passoVerificar.currentState?.idsSelecionados ?? const <String>{};
-    if (setEquals(selecao, _levadas)) return;
-    _marcadas.addAll(selecao);
-    _levadas = selecao;
+  /// As do filtro e da pesquisa.
+  List<Lista> _doFiltro() => [for (final l in _g.listas) if (_serve(l)) l];
+
+  /// As linhas à vista: as do filtro ou, com o foco nelas, as que lá estavam (e as novas no fim).
+  List<Lista> _visiveis() {
+    final c = _congeladas;
+    if (c == null) return _doFiltro();
+    final ficam = c.toSet();
+    return [for (final id in c) ?_g.porId(id), for (final l in _doFiltro()) if (!ficam.contains(l.id)) l];
   }
 
-  FocusNode _alvoDoFoco(EcraGestor e, EcraGestor antes, bool naFaixa) {
-    if (naFaixa && _passos.contains(e)) return _focoFaixa;
-    switch (e) {
-      case EcraGestor.resumo:
-        final i = _passos.indexOf(antes == EcraGestor.verificacao ? EcraGestor.verificar : antes);
-        return _focosCartoes[i < 0 ? 0 : i];
-      case EcraGestor.importar:
-        return _focoOrigens;
-      case EcraGestor.verificar:
-        final f = antes == EcraGestor.verificacao ? _ultimoFoco[EcraGestor.verificar] : null;
-        return f != null && f.context != null && f.canRequestFocus ? f : _focoPesquisa;
-      case EcraGestor.enviar:
-        // o primeiro chip ativo (sem listas que funcionam, «Funcionam» está desativado)
-        return _passoEnviar.currentState?.focoInicio ?? _focoFuncionam;
-      case EcraGestor.verificacao:
-        return _focoVerificarMais;
+  /// Onde caem as ações da barra: nas marcadas ou, sem nenhuma, nas do filtro.
+  List<Lista> _alvo() => _marcadas.isEmpty ? _doFiltro() : [for (final l in _g.listas) if (_marcadas.contains(l.id)) l];
+
+  String _textoAlvo() {
+    if (_marcadas.isNotEmpty) {
+      final fora = [for (final l in _g.listas) if (_marcadas.contains(l.id) && !_serve(l)) l].length;
+      final n = _marcadas.length;
+      if (fora > 0) return tr('{0} marcadas, {1} fora deste filtro', [n, fora]);
+      return n == 1 ? tr('1 lista marcada') : tr('{0} listas marcadas', [n]);
     }
+    final n = _doFiltro().length;
+    if (n == 0) return tr('Nenhuma lista');
+    if (_pesquisa.text.trim().isNotEmpty) return n == 1 ? tr('1 lista encontrada') : tr('{0} listas encontradas', [n]);
+    if (_filtro == null) return n == 1 ? tr('A única lista') : tr('Todas as {0} listas', [n]);
+    return '${nListas(n)}: ${tr(_filtros.firstWhere((f) => f.$1 == _filtro).$3)}';
   }
 
-  /// O indicador abre o painel de atividade; ao fechar, o foco volta ao indicador.
-  Future<void> _abrirAtividade() async {
-    var mudouDeEcra = false;
-    await abrirPainelAtividade(context, servico: _s, tarefas: widget.tarefas, aoVerVerificacao: () {
-      mudouDeEcra = true;
-      // o foco está no painel (que fecha): ao voltar, fica no indicador que o abriu
-      _abrir(EcraGestor.verificacao, focoAntes: _focoIndicador);
-    });
-    if (mounted && !mudouDeEcra) _focoIndicador.requestFocus();
+  void _marcar(Lista l) => setState(() => _marcadas.remove(l.id) ? null : _marcadas.add(l.id));
+
+  /// «Marcar todas»: as do filtro e da pesquisa. Com todas marcadas, desmarca tudo.
+  void _marcarTodas() {
+    final ids = {for (final l in _doFiltro()) l.id};
+    setState(() => ids.isNotEmpty && _marcadas.containsAll(ids) ? _marcadas.clear() : _marcadas.addAll(ids));
   }
 
-
-  /// No passo 2, a tecla Menu abre as ações de qualquer sítio (também do "Voltar", da faixa e do
-  /// indicador, como diz a barra de teclas); a escrever num campo, a tecla fica para o campo.
-  KeyEventResult _teclaMenu(KeyEvent e) {
-    if (_ecra != EcraGestor.verificar ||
-        e is! KeyDownEvent ||
-        e.logicalKey != LogicalKeyboardKey.contextMenu ||
-        focoAEscrever()) {
-      return KeyEventResult.ignored;
-    }
-    final passo = _passoVerificar.currentState;
-    if (passo == null) return KeyEventResult.ignored;
-    passo.abrirAcoes();
-    return KeyEventResult.handled;
-  }
-
-  /// Voltar (do comando ou o botão): num passo regressa ao resumo; no progresso, ao passo 2.
-  /// false = não tratou (no resumo, a casca vai para Ver TV).
-  bool _voltar() {
-    if (_ecra == EcraGestor.resumo) return false;
-    // a escrever num campo (colar texto): o Voltar só fecha o teclado (é o CampoTv que o trata)
-    if (focoAEscrever()) return true;
-    _abrir(_ecra == EcraGestor.verificacao ? EcraGestor.verificar : EcraGestor.resumo);
-    return true;
-  }
+  void _filtrar(EstadoLista? f) => setState(() {
+        _filtro = f;
+        _congeladas = null;
+      });
 
   // ---------------------------------------------------------------- ações
 
-  static String _n(int n, String um, String varios) => '$n ${tr(n == 1 ? um : varios)}';
-
-  void _aviso(String t) {
-    if (mounted) mostrarMensagem(context, t);
+  Future<void> _atualizarTudo() async {
+    if (_r.aCorrer || _r.semFontes) return;
+    // pergunta-se uma vez, antes de procurar
+    if (!await PoupancaDados.atual.autorizar(context, AcaoDados.verificacao, quantas: 0)) return;
+    unawaited(_r.atualizarTudo());
   }
 
-  /// As listas como estão agora no Gestor (as que saíram ficam de fora).
-  List<Lista> _atuais(List<Lista> listas) => [for (final l in listas) ?_g.porId(l.id)];
-
-  /// "Verificar selecionadas" (passo 2): juntam-se à fila, mesmo a meio de uma verificação.
-  Future<void> _verificarSelecionadas(List<Lista> listas) async {
-    if (listas.isEmpty) return _aviso(tr('Selecione as listas a verificar.'));
-    final novas = [for (final l in listas) if (!_s.aVerificar(l.id)) l];
-    if (novas.isEmpty) {
-      return _aviso(listas.length == 1 ? tr('A lista selecionada já está na fila.') : tr('As listas selecionadas já estão na fila.'));
+  Future<void> _agir(AcaoRotina a) async {
+    switch (a) {
+      case AcaoRotina.fontes:
+        if (await abrirFontes(context, rotina: _r, preferencias: _p) && mounted) await _atualizarTudo();
+      case AcaoRotina.detalhes:
+        await abrirPainelAtividade(context, servico: _s, tarefas: widget.tarefas, rotina: _r);
+      case AcaoRotina.parar:
+        _r.aCorrer ? _r.parar() : _s.parar();
+      case AcaoRotina.atualizar:
+        await _atualizarTudo();
+      case AcaoRotina.continuar:
+        await _r.continuar();
+      case AcaoRotina.continuarJa:
+        _s.retomar();
+      case AcaoRotina.tirarFalhadas:
+        await _acoes.tirarFalhadas(context);
+      case AcaoRotina.verTv:
+        TelaPrincipal.irPara(context, Seccao.verTv);
     }
-    if (!await PoupancaDados.atual.autorizar(context, AcaoDados.verificacao, quantas: novas.length) || !mounted) return;
-    _s.verificarVarias(novas);
-    _aviso(novas.length == 1 ? tr('1 lista entrou na fila.') : tr('{0} listas entraram na fila.', [novas.length]));
   }
 
-  /// "Verificar mais (fila)" (no progresso): vai ao passo 2 só com as "Por verificar"; aí
-  /// escolhem-se as listas e "Verificar selecionadas" junta-as à ronda que decorre.
-  void _verificarMais() {
-    _abrir(EcraGestor.verificar);
-    // depois de _abrir (que põe o foco no passo): o foco vai ao filtro escolhido
-    _passoVerificar.currentState?.filtrar({EstadoLista.porVerificar});
-  }
-
-  /// "Verificar todas": as que ainda não estão na fila juntam-se a ela; a seleção fica.
-  Future<void> _verificarTodas() async {
-    final listas = _g.listas;
-    if (listas.isEmpty) return _aviso(tr('Importe listas primeiro.'));
-    final novas = [for (final l in listas) if (!_s.aVerificar(l.id)) l];
-    if (novas.isEmpty) return _aviso(tr('Todas as listas já estão na fila.'));
-    if (!await PoupancaDados.atual.autorizar(context, AcaoDados.verificacao, quantas: novas.length) || !mounted) return;
-    _s.verificarVarias(novas);
-  }
-
-  Future<void> _parar() async {
-    if (!await confirmarParar(context, _s) || !mounted) return;
-    _aviso(tr('Verificação parada. O relatório fica no ecrã da verificação.'));
-    // "Parar" desaparece: o foco passa para "Verificar mais (fila)" no progresso, ou para o
-    // indicador no passo 2 (depois do frame: o diálogo que fechou devolve o foco ao "Parar" primeiro)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || FocusManager.instance.primaryFocus?.context?.widget is EditableText) return;
-      if (_ecra == EcraGestor.verificar) {
-        // do menu Ações o foco volta ao botão Ações: só se perdeu se estava no "Parar" do topo
-        if (!_focoPararTopo.hasFocus && FocusManager.instance.primaryFocus?.context != null) return;
-        _focoIndicador.requestFocus();
-      } else {
-        _focoVerificarMais.requestFocus();
-      }
-    });
-  }
-
-  /// O "Parar" do topo no passo 2, só com a verificação a decorrer.
-  Widget _botaoParar({required bool compacto}) => ListenableBuilder(
-        listenable: _s,
-        builder: (context, _) {
-          if (_ecra != EcraGestor.verificar || !_s.ocupado || _s.parada) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(right: Tokens.e8),
-            child: compacto
-                ? IconButton(
-                    key: const ValueKey('pararTopo'),
-                    focusNode: _focoPararTopo,
-                    onPressed: _parar,
-                    tooltip: tr('Parar a verificação'),
-                    icon: const Icon(Icons.stop_circle_outlined, color: Tokens.mau),
-                  )
-                : TextButton.icon(
-                    key: const ValueKey('pararTopo'),
-                    focusNode: _focoPararTopo,
-                    onPressed: _parar,
-                    icon: const Icon(Icons.stop_circle_outlined, color: Tokens.mau),
-                    label: Text(tr('Parar')),
-                  ),
-          );
-        },
-      );
-
-  /// "Enviar N listas" (passo 3): vão as marcadas que não estão a ser verificadas (as que estão
-  /// ficam de fora e a mensagem final diz quantas são). O diálogo só pergunta como (adicionar ou
-  /// substituir); depois o envio corre como tarefa, sem esperar.
-  Future<void> _enviar(List<Lista> marcadas) async {
-    ({List<Lista> prontas, int aDecorrer}) ponto() {
-      final ls = _atuais(marcadas);
-      return (prontas: [for (final l in ls) if (!_s.aVerificar(l.id)) l], aDecorrer: ls.where((l) => _s.aVerificar(l.id)).length);
-    }
-
-    final antes = ponto();
-    if (antes.prontas.isEmpty) {
-      return _aviso(marcadas.length == 1
-          ? tr('A lista marcada ainda está a ser verificada.')
-          : tr('As listas marcadas ainda estão a ser verificadas.'));
-    }
-    final escolha = await perguntarEnvio(context, n: antes.prontas.length);
-    if (escolha == null || !mounted) return;
-    final (modo, manter) = escolha;
-    // o estado pode ter mudado com o diálogo aberto: conta-se de novo
-    final agora = ponto();
-    final enviar = agora.prontas;
-    if (enviar.isEmpty) return _aviso(tr('Já não há listas para enviar.'));
-    // o que a tarefa precisa, antes de qualquer await
-    final b = _b;
-    final area = _g;
-    final ctx = context;
-    final aDecorrer = agora.aDecorrer;
-    final n = enviar.length;
-    widget.tarefas.iniciar(
-      tr('Enviar {0} para Ver TV', [n == 1 ? tr('1 lista') : tr('{0} listas', [n])]),
-      (p) async {
-        final ResumoEnvio r;
-        try {
-          r = await b.receber(enviar, modo, manter: manter, canaisDe: area.canaisGuardados);
-        } catch (e) {
-          throw _ErroTarefa(tr('Não foi possível enviar ({0}). As listas de Ver TV não mudaram.', [descreverErro(e)]));
+  Future<void> _fazer(_Acao a, List<Lista> listas) async {
+    if (listas.isEmpty) return;
+    switch (a) {
+      case _Acao.verificar:
+        await _acoes.verificar(context, listas);
+      case _Acao.cancelar:
+        for (final l in listas) {
+          _s.cancelar(l.id);
         }
-        return textoResultadoEnvio(n, r, aDecorrer: aDecorrer);
-      },
-      rotuloAcao: tr('Ir para Ver TV'),
-      // já em Ver TV, a ação não leva a lado nenhum
-      acaoUtil: () => ctx.mounted && ctx.getInheritedWidgetOfExactType<SeccaoAtual>()?.seccao != Seccao.verTv,
-      aoAcao: () {
-        if (ctx.mounted) TelaPrincipal.irPara(ctx, Seccao.verTv);
-      },
-      // o Player muda de uma vez: não há meio envio para parar
-      cancelavel: false,
+      case _Acao.enviar:
+        await _acoes.enviar(context, listas);
+      case _Acao.guardar:
+        await _acoes.exportar(context, listas);
+      case _Acao.remover:
+        await _acoes.remover(context, listas);
+    }
+  }
+
+  static (IconData, String) _rotulo(_Acao a) => switch (a) {
+        _Acao.verificar => (Icons.fact_check_outlined, tr('Verificar')),
+        _Acao.cancelar => (Icons.close_rounded, tr('Cancelar esta verificação')),
+        _Acao.enviar => (Icons.live_tv_rounded, tr('Enviar para Ver TV')),
+        _Acao.guardar => (Icons.save_alt_rounded, tr('Guardar em ficheiro')),
+        _Acao.remover => (Icons.delete_outline_rounded, tr('Remover')),
+      };
+
+  Future<void> _menuLinha(Lista l) async {
+    final a = await escolherAcao<_Acao>(
+      context,
+      titulo: nomeNoGestor(l),
+      explicacao: [
+        [estadoDe(l).rotulo, detalheEstado(l, _agora)].where((t) => t.isNotEmpty).join(' · '),
+        textoOrigem(l.origem, _agora),
+        ...canaisTestados(l),
+      ].where((t) => t.isNotEmpty).join('\n'),
+      acoes: [
+        for (final a in [_s.aVerificar(l.id) ? _Acao.cancelar : _Acao.verificar, _Acao.enviar, _Acao.guardar, _Acao.remover])
+          AcaoMenu(a, _rotulo(a).$1, _rotulo(a).$2, perigo: a == _Acao.remover),
+      ],
     );
+    if (a != null && mounted) await _fazer(a, [l]);
   }
 
-  /// "Exportar N listas" (passo 3): a escolha do formato faz-se antes; depois o ficheiro é guardado
-  /// numa tarefa (a janela "Guardar como" do sistema é a única espera). Se falhar, "Tentar de
-  /// novo" repete tudo com a mesma escolha e volta a perguntar onde guardar.
-  Future<void> _exportar(List<Lista> marcadas) async {
-    final listas = _atuais(marcadas);
-    if (listas.isEmpty) return _aviso(tr('Marque as listas a exportar.'));
-    final n = listas.length;
-    final formato = await perguntarExportacao(context, n);
-    if (formato == null || !mounted) return;
-    final String nome, mime, texto;
-    final Uint8List bytes;
-    if (formato == 'json') {
-      (nome, mime, texto) = ('Accounts.json', 'application/json', tr('{0} listas exportadas.', [n]));
-      bytes = exportarAccountsJson(listas);
-    } else {
-      final (zip, ignoradas) = exportarZipIni(listas);
-      if (zip == null) return _aviso(tr('Nenhuma das listas marcadas é Stalker (portal + MAC).'));
-      (nome, mime, bytes) = ('listas_stalker.zip', 'application/zip', zip);
-      texto = tr('Listas exportadas.{0}', [ignoradas > 0 ? tr(' {0} sem MAC (Xtream/M3U) ficaram de fora.', [ignoradas]) : '']);
-    }
-    final guardar = widget.guardar;
-    final tarefas = widget.tarefas;
-    void lancar() {
-      tarefas.iniciar(
-        tr('Exportar {0}', [n == 1 ? tr('1 lista') : tr('{0} listas', [n])]),
-        (p) async {
-          final ResultadoGuardar r;
-          // a partir daqui o ficheiro está a ser gravado: já não se pode parar
-          p.naoCancelavel();
-          try {
-            r = await guardar(nome, bytes, mime);
-          } on ErroGuardar catch (e) {
-            throw _ErroTarefa(e.mensagem);
-          } catch (e) {
-            throw _ErroTarefa(mensagemErroGuardar(e));
-          }
-          if (r.cancelado) return tr('Exportação cancelada.');
-          if (mounted) setState(() => _ultimaExportacao = DateTime.now());
-          return tr('{0} Guardado em {1}', [texto, r.destino]);
-        },
-        repetir: () async => lancar(),
-      );
-    }
+  // ---------------------------------------------------------------- comando e teclado
 
-    lancar();
+  bool _em(FocusNode zona) => FocusManager.instance.primaryFocus?.ancestors.contains(zona) ?? false;
+
+  void _focarFiltro() => _focar(_focosFiltros[_filtros.indexWhere((f) => f.$1 == _filtro)]);
+
+  void _focar(FocusNode f) => FocusTraversalPolicy.defaultTraversalRequestFocusCallback(f,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+
+  void _focarCartao() {
+    if (_rolar.hasClients) {
+      unawaited(_rolar.animateTo(0,
+          duration: duracaoAnimada(context) + const Duration(milliseconds: 1), curve: Tokens.curva));
+    }
+    _cartao.currentState?.focarPrincipal();
   }
 
-  /// "Remover do gestor" (passo 2): pede confirmação; as que estão a ser verificadas têm a
-  /// verificação cancelada (só essas: as outras continuam).
-  Future<void> _removerSelecionadas(List<Lista> listas) async {
-    if (listas.isEmpty) return _aviso(tr('Selecione as listas a remover.'));
-    final n = listas.length;
-    final m = listas.where((l) => _s.aVerificar(l.id)).length;
-    final aVerificar = switch (m) {
-      0 => '',
-      _ when n == 1 => tr('Está a ser verificada: a verificação é cancelada. '),
-      1 => tr('Uma delas está a ser verificada: essa verificação é cancelada. '),
-      _ => tr('{0} delas estão a ser verificadas: essas verificações são canceladas. ', [m]),
-    };
-    final ok = await confirmar(context,
-        icone: Icons.remove_circle_outline,
-        titulo: tr('Remover do Gestor?'),
-        texto: tr('{0} do Gestor. {1}As listas de Ver TV não mudam.', [n == 1 ? tr('A lista selecionada sai') : tr('As {0} listas selecionadas saem', [n]), aVerificar]),
-        acao: tr('Remover'));
-    if (!ok) return;
-    // o estado pode ter mudado enquanto o diálogo estava aberto
-    for (final l in listas) {
-      if (_s.aVerificar(l.id)) _s.cancelar(l.id);
+  /// Da barra: à linha de onde se veio, ou ao filtro se já não há linhas.
+  void _voltarALinha() {
+    final id = _linha;
+    final no = id == null ? null : _focosLinhas[id];
+    if (no != null && no.context != null) return no.requestFocus();
+    final primeira = controlosDe(_zLinhas).firstOrNull;
+    primeira != null ? _focar(primeira) : _focarFiltro();
+  }
+
+  KeyEventResult _tecla(KeyEvent e) {
+    if (e is KeyUpEvent || focoAEscrever()) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    KeyEventResult feito(void Function() f) {
+      f();
+      return KeyEventResult.handled;
     }
-    await _g.remover(listas.map((l) => l.id));
+
+    final ctrl = HardwareKeyboard.instance.isControlPressed;
+    if (ctrl && k == LogicalKeyboardKey.keyF) return feito(_focoPesquisa.requestFocus);
+    if (ctrl && k == LogicalKeyboardKey.keyA) return feito(_marcarTodas);
+    if (k == LogicalKeyboardKey.f5) return feito(() => unawaited(_atualizarTudo()));
+    if (k == LogicalKeyboardKey.delete) return feito(() => unawaited(_fazer(_Acao.remover, _alvo())));
+    if (_em(_zLinhas)) {
+      final l = _linha == null ? null : _g.porId(_linha!);
+      if (k == LogicalKeyboardKey.contextMenu && e is KeyDownEvent && l != null) {
+        return feito(() => unawaited(_menuLinha(l)));
+      }
+      if (k == LogicalKeyboardKey.arrowRight) {
+        final b = controlosDe(_zBarra).firstOrNull;
+        return b == null ? KeyEventResult.handled : feito(b.requestFocus);
+      }
+      if (k == LogicalKeyboardKey.arrowUp && _ordem.isNotEmpty && _linha == _ordem.first) return feito(_focarFiltro);
+    } else if (_em(_zBarra)) {
+      final primeiro = controlosDe(_zBarra).firstOrNull?.hasPrimaryFocus ?? false;
+      if (k == LogicalKeyboardKey.arrowUp || (k == LogicalKeyboardKey.arrowLeft && primeiro)) {
+        return feito(_voltarALinha);
+      }
+    } else if (_em(_zJuntar) && k == LogicalKeyboardKey.arrowDown && !ecraTelemovel(context)) {
+      return feito(_focarFiltro);
+    }
+    return moverEntreBlocos(_zonas, e);
+  }
+
+  /// Voltar sobe um nível; false = já está no de cima (a casca trata). Só com o comando ou o teclado:
+  /// ao toque não há foco à vista.
+  bool _voltar() {
+    if (focoAEscrever()) return true; // o Voltar só fecha o teclado (é o CampoTv que o trata)
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return false;
+    if (_em(_zBarra)) {
+      _voltarALinha();
+      return true;
+    }
+    if (_em(_zLinhas) || _em(_zFiltros) || _em(_zCabecalho) || _em(_zJuntar)) {
+      _focarCartao();
+      return true;
+    }
+    return false;
+  }
+
+  /// A linha com o foco saiu (removida, por exemplo): o foco passa à que ficou no lugar dela; sem
+  /// linhas, ao filtro. E a barra sem nada a que se aplicar larga o foco para o filtro.
+  void _vigiarFoco(List<Lista> visiveis, bool semAlvo) {
+    final id = _linha;
+    final antes = _ordem;
+    _ordem = [for (final l in visiveis) l.id];
+    final linhaSaiu = id != null && !_ordem.contains(id);
+    final tinhaFoco = linhaSaiu && (_focosLinhas[id]?.hasPrimaryFocus ?? false);
+    final i = linhaSaiu ? antes.indexOf(id) : 0;
+    if (linhaSaiu) _linha = _ordem.isEmpty ? null : _ordem[i.clamp(0, _ordem.length - 1)];
+    final barraVazia = semAlvo && _em(_zBarra);
+    if (!tinhaFoco && !barraVazia) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final l = _linha;
+      if (barraVazia || l == null) return _focarFiltro();
+      _focoLinha(l).requestFocus();
+    });
   }
 
   // ---------------------------------------------------------------- construção
 
   @override
-  Widget build(BuildContext context) {
-    final noPasso = _passos.contains(_ecra);
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      includeSemantics: false,
-      onKeyEvent: (_, e) => _teclaMenu(e),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _barraTopo(),
-      if (noPasso) _faixa(),
-      Expanded(
-        child: IndexedStack(
-          index: _ecra.index,
-          sizing: StackFit.expand,
-          children: [
-            _resumo(),
-            // escondido, o progresso sem fim da importação não pede frames
-            TickerMode(
-              enabled: _ecra == EcraGestor.importar,
-              child: TelaImportar(
-                biblioteca: _b,
-                area: _g,
-                servico: _s,
-                tarefas: widget.tarefas,
-                registo: _registo,
-                baseStb: widget.baseStb,
-                baseTelegram: widget.baseTelegram,
-                focoOrigens: _focoOrigens,
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: (_, e) => _tecla(e),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_g, _s, widget.biblioteca, _pesquisa]),
+          builder: (context, _) {
+            _marcadas.removeWhere((id) => _g.porId(id) == null);
+            final telemovel = ecraTelemovel(context);
+            final visiveis = _visiveis();
+            final alvo = _alvo();
+            _vigiarFoco(visiveis, alvo.isEmpty);
+            final margem = telemovel ? Tokens.e12 : Tokens.e24;
+            Widget zona(FocusNode n, Widget filho) =>
+                Focus(focusNode: n, includeSemantics: false, child: filho);
+            Widget caixa(FocusNode n, Widget filho, {double cima = Tokens.e16}) => SliverPadding(
+                  padding: EdgeInsets.fromLTRB(margem, cima, margem, 0),
+                  sliver: SliverToBoxAdapter(child: zona(n, filho)),
+                );
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                child: CustomScrollView(controller: _rolar, slivers: [
+                  caixa(
+                    _zCartao,
+                    CartaoRotina(
+                      key: _cartao,
+                      rotina: _r,
+                      servico: _s,
+                      tarefas: widget.tarefas,
+                      preferencias: _p,
+                      aoAgir: (a) => unawaited(_agir(a)),
+                    ),
+                    cima: telemovel ? Tokens.e12 : Tokens.e24,
+                  ),
+                  caixa(_zJuntar, _juntar(telemovel)),
+                  caixa(_zCabecalho, _cabecalho(telemovel), cima: Tokens.e24),
+                  caixa(_zFiltros, _filtrosUi(), cima: Tokens.e12),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(margem - Tokens.e4, Tokens.e8, margem - Tokens.e4, Tokens.e16),
+                    sliver: zona(_zLinhas, _linhas(visiveis)),
+                  ),
+                ]),
               ),
-            ),
-            PassoVerificar(
-              key: _passoVerificar,
-              area: _g,
-              servico: _s,
-              aoVerificar: _verificarSelecionadas,
-              aoVerificarTodas: _verificarTodas,
-              aoRemover: _removerSelecionadas,
-              aoParar: _parar,
-              focoInicial: _focoPesquisa,
-            ),
-            PassoEnviar(
-              key: _passoEnviar,
-              area: _g,
-              marcadas: _marcadas,
-              // o resumo não mostra as marcadas: nada a reconstruir aqui
-              aoMudarMarcadas: () {},
-              aoEnviar: _enviar,
-              aoExportar: _exportar,
-              focoInicial: _focoFuncionam,
-            ),
-            TelaVerificacao(
-              biblioteca: _b,
-              area: _g,
-              servico: _s,
-              focoVerificarMais: _focoVerificarMais,
-              bloco: _blocoVerificacao,
-              aoVerificarMais: _verificarMais,
-              aoVerificarTodas: _verificarTodas,
-              aoParar: _parar,
-            ),
-          ],
+              zona(
+                _zBarra,
+                LayoutBuilder(builder: (context, caixa) {
+                  // a letra do sistema conta: com ela grande, a barra passa à forma do telemóvel
+                  final largura = caixa.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+                  return _barra(alvo, telemovel || largura < 640, curta: largura < 900);
+                }),
+              ),
+              if (ecraTv(context))
+                const BarraTeclas([('OK', 'marcar'), ('→', 'ações'), ('Menu', 'ações desta lista'), ('Voltar', 'subir')]),
+            ]);
+          },
         ),
-      ),
-      BarraTeclas(switch (_ecra) {
-        EcraGestor.resumo => const [('OK', 'abrir o passo'), ('←', 'menu')],
-        EcraGestor.verificacao => const [('Voltar', 'passo 2 · Verificar'), ('OK', 'escolher')],
-        EcraGestor.verificar => const [
-            ('Voltar', 'resumo do Gestor'),
-            ('← →', 'mudar de passo na faixa'),
-            ('OK', 'escolher'),
-            ('Menu', 'ações'),
-          ],
-        _ => const [('Voltar', 'resumo do Gestor'), ('← →', 'mudar de passo na faixa'), ('OK', 'escolher')],
-      }),
-    ]),
-    );
-  }
+      );
 
-  Widget _barraTopo() {
-    // em todos os ecrãs, o de toda a atividade (OK abre o painel, com todos os relatórios)
-    final indicador =
-        IndicadorAtividade(servico: _s, tarefas: widget.tarefas, foco: _focoIndicador, aoAbrir: _abrirAtividade);
-    if (ecraTelemovel(context)) return _barraTopoTelemovel(indicador);
-    final titulo = switch (_ecra) {
-      EcraGestor.resumo => tr('Gestor de listas'),
-      EcraGestor.importar => tr('Importar listas'),
-      EcraGestor.verificar => tr('Verificar listas'),
-      EcraGestor.enviar => tr('Exportar listas'),
-      EcraGestor.verificacao => tr('Verificação'),
-    };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e12, Tokens.e16, 0),
-      // a altura é fixa: o que aparece só nalguns ecrãs (o "i", o "Parar") nunca estica a barra
-      // nem empurra o conteúdo (no computador, com a densidade compacta, o "i" era mais alto
-      // do que o "Voltar")
-      child: SizedBox(
-        height: ecraTv(context) ? 48 : 40,
-        child: Row(children: [
-        if (_ecra != EcraGestor.resumo) ...[
-          TextButton.icon(
-            focusNode: _focoVoltar,
-            onPressed: _voltar,
-            icon: const Icon(Icons.arrow_back),
-            label: Text(tr('Voltar')),
+  static const _titulo = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.texto);
+
+  /// As cinco origens, todas à vista: numa linha ou, no telemóvel, duas por linha.
+  Widget _juntar(bool telemovel) {
+    Widget botao(OrigemJuntar o) => OutlinedButton.icon(
+          key: ValueKey(o),
+          onPressed: () => unawaited(abrirJuntar(context, _acoes, o)),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Tokens.cartao,
+            minimumSize: Size(0, telemovel ? 52 : 44),
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.e12),
           ),
-          const SizedBox(width: Tokens.e8),
-        ],
-        Expanded(
-          child: Text(titulo,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w700, color: Tokens.texto)),
-        ),
-        const SizedBox(width: Tokens.e12),
-        // à direita: "Parar" (a decorrer) junto do indicador, que só encolhe se não couber; o "i" no canto
-        Flexible(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              _botaoParar(compacto: false),
-              Flexible(child: indicador),
+          icon: Icon(o.icone, size: 20, color: Tokens.anelFoco),
+          label: Text(o.rotulo, maxLines: 1, overflow: TextOverflow.ellipsis),
+        );
+    const todas = OrigemJuntar.values;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(tr('Juntar listas'), style: _titulo),
+      const SizedBox(height: Tokens.e8),
+      if (telemovel)
+        for (var i = 0; i < todas.length; i += 2)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : Tokens.e8),
+            child: Row(children: [
+              Expanded(child: botao(todas[i])),
+              if (i + 1 < todas.length) ...[
+                const SizedBox(width: Tokens.e8),
+                Expanded(child: botao(todas[i + 1])),
+              ],
             ]),
-          ),
-        ),
-        if (_ecra != EcraGestor.resumo) ...[const SizedBox(width: Tokens.e4), _lugarInfo(telemovel: false)],
-      ]),
+          )
+      else
+        Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [for (final o in todas) botao(o)]),
+    ]);
+  }
+
+  Widget _cabecalho(bool telemovel) {
+    final vis = _doFiltro();
+    final todas = vis.isNotEmpty && vis.every((l) => _marcadas.contains(l.id));
+    final pc = mostrarDicasComando(context) && !ecraTv(context);
+    Widget comAtalho(String dica, Widget b) => pc ? Tooltip(message: dica, child: b) : b;
+    final procurar = CampoTv(
+      controller: _pesquisa,
+      focusNode: _focoPesquisa,
+      onChanged: (_) => _congeladas = null,
+      decoration: InputDecoration(
+        hintText: pc ? tr('Procurar nas listas (Ctrl+F)') : tr('Procurar nas listas'),
+        prefixIcon: const Icon(Icons.search, size: 20),
+        contentPadding: EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: telemovel ? 14 : 11),
+        suffixIcon: _pesquisa.text.isEmpty
+            ? null
+            : ExcludeFocus(
+                child: IconButton(
+                  tooltip: tr('Limpar a pesquisa'),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: _pesquisa.clear,
+                ),
+              ),
       ),
+    );
+    final marcar = comAtalho(
+      tr('As deste filtro (Ctrl+A)'),
+      TextButton.icon(
+        key: const Key('marcar-todas'),
+        onPressed: _marcarTodas,
+        icon: Icon(todas ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 20),
+        label: Text(todas ? tr('Desmarcar todas') : tr('Marcar todas')),
+      ),
+    );
+    final como = TextButton.icon(
+      key: const Key('como-verificar'),
+      onPressed: () => unawaited(abrirComoVerificar(context, _p, widget.biblioteca)),
+      icon: const Icon(Icons.tune_rounded, size: 20),
+      label: Text(tr('Como verificar')),
+    );
+    final titulo = Text(tr('As minhas listas'), style: _titulo);
+    if (telemovel) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        titulo,
+        const SizedBox(height: Tokens.e8),
+        procurar,
+        Wrap(alignment: WrapAlignment.spaceBetween, children: [marcar, como]),
+      ]);
+    }
+    return LayoutBuilder(
+      builder: (context, caixa) => Row(children: [
+        if (caixa.maxWidth >= 680) Expanded(child: titulo) else const Spacer(),
+        SizedBox(width: caixa.maxWidth >= 900 ? 280 : 220, child: procurar),
+        const SizedBox(width: Tokens.e8),
+        marcar,
+        como,
+      ]),
     );
   }
 
-  /// O topo no telemóvel, como uma barra de app: ← só com o ícone (48), o título só no resumo
-  /// e no progresso (num passo, a faixa já diz onde se está) e o indicador compacto à direita.
-  Widget _barraTopoTelemovel(Widget indicador) {
-    final titulo = switch (_ecra) {
-      EcraGestor.resumo => tr('Gestor de listas'),
-      EcraGestor.verificacao => tr('Verificação'),
-      _ => null,
-    };
-    final resumo = _ecra == EcraGestor.resumo;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(resumo ? Tokens.e16 : Tokens.e4, Tokens.e4, Tokens.e8, 0),
+  Widget _filtrosUi() {
+    final contas = <EstadoLista, int>{};
+    for (final l in _g.listas) {
+      contas.update(estadoDe(l), (n) => n + 1, ifAbsent: () => 1);
+    }
+    // só estes deslizam para o lado, no telemóvel
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
       child: Row(children: [
-        if (!resumo)
-          IconButton(
-            focusNode: _focoVoltar,
-            onPressed: _voltar,
-            tooltip: tr('Voltar'),
-            icon: const Icon(Icons.arrow_back),
+        for (final (i, (e, nome, _)) in _filtros.indexed)
+          Padding(
+            padding: const EdgeInsets.only(right: Tokens.e8),
+            child: ChoiceChip(
+              key: ValueKey('filtro-$nome'),
+              focusNode: _focosFiltros[i],
+              showCheckmark: false,
+              avatar: e == null ? null : Icon(e.icone, size: 16, color: e.cor),
+              label: Text('${tr(nome)} ${e == null ? _g.listas.length : contas[e] ?? 0}'),
+              selected: _filtro == e,
+              onSelected: (_) => _filtrar(e),
+            ),
           ),
-        Expanded(
-          child: titulo == null
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: EdgeInsets.only(left: resumo ? 0 : Tokens.e4),
-                  child: Text(titulo,
+      ]),
+    );
+  }
+
+  Widget _linhas(List<Lista> visiveis) {
+    if (visiveis.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.e4, vertical: Tokens.e24),
+          child: Text(
+              _g.listas.isEmpty
+                  ? tr('Ainda não há listas aqui. Usa «Atualizar tudo», ou junta-as com um dos botões acima.')
+                  : tr('Nenhuma lista com este filtro.'),
+              style: const TextStyle(color: Tokens.texto2)),
+        ),
+      );
+    }
+    final agora = _agora;
+    final emVerTv = {for (final l in widget.biblioteca.listas) chave(l.conta)};
+    return SliverList.builder(
+      itemCount: visiveis.length,
+      itemBuilder: (_, i) {
+        final l = visiveis[i];
+        return OkMantido(
+          key: ValueKey(l.id),
+          aoCarregar: () => _marcar(l),
+          aoManter: () => unawaited(_menuLinha(l)),
+          child: LinhaGestor(
+            lista: l,
+            marcada: _marcadas.contains(l.id),
+            emVerTv: emVerTv.contains(chave(l.conta)),
+            agora: agora,
+            passo: _s.passos[l.id],
+            focusNode: _focoLinha(l.id),
+            aoMarcar: () => _marcar(l),
+            aoMenu: () => unawaited(_menuLinha(l)),
+            aoCancelar: () => _s.cancelar(l.id),
+            aoFocar: (f) => _focouLinha(l.id, f),
+          ),
+        );
+      },
+    );
+  }
+
+  void _focouLinha(String id, bool f) {
+    if (f) {
+      _linha = id;
+      _congeladas ??= [for (final l in _doFiltro()) l.id];
+      return;
+    }
+    // depois de o foco assentar: se saiu das linhas, a lista volta a seguir o filtro
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _congeladas != null && !_em(_zLinhas)) setState(() => _congeladas = null);
+    });
+  }
+
+  /// A barra presa em baixo: a que listas se aplica e as quatro ações.
+  Widget _barra(List<Lista> alvo, bool telemovel, {required bool curta}) {
+    final liga = alvo.isNotEmpty;
+    final texto = Semantics(
+      liveRegion: true,
+      child: Text(_textoAlvo(),
+          key: const Key('alvo'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+              fontWeight: FontWeight.w600, color: _marcadas.isEmpty ? Tokens.texto2 : Tokens.texto)),
+    );
+    void Function()? fazer(_Acao a) => liga ? () => unawaited(_fazer(a, _alvo())) : null;
+    const acoes = [_Acao.verificar, _Acao.enviar, _Acao.guardar, _Acao.remover];
+    final Widget corpo;
+    if (telemovel) {
+      const curtos = ['Verificar', 'Enviar', 'Guardar', 'Remover'];
+      corpo = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0), child: texto),
+        Row(children: [
+          for (final (i, a) in acoes.indexed)
+            Expanded(
+              child: TextButton(
+                key: ValueKey('acao-${a.name}'),
+                onPressed: fazer(a),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 56),
+                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: Tokens.e4),
+                  foregroundColor: a == _Acao.remover ? Tokens.mau : Tokens.texto,
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(_rotulo(a).$1, size: 22),
+                  const SizedBox(height: 2),
+                  Text(tr(curtos[i]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                  fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w700, color: Tokens.texto)),
-                ),
-        ),
-        const SizedBox(width: Tokens.e8),
-        _botaoParar(compacto: true),
-        indicador,
-        if (_ecra != EcraGestor.resumo) _lugarInfo(telemovel: true),
-      ]),
-    );
-  }
-
-  /// O "i" da verificação (no passo 2 e no progresso): explica como é feita.
-  bool get _temInfo => _ecra == EcraGestor.verificar || _ecra == EcraGestor.verificacao;
-
-  /// O lugar do "i" no canto da barra: reservado nos passos e na verificação (vazio nos que não o
-  /// têm), para o indicador da atividade não andar para o lado ao mudar de passo; no resumo não
-  /// há (o indicador fica encostado ao canto). No telemóvel tem o alvo de
-  /// toque de 48; no resto, 40 (cabe na barra).
-  Widget _lugarInfo({required bool telemovel}) {
-    final lado = telemovel ? Tokens.alvoToque : 40.0;
-    return SizedBox(
-      width: lado,
-      height: lado,
-      child: _temInfo
-          ? IconButton(
-              key: const ValueKey('infoVerificacao'),
-              onPressed: () => abrirComoVerifica(context),
-              tooltip: tr('Como é feita a verificação'),
-              padding: EdgeInsets.zero,
-              constraints: BoxConstraints.tightFor(width: lado, height: lado),
-              icon: const Icon(Icons.info_outline),
-            )
-          : null,
-    );
-  }
-
-  // ---------------------------------------------------------------- faixa dos passos
-
-  /// A faixa dos passos no topo de cada passo, com o aberto em destaque. É uma só paragem do
-  /// foco, da largura da faixa (CIMA a partir do passo chega-lhe, seja qual for a coluna); ← →
-  /// abrem o passo ao lado e o foco fica na faixa; BAIXO entra no passo e CIMA vai ao "Voltar".
-  Widget _faixa() {
-    final atual = _passos.indexOf(_ecra);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0),
-      child: Semantics(
-        container: true,
-        label: tr('Passos do Gestor'),
-        child: Focus(
-          focusNode: _focoFaixa,
-          onKeyEvent: (_, e) => _teclaFaixa(atual, e),
-          child: Builder(builder: (context) {
-            final focado = Focus.of(context).hasPrimaryFocus;
-            return Row(children: [
-              for (final (i, nome) in _nomesPassos.indexed) ...[
-                if (i > 0) const SizedBox(width: Tokens.e8),
-                Expanded(child: _itemFaixa(i, nome, aberto: i == atual, focado: focado && i == atual)),
-              ],
-            ]);
-          }),
-        ),
-      ),
-    );
-  }
-
-  KeyEventResult _teclaFaixa(int atual, KeyEvent e) {
-    if (e is KeyUpEvent) return KeyEventResult.ignored;
-    // BAIXO entra no passo pelo seu primeiro controlo (a faixa é larga: a procura direcional
-    // escolheria um qualquer)
-    if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
-      _alvoDoFoco(_ecra, EcraGestor.resumo, false).requestFocus();
-      return KeyEventResult.handled;
-    }
-    // CIMA vai ao "Voltar" (por cima, à esquerda)
-    if (e.logicalKey == LogicalKeyboardKey.arrowUp) {
-      _focoVoltar.requestFocus();
-      return KeyEventResult.handled;
-    }
-    final passo = switch (e.logicalKey) {
-      LogicalKeyboardKey.arrowRight => atual + 1,
-      LogicalKeyboardKey.arrowLeft => atual - 1,
-      _ => -1,
-    };
-    // no 1.º, ESQUERDA segue para a barra das secções
-    if (passo < 0 || passo >= _passos.length) return KeyEventResult.ignored;
-    _abrir(_passos[passo], naFaixa: true);
-    return KeyEventResult.handled;
-  }
-
-  /// A faixa baixa (36) na TV e no computador; no telemóvel, 48 (o alvo de toque).
-  static bool _faixaCompacta(BuildContext context) =>
-      ecraTv(context) ||
-      switch (defaultTargetPlatform) {
-        TargetPlatform.windows || TargetPlatform.linux || TargetPlatform.macOS => true,
-        _ => false,
-      };
-
-  Widget _itemFaixa(int i, String nome, {required bool aberto, required bool focado}) {
-    // no telemóvel o nome curto, centrado e sempre inteiro (encolhe se a letra for muito grande)
-    final telemovel = ecraTelemovel(context);
-    final estilo = TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: aberto ? Tokens.texto : Tokens.texto2);
-    return Semantics(
-      button: true,
-      selected: aberto,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _abrir(_passos[i], naFaixa: true),
-        child: Container(
-          key: ValueKey('faixa ${i + 1}'),
-          // compacta na TV e no Windows (a 80 %); no telemóvel, o alvo de toque de 48
-          height: _faixaCompacta(context) ? 36 : Tokens.alvoToque,
-          padding: EdgeInsets.symmetric(horizontal: telemovel ? Tokens.e8 : 14),
-          alignment: telemovel ? Alignment.center : Alignment.centerLeft,
-          decoration: BoxDecoration(
-            color: aberto ? Tokens.acento : Tokens.superficie2,
-            borderRadius: BorderRadius.circular(Tokens.raioCampo),
-            border: focado ? Border.all(color: Tokens.anelFoco, width: 4) : null,
-          ),
-          child: telemovel
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(tr(_nomesCurtos[i]), maxLines: 1, softWrap: false, style: estilo),
-                )
-              : Text('${i + 1} · ${tr(nome)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: estilo),
-        ),
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------- resumo
-
-  /// "agora", "há 3 min", "há 2 h", "ontem" ou "há 3 dias".
-  static String _ha(DateTime d) {
-    final dif = DateTime.now().difference(d);
-    if (dif.inMinutes < 1) return 'agora';
-    if (dif.inMinutes < 60) return tr('há {0} min', [dif.inMinutes]);
-    if (dif.inHours < 24) return tr('há {0} h', [dif.inHours]);
-    return dif.inDays == 1 ? tr('ontem') : tr('há {0} dias', [dif.inDays]);
-  }
-
-  static const _mut = TextStyle(color: Tokens.texto2, fontSize: 14, fontWeight: FontWeight.w500);
-
-  Widget _resumo() => ListenableBuilder(
-        listenable: Listenable.merge([_b, _g, _s, _registo, widget.tarefas]),
-        builder: (context, _) => LayoutBuilder(builder: (context, caixa) {
-          final listas = _g.listas;
-          int conta(EstadoLista e) => listas.where((l) => estadoDe(l) == e).length;
-          final inconclusivas = conta(EstadoLista.inconclusiva);
-          final vazio = listas.isEmpty;
-          final ultima = _registo.ultima;
-          final importada = ultima == null ? null : _registo.resumoDe(ultima);
-          // a TV (960 com a barra lateral) dá ~740: os três lado a lado
-          final largo = caixa.maxWidth >= 560;
-          final cartoes = [
-            _cartao(0, largo, [
-              Text(tr('Ficheiros, texto, sites, Telegram ou de Ver TV'), style: _mut),
-              if (ultima != null)
-                _linhaCartao(tr('Última importação'),
-                    ultima.estado == EstadoTarefa.aDecorrer ? 'a decorrer' : _ha(ultima.fim ?? ultima.inicio)),
-              if (importada != null) _linhaCartao(tr('Entraram'), _n(importada.novas, 'nova', 'novas')),
-            ]),
-            _cartao(1, largo, [
-              if (vazio)
-                Text(tr('Importe listas primeiro'), style: _mut)
-              else ...[
-                _numeroGrande(conta(EstadoLista.porVerificar), Tokens.aviso, tr('por verificar')),
-                _linhaCartao(tr('Funcionam'), '${conta(EstadoLista.funciona)}', cor: Tokens.ok),
-                if (inconclusivas > 0) _linhaCartao(tr('Inconclusivas'), '$inconclusivas', cor: Tokens.aviso),
-                _linhaCartao(tr('Não funcionam'), '${conta(EstadoLista.naoFunciona)}', cor: Tokens.mau),
-              ],
-            ]),
-            _cartao(2, largo, [
-              if (vazio)
-                Text(tr('Importe listas primeiro'), style: _mut)
-              else ...[
-                _numeroGrande(conta(EstadoLista.funciona), Tokens.texto, 'prontas a enviar'),
-              ],
-              _linhaCartao(tr('Em Ver TV'), _n(_b.listas.length, 'lista', 'listas')),
-              if (_ultimaExportacao case final quando?) _linhaCartao(tr('Última exportação'), _ha(quando)),
-            ]),
-          ];
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e4, Tokens.e16, Tokens.e16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(tr('{0} no Gestor · escolhe por onde começar', [_n(listas.length, 'lista', 'listas')]), style: _mut),
-              const SizedBox(height: Tokens.e12),
-              if (largo)
-                IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    for (final (i, c) in cartoes.indexed) ...[
-                      if (i > 0) const SizedBox(width: Tokens.e16),
-                      Expanded(child: c),
-                    ],
-                  ]),
-                )
-              else
-                for (final (i, c) in cartoes.indexed) ...[if (i > 0) const SizedBox(height: Tokens.e12), c],
-              if (_s.ocupado) ...[const SizedBox(height: Tokens.e16), _barraAtividade()],
-            ]),
-          );
-        }),
-      );
-
-  /// Um cartão do resumo, baixo: o número e o nome do passo numa linha, o estado (o número
-  /// grande com o rótulo ao lado e até duas linhas) e "OK: abrir →".
-  Widget _cartao(int i, bool largo, List<Widget> corpo) {
-    // a dica do comando só na TV e no computador; ao toque, a seta › diz que o cartão abre
-    final dica = mostrarDicasComando(context);
-    return CartaoModerno(
-        focusNode: _focosCartoes[i],
-        escalaFoco: 1.02,
-        padding: const EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: 10),
-        onTap: () => _abrir(_passos[i]),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: Tokens.acento, shape: BoxShape.circle),
-              child: Text('${i + 1}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Tokens.texto)),
+                      semanticsLabel: _rotulo(a).$2,
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ]),
+              ),
             ),
-            const SizedBox(width: Tokens.e8),
-            Expanded(
-              child: Text(tr(_nomesPassos[i]),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.texto)),
-            ),
-            if (!dica) const Icon(Icons.chevron_right, color: Tokens.texto2),
-          ]),
-          const SizedBox(height: 6),
-          for (final w in corpo) Padding(padding: const EdgeInsets.only(bottom: 2), child: w),
-          if (dica) ...[
-            // lado a lado (com a mesma altura), "OK: abrir →" fica em baixo em todos
-            if (largo) const Spacer() else const SizedBox(height: Tokens.e4),
-            Text(tr('OK: abrir →'),
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Tokens.anelFoco)),
-          ],
         ]),
-      );
-  }
-
-  /// O número grande com o rótulo ao lado ("5 por verificar").
-  static Widget _numeroGrande(int n, Color cor, String rotulo) => Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text('$n', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: cor, height: 1.1)),
-            const SizedBox(width: 6),
-            Flexible(child: Text(rotulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: _mut)),
-          ]);
-
-  static Widget _linhaCartao(String rotulo, String valor, {Color cor = Tokens.texto}) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Tokens.bordaVidro))),
+      ]);
+    } else {
+      corpo = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.e24, vertical: 10),
         child: Row(children: [
-          Expanded(
-            child: Text(rotulo,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Tokens.texto, fontSize: 14, fontWeight: FontWeight.w500)),
-          ),
-          const SizedBox(width: Tokens.e8),
-          Text(valor, style: TextStyle(color: cor, fontSize: 14, fontWeight: FontWeight.w700)),
+          Expanded(child: texto),
+          const SizedBox(width: Tokens.e12),
+          for (final a in acoes)
+            Padding(
+              padding: const EdgeInsets.only(left: Tokens.e8),
+              child: a == _Acao.enviar
+                  ? FilledButton.icon(
+                      key: ValueKey('acao-${a.name}'),
+                      onPressed: fazer(a),
+                      style: _baixo,
+                      icon: Icon(_rotulo(a).$1, size: 20),
+                      label: Text(_rotulo(a).$2))
+                  : TextButton.icon(
+                      key: ValueKey('acao-${a.name}'),
+                      onPressed: fazer(a),
+                      style: _baixo.copyWith(
+                          foregroundColor: a == _Acao.remover && liga ? const WidgetStatePropertyAll(Tokens.mau) : null),
+                      icon: Icon(_rotulo(a).$1, size: 20),
+                      label: Text(curta && a == _Acao.guardar ? tr('Guardar') : _rotulo(a).$2)),
+            ),
         ]),
       );
-
-  /// A barra do progresso no resumo: "A verificar 2/5", a barra e "faltam cerca de 40 s" (só
-  /// quando há estimativa). OK nela abre o progresso.
-  Widget _barraAtividade() {
-    final estimativa = _s.estimativaRestante;
-    final fracao = _s.total == 0 ? 0.0 : (_s.feitas / _s.total).clamp(0.0, 1.0);
-    return Semantics(
-      liveRegion: true,
-      child: RealceFoco(
-        raio: Tokens.raioBotao,
-        construir: (_, aoMudarFoco) => Material(
-          color: Tokens.superficie,
-          borderRadius: BorderRadius.circular(Tokens.raioBotao),
-          child: InkWell(
-            key: const ValueKey('barraAtividade'),
-            focusNode: _focoBarraAtividade,
-            onFocusChange: aoMudarFoco,
-            borderRadius: BorderRadius.circular(Tokens.raioBotao),
-            onTap: () => _abrir(EcraGestor.verificacao),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.e16, vertical: Tokens.e12),
-              child: Row(children: [
-                Text(IndicadorAtividade.textoVerificacao(_s),
-                    style: const TextStyle(color: Tokens.texto, fontSize: 14, fontWeight: FontWeight.w600)),
-                const SizedBox(width: Tokens.e12),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                        value: fracao, minHeight: 8, color: Tokens.acento, backgroundColor: Tokens.fundoNeutro),
-                  ),
-                ),
-                if (estimativa != null) ...[
-                  const SizedBox(width: Tokens.e12),
-                  Text(TelaVerificacao.textoEstimativa(estimativa), style: _mut),
-                ],
-              ]),
-            ),
-          ),
-        ),
-      ),
+    }
+    return Material(
+      color: Tokens.superficie,
+      shape: const Border(top: BorderSide(color: Tokens.bordaVidro)),
+      child: corpo,
     );
   }
-}
 
-/// Uma falha de uma tarefa, com a mensagem já pronta para mostrar.
-class _ErroTarefa implements Exception {
-  const _ErroTarefa(this.mensagem);
-  final String mensagem;
-  @override
-  String toString() => mensagem;
+  static final _baixo = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 42)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)));
 }

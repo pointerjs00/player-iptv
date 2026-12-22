@@ -172,7 +172,9 @@ Mensageiro mensageiroDe(BuildContext context) {
   final m = ScaffoldMessenger.maybeOf(context);
   return (texto, {tipo = MensagemTipo.info, acao, aoAcao, duracao = const Duration(seconds: 4)}) {
     if (m == null) return;
-    m.hideCurrentSnackBar();
+    m
+      ..clearSnackBars()
+      ..removeCurrentSnackBar(); // uma de cada vez: a nova substitui a anterior
     m.showSnackBar(SnackBar(
       content: Text(texto),
       duration: duracao,

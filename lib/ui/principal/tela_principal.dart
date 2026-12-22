@@ -4,14 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../dados/biblioteca.dart';
 import '../../dados/nova_versao.dart';
+import '../../gestor/rotina.dart';
+import '../../modelo/conta.dart';
 import '../../tarefas/servico_tarefas.dart';
 import '../../verificar/servico.dart';
 import '../atualizar/fluxo_atualizar.dart';
 import '../design/mensagens.dart';
+import '../design/design.dart' show EstadoLista, estadoDe;
 import '../gestor/painel_atividade.dart';
 import '../novidades.dart';
-import '../gestor/tela_gestor.dart';
 import 'barra_seccoes.dart';
 import '../../idioma/idioma.dart';
 import '../../edicao.dart';
@@ -73,7 +76,7 @@ class SeccaoAtual extends InheritedWidget {
 /// Ver TV (Android) pede "Carregue outra vez em Voltar para sair".
 class TelaPrincipal extends StatefulWidget {
   const TelaPrincipal({super.key, required this.verTv, required this.gestor, required this.definicoes,
-      this.jogos, this.inicial = Seccao.verTv, this.sair = SystemNavigator.pop, this.tarefas, this.verificacao, this.pedidoGestor,
+      this.jogos, this.inicial = Seccao.verTv, this.sair = SystemNavigator.pop, this.tarefas, this.verificacao, this.rotina, this.enviarBoas,
       this.novidades = false, this.novaVersao, this.atualizador});
 
   /// Mostra as novidades desta versão ao abrir (a primeira vez depois de atualizar).
@@ -104,8 +107,12 @@ class TelaPrincipal extends StatefulWidget {
   /// A verificação do Gestor (não é uma tarefa): quando uma ronda acaba, dá o aviso "Verificação terminada".
   final ServicoVerificacao? verificacao;
 
-  /// Por onde se pede ao Gestor que abra um sub-ecrã ("Ver resultados" abre o da verificação).
-  final ValueNotifier<EcraGestor?>? pedidoGestor;
+  /// «Atualizar tudo»: quando acaba, diz quantas listas funcionam em Ver TV (e o aviso da
+  /// verificação cala-se).
+  final Rotina? rotina;
+
+  /// «Enviar as que funcionam» no aviso de fim de uma verificação pedida à mão.
+  final void Function(BuildContext context, List<Lista> listas)? enviarBoas;
 
   /// Mostra a secção `s` e põe o foco nela (onde estava, ou no primeiro controlo).
   static void irPara(BuildContext context, Seccao s) =>
@@ -121,6 +128,18 @@ class TelaPrincipal extends StatefulWidget {
     casca._voltarNaSeccao[s] = tratar;
     return () {
       if (casca._voltarNaSeccao[s] == tratar) casca._voltarNaSeccao.remove(s);
+    };
+  }
+
+  /// Onde fica o foco na primeira vez que se entra na secção de `context` (sem isto, no controlo mais
+  /// acima). Devolve a função que tira o registo.
+  static VoidCallback aoEntrar(BuildContext context, VoidCallback focar) {
+    final s = context.getInheritedWidgetOfExactType<_SeccaoDoEcra>()?.seccao;
+    final casca = context.findAncestorStateOfType<_TelaPrincipalState>();
+    if (s == null || casca == null) return () {};
+    casca._entrarNaSeccao[s] = focar;
+    return () {
+      if (casca._entrarNaSeccao[s] == focar) casca._entrarNaSeccao.remove(s);
     };
   }
 
@@ -146,6 +165,9 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
 
   /// O Voltar que cada secção trata ela própria (ver [TelaPrincipal.aoVoltar]).
   final _voltarNaSeccao = <Seccao, bool Function()>{};
+
+  /// O foco ao entrar pela primeira vez em cada secção (ver [TelaPrincipal.aoEntrar]).
+  final _entrarNaSeccao = <Seccao, VoidCallback>{};
 
   /// O último controlo com o foco em cada secção (DIREITA na barra e Voltar regressam a ele).
   final _ultimo = <Seccao, FocusNode>{};
@@ -206,11 +228,16 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   StreamSubscription<Tarefa>? _subTarefas;
   bool _verificava = false;
 
+  /// A ronda a decorrer é (também) a de «Atualizar tudo»: quem avisa no fim é ela.
+  bool _daRotina = false;
+  FaseRotina? _faseRotina;
+
   @override
   void didUpdateWidget(TelaPrincipal antigo) {
     super.didUpdateWidget(antigo);
-    if (antigo.tarefas != widget.tarefas || antigo.verificacao != widget.verificacao) {
+    if (antigo.tarefas != widget.tarefas || antigo.verificacao != widget.verificacao || antigo.rotina != widget.rotina) {
       antigo.verificacao?.removeListener(_aoMudarVerificacao);
+      antigo.rotina?.removeListener(_aoMudarRotina);
       _subTarefas?.cancel();
       _ouvirAvisos();
     }
@@ -222,6 +249,35 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     final v = widget.verificacao;
     _verificava = v?.ocupado ?? false;
     v?.addListener(_aoMudarVerificacao);
+    _faseRotina = widget.rotina?.fase;
+    _daRotina = _faseRotina == FaseRotina.aVerificar;
+    widget.rotina?.addListener(_aoMudarRotina);
+  }
+
+  /// O Gestor está à vista (sem outra rota por cima)? O cartão dele já diz o que os avisos diriam.
+  bool get _noGestor => _atual == Seccao.gestor && (ModalRoute.isCurrentOf(context) ?? true);
+
+  void _aoMudarRotina() {
+    final r = widget.rotina!;
+    if (r.fase == _faseRotina) return;
+    _faseRotina = r.fase;
+    if (r.fase == FaseRotina.aVerificar) _daRotina = true;
+    if (r.fase != FaseRotina.fim) return;
+    if (!(widget.verificacao?.ocupado ?? false)) _daRotina = false;
+    if (_noGestor) return;
+    final n = r.boasEmVerTv;
+    if (n == 0) {
+      _mensagens.mostrar(tr('Acabou: nenhuma lista certa a funcionar.'),
+          acao: tr('Ver no Gestor'), aoAcao: _naCasca(() => _mudar(Seccao.gestor, focar: true)));
+      return;
+    }
+    _mensagens.mostrar(
+      n == 1 ? tr('Pronto: 1 lista a funcionar em Ver TV') : tr('Pronto: {0} listas a funcionar em Ver TV', [n]),
+      tipo: MensagemTipo.sucesso,
+      acao: tr('Ver TV'),
+      aoAcao: _naCasca(() => _mudar(Seccao.verTv, focar: true)),
+      acaoUtil: () => _atual != Seccao.verTv,
+    );
   }
 
   /// O aviso de fim de uma tarefa: o resultado, com a ação da tarefa (ou "Tentar de novo" se falhou).
@@ -229,11 +285,14 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     final falhou = t.estado == EstadoTarefa.falhou;
     String? acao = t.rotuloAcao;
     VoidCallback? aoAcao = t.aoAcao;
-    if (acao == null && falhou && t.repetir != null) {
+    // falhou: a ação dela (ir ver o resultado) já não faz sentido
+    final repetir = falhou && t.repetir != null;
+    if (repetir) {
       acao = tr('Tentar de novo');
       aoAcao = () => t.repetir!();
+    } else if (t.acaoUtil?.call() == false) {
+      acao = aoAcao = null;
     }
-    if (acao == t.rotuloAcao && t.acaoUtil?.call() == false) acao = aoAcao = null;
     _mensagens.mostrar(
       t.resultado ?? t.titulo,
       tipo: switch (t.estado) {
@@ -243,7 +302,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       },
       acao: acao,
       aoAcao: _naCasca(aoAcao),
-      acaoUtil: acao == t.rotuloAcao ? t.acaoUtil : null,
+      acaoUtil: repetir ? null : t.acaoUtil,
     );
   }
 
@@ -254,19 +313,36 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     final acabou = _verificava && !v.ocupado;
     _verificava = v.ocupado;
     if (!acabou) return;
+    if (_daRotina) {
+      _daRotina = false;
+      return;
+    }
     final resumo = resumoVerificacao(v);
     if (resumo == null) {
       if (v.parada) _mensagens.mostrar(tr('Verificação parada. Nenhuma lista chegou ao fim.'));
       return;
     }
+    final la = {for (final l in v.biblioteca.listas) chave(l.conta)};
+    final boas = [
+      for (final id in v.concluidas)
+        if (v.colecao.porId(id) case final l?
+            when estadoDe(l) == EstadoLista.funciona && !la.contains(chave(l.conta)))
+          l,
+    ];
+    final n = boas.length;
+    final enviar = n > 0 && widget.enviarBoas != null;
     _mensagens.mostrar(
       '${v.parada ? tr('Verificação parada') : tr('Verificação terminada')}: $resumo',
       tipo: v.parada ? MensagemTipo.info : MensagemTipo.sucesso,
-      acao: tr('Ver resultados'),
-      aoAcao: _naCasca(() {
-        _mudar(Seccao.gestor, focar: false);
-        widget.pedidoGestor?.value = EcraGestor.verificacao;
-      }),
+      acao: enviar ? (n == 1 ? tr('Enviar a que funciona') : tr('Enviar as {0} que funcionam', [n])) : tr('Ver no Gestor'),
+      aoAcao: enviar
+          ? () {
+              // o contexto do Gestor: por baixo da casca, para o aviso do envio saber ir a Ver TV
+              final c = _focosSeccao[Seccao.gestor.index].context;
+              if (c != null && c.mounted) widget.enviarBoas!(c, boas);
+            }
+          : _naCasca(() => _mudar(Seccao.gestor, focar: true)),
+      acaoUtil: enviar ? null : () => _atual != Seccao.gestor,
     );
   }
 
@@ -276,6 +352,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     _podeSair?.cancel();
     _subTarefas?.cancel();
     widget.verificacao?.removeListener(_aoMudarVerificacao);
+    widget.rotina?.removeListener(_aoMudarRotina);
     _proprias.dispose();
     for (final f in [..._focosSeccao, ..._focosBarra]) {
       f.dispose();
@@ -325,7 +402,14 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   /// O foco no conteúdo da secção à vista: onde estava, ou no primeiro controlo.
   bool _focarConteudo() {
     final antes = _ultimo[_atual];
-    final alvo = antes != null && _vivo(antes, _atual) ? antes : _primeiroDe(_atual);
+    final voltar = antes != null && _vivo(antes, _atual);
+    if (!voltar) {
+      if (_entrarNaSeccao[_atual] case final focar?) {
+        focar();
+        return true;
+      }
+    }
+    final alvo = voltar ? antes : _primeiroDe(_atual);
     if (alvo == null) return false;
     alvo.requestFocus();
     return true;

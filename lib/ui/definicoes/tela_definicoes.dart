@@ -15,7 +15,6 @@ import '../../edicao.dart';
 import '../../desporto/preferencias_jogos.dart';
 import '../../marca.dart';
 import '../../rede/http.dart';
-import '../../verificar/canais_teste.dart';
 import '../../verificar/servico.dart';
 import '../campo_tv.dart';
 import '../design/design.dart';
@@ -26,9 +25,9 @@ import '../atualizar/fluxo_atualizar.dart';
 import '../novidades.dart';
 import '../principal/tela_principal.dart';
 import 'linha_opcao.dart';
+import 'opcoes_verificacao.dart';
 import 'secao_jogos.dart';
 import '../verificar/dialogos_gestor.dart' show confirmar;
-import 'seletor_numero.dart';
 import '../escolher_ficheiros.dart';
 import '../realce_foco.dart';
 import '../../idioma/idioma.dart';
@@ -323,30 +322,14 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
     if (mounted) mostrarMensagem(context, tr('Estatísticas apagadas'));
   }
 
-  /// Uma opção ligada/desligada: a linha toda é o interruptor. Com `nota` fica desativada (a nota
-  /// diz porquê), mas continua a receber o foco (ver [_desativada]).
+  /// Uma opção ligada/desligada do player (ver [InterruptorOpcao]).
   Widget _interruptor(String titulo, String explicacao, bool valor, ValueChanged<bool> aoMudar, {String? nota}) =>
-      RealceFoco(
-        raio: Tokens.raioBotao,
-        construir: (context, aoMudarFoco) => Focus(
-          // desativado, o SwitchListTile não recebe o foco: recebe-o a linha
-          canRequestFocus: nota != null,
-          skipTraversal: nota == null,
-          onFocusChange: nota != null ? aoMudarFoco : null,
-          child: SwitchListTile(
-            contentPadding: paddingLinhaOpcao,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Tokens.raioBotao)),
-            title: Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(explicacao, style: const TextStyle(fontSize: 13.5, color: Tokens.texto2)),
-              if (nota != null) NotaOpcao(nota),
-            ]),
-            value: valor,
-            onFocusChange: aoMudarFoco,
-            onChanged: nota != null ? null : (v) => _mudou(() => aoMudar(v), player: true),
-          ),
-        ),
-      );
+      InterruptorOpcao(
+          titulo: titulo,
+          explicacao: explicacao,
+          valor: valor,
+          nota: nota,
+          aoMudar: (v) => _mudou(() => aoMudar(v), player: true));
 
   /// `ativo` falso: as opções veem-se mas não mudam.
   Widget _escolhas<T>(List<T> valores, String Function(T) rotulo, T atual, ValueChanged<T> aoEscolher,
@@ -460,55 +443,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
                 )),
         ];
       case _Categoria.verificacao:
-        return [
-          SeletorNumero(
-              titulo: tr('Listas ao mesmo tempo'),
-              descricao: tr('Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede.'),
-              valor: _p.listasEmSimultaneo,
-              min: Preferencias.minListasEmSimultaneo,
-              max: Preferencias.maxListasEmSimultaneo,
-              aoMudar: (v) => _mudou(() => _p.listasEmSimultaneo = v, mensagem: _guardadoListas)),
-          SeletorNumero(
-              titulo: tr('Tempo limite por lista'),
-              descricao: tr('Se uma lista não acabar neste tempo, fica inconclusiva e passa à seguinte.'),
-              valor: _p.tempoLimiteLista,
-              min: Preferencias.minTempoLimiteLista,
-              max: Preferencias.maxTempoLimiteLista,
-              passo: 10,
-              formatar: (v) => '$v s',
-              aoMudar: (v) => _mudou(() => _p.tempoLimiteLista = v, mensagem: _guardadoListas)),
-          SeletorNumero(
-              titulo: tr('Tempo por canal'),
-              descricao: tr('Quanto se espera por cada canal de teste.'),
-              valor: _p.timeoutVerificacao,
-              min: Preferencias.minTimeoutVerificacao,
-              max: Preferencias.maxTimeoutVerificacao,
-              formatar: (v) => '$v s',
-              aoMudar: (v) => _mudou(() => _p.timeoutVerificacao = v, mensagem: _guardadoListas)),
-          _opcao(tr('Canais de teste'), tr('A lista funciona se um deles abrir.'),
-              empilhar: true,
-              controlo: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
-                for (final p in perfisCanais.values)
-                  FilterChip(
-                    label: Text(p.nome),
-                    selected: b.canaisTeste.contains(p.id),
-                    onSelected: (on) {
-                      final novo = [
-                        for (final id in perfisCanais.keys)
-                          if (id == p.id ? on : b.canaisTeste.contains(id)) id
-                      ];
-                      if (novo.isEmpty) return _aviso(tr('Escolha pelo menos um canal.'));
-                      _mudou(() => b.definirCanaisTeste(novo));
-                    },
-                  ),
-              ])),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e12, Tokens.e8, 0),
-            child: Text(
-                tr('Com uma verificação a decorrer, as mudanças valem para as próximas listas.{0}', [mostrarDicasComando(context) ? tr(' OK para mudar um valor, depois ← →; ↑ ↓ mudam de opção.') : '']),
-                style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
-          ),
-        ];
+        return opcoesVerificacao(context, _p, b, (f) => _mudou(f, mensagem: _guardadoListas));
       case _Categoria.ligacao:
         return [
           // só no telemóvel Android (a TV e o computador estão quase sempre numa rede fixa)

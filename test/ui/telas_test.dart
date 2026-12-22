@@ -4,22 +4,16 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
-import 'package:player_iptv/tarefas/servico_tarefas.dart';
 import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
 import 'package:player_iptv/ui/design/design.dart';
-import 'package:player_iptv/ui/gestor/passo_enviar.dart';
-import 'package:player_iptv/ui/gestor/passo_verificar.dart';
-import 'package:player_iptv/ui/gestor/tela_gestor.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 import 'package:player_iptv/ui/player/player_canais.dart';
 import 'package:player_iptv/ui/realce_foco.dart';
 import 'package:player_iptv/ui/tema.dart';
-import 'package:player_iptv/verificar/servico.dart';
 
 // como a app (main.dart): o tema segue o modo de realce do foco
 Widget _app(Widget w) =>
@@ -99,27 +93,6 @@ void main() {
     expect(find.byTooltip('Definições'), findsNothing);
     // fora da casca não há Gestor para onde ir
     expect(find.text('Ir para o Gestor'), findsNothing);
-  });
-
-  testWidgets('I3: Gestor com 300 listas só constrói as linhas visíveis (lista preguiçosa)', (t) async {
-    late AreaGestor area;
-    await t.runAsync(() async => area = await AreaGestor.abrir(pasta));
-    await t.runAsync(() => area.adicionar([
-          for (var i = 0; i < 300; i++) Importada(contaDeLinha('http://h$i.com/l.m3u')!),
-        ]));
-    _tamanho(t, 1200, 1600);
-    await t.pumpWidget(_app(Scaffold(
-        body: TelaGestor(
-            biblioteca: bib, area: area, servico: ServicoVerificacao(bib, colecao: area), tarefas: ServicoTarefas()))));
-    await t.pump();
-    // em cada passo (o 2 e o 3 ficam construídos, escondidos atrás do resumo), só as que cabem em 1600
-    for (final passo in [find.byType(PassoVerificar, skipOffstage: false), find.byType(PassoEnviar, skipOffstage: false)]) {
-      final linhas = find.descendant(
-          of: passo, matching: find.byType(CheckboxListTile, skipOffstage: false), skipOffstage: false);
-      final construidas = linhas.evaluate().length;
-      expect(construidas, greaterThan(0));
-      expect(construidas, lessThan(60), reason: '$construidas linhas construídas');
-    }
   });
 
   group('Conteúdo', () {

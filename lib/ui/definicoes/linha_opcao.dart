@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../realce_foco.dart';
 
 /// O espaço à volta do conteúdo de uma linha das Definições.
 const paddingLinhaOpcao = EdgeInsets.symmetric(horizontal: Tokens.e8, vertical: Tokens.e8);
@@ -83,4 +84,39 @@ class SeparadorOpcao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Divider(height: 1, thickness: 1, color: Tokens.bordaVidro);
+}
+
+/// Uma opção ligada/desligada: a linha toda é o interruptor. Com `nota` fica desativada (a nota diz
+/// porquê), mas continua a receber o foco (no comando lê-se a nota).
+class InterruptorOpcao extends StatelessWidget {
+  const InterruptorOpcao({super.key, required this.titulo, required this.explicacao, required this.valor,
+      required this.aoMudar, this.nota});
+
+  final String titulo, explicacao;
+  final bool valor;
+  final ValueChanged<bool> aoMudar;
+  final String? nota;
+
+  @override
+  Widget build(BuildContext context) => RealceFoco(
+        raio: Tokens.raioBotao,
+        construir: (context, aoMudarFoco) => Focus(
+          // desativado, o SwitchListTile não recebe o foco: recebe-o a linha
+          canRequestFocus: nota != null,
+          skipTraversal: nota == null,
+          onFocusChange: nota != null ? aoMudarFoco : null,
+          child: SwitchListTile(
+            contentPadding: paddingLinhaOpcao,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Tokens.raioBotao)),
+            title: Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(explicacao, style: const TextStyle(fontSize: 13.5, color: Tokens.texto2)),
+              if (nota case final n?) NotaOpcao(n),
+            ]),
+            value: valor,
+            onFocusChange: aoMudarFoco,
+            onChanged: nota != null ? null : aoMudar,
+          ),
+        ),
+      );
 }

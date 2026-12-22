@@ -34,6 +34,7 @@ import 'ui/atualizar/fluxo_atualizar.dart';
 import 'ui/design/escala_interface.dart';
 import 'ui/design/mensagens.dart';
 import 'ui/design/revelar_topo.dart';
+import 'ui/gestor/acoes_gestor.dart';
 import 'ui/gestor/tela_gestor.dart';
 import 'ui/esc_volta.dart';
 import 'ui/inicio/tela_inicio.dart';
@@ -212,7 +213,8 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   late final _rotina = Rotina(biblioteca: widget.biblioteca, area: widget.area, servico: _servico);
   // trabalho longo fora dos ecrãs; os ecrãs só observam
   final _tarefas = ServicoTarefas();
-  final _pedidoGestor = ValueNotifier<EcraGestor?>(null);
+  late final _acoes = AcoesGestor(
+      biblioteca: widget.biblioteca, area: widget.area, servico: _servico, tarefas: _tarefas, rotina: _rotina);
 
   @override
   void initState() {
@@ -237,7 +239,6 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
     _servico.parar();
     _servicoPlayer.parar();
     _tarefas.dispose();
-    _pedidoGestor.dispose();
     super.dispose();
   }
 
@@ -256,13 +257,14 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
         locale: idiomaApp.value.locale,
         supportedLocales: _locales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        // três secções fixas que guardam o estado; o "Alterar nas Definições" do Gestor muda de secção
+        // secções fixas que guardam o estado
         home: TelaPrincipal(
           novidades: widget.novidades,
           novaVersao: widget.novaVersao,
           tarefas: _tarefas,
           verificacao: _servico,
-          pedidoGestor: _pedidoGestor,
+          rotina: _rotina,
+          enviarBoas: _acoes.enviarJa,
           verTv: TelaInicio(
               biblioteca: widget.biblioteca,
               area: widget.area,
@@ -270,7 +272,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
               filaJogos: edicaoPartilha ? null : _filaJogos(widget.jogos)),
           // constante: na edição de partilha o compilador deita fora o ecrã e as fontes
           jogos: edicaoPartilha ? null : _telaJogos(widget.jogos),
-          gestor: TelaGestor(biblioteca: widget.biblioteca, area: widget.area, servico: _servico, tarefas: _tarefas, pedido: _pedidoGestor),
+          gestor: TelaGestor(biblioteca: widget.biblioteca, area: widget.area, servico: _servico, tarefas: _tarefas, rotina: _rotina),
           definicoes: TelaDefinicoes(
               biblioteca: widget.biblioteca,
               area: widget.area,

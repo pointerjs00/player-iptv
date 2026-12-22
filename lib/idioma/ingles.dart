@@ -442,8 +442,6 @@ const textosIngles = <String, String>{
       'Test channels',
   'A lista funciona se um deles abrir.':
       'The list works if one of them opens.',
-  'Escolha pelo menos um canal.':
-      'Choose at least one channel.',
   'Com uma verificação a decorrer, as mudanças valem para as próximas listas.{0}':
       'With a check running, changes apply to the next lists.{0}',
   'User-agent':
@@ -502,14 +500,10 @@ const textosIngles = <String, String>{
       'To',
   '1.º OK marca o início, 2.º OK marca o fim. Os dias depois de hoje não se escolhem.':
       '1st OK marks the start, 2nd OK marks the end. Days after today cannot be chosen.',
-  'Procurar e juntar':
-      'Search and add',
   'Recomeçar':
       'Start over',
   'sair sem mudar':
       'leave without changing',
-  'Nada a decorrer':
-      'Nothing running',
   'A app já não se fecha sozinha com um leitor de ecrã, ou outro programa de acessibilidade, ligado no Windows.':
       'The app no longer closes by itself when a screen reader, or another accessibility program, is running on Windows.',
   'Os títulos no meio dos canais (como «##### Portugal #####») já não são canais: aparecem como separadores, não abrem o player e não contam no total.':
@@ -544,16 +538,8 @@ const textosIngles = <String, String>{
       'Check stopped',
   'Este aparelho não tem uma app para escolher ficheiros. Instala um gestor de ficheiros e tenta outra vez.':
       'This device has no app for choosing files. Install a file manager and try again.',
-  'Este aparelho não tem uma app para escolher ficheiros. Em «Adicionar lista» podes escrever ou colar as listas.':
-      'This device has no app for choosing files. In "Add list" you can type or paste your lists.',
-  'Fechar a atividade':
-      'Close activity',
-  'Atividade':
-      'Activity',
   'Nada a decorrer.':
       'Nothing running.',
-  'Podes fechar este painel e continuar a usar a app. Cada tarefa avisa quando termina.':
-      'You can close this panel and keep using the app. Each task tells you when it finishes.',
   'Verificação das listas':
       'List check',
   'Ver detalhe':
@@ -572,10 +558,6 @@ const textosIngles = <String, String>{
       'Cancelled',
   'Durou {0}':
       'Took {0}',
-  '{0} · OK marca/desmarca uma lista':
-      '{0} · OK ticks/unticks a list',
-  'Marcar listas':
-      'Tick lists',
   'Funcionam':
       'Working',
   'Inconclusivas':
@@ -586,56 +568,16 @@ const textosIngles = <String, String>{
       'All',
   'Nenhuma':
       'None',
-  'Marcar:':
-      'Tick:',
-  'Para onde':
-      'Where to',
   'Enviar {0}':
       'Send {0}',
-  'Enviar ({0})':
-      'Send ({0})',
-  'Exportar {0}':
-      'Export {0}',
-  'Exportar ({0})':
-      'Export ({0})',
   'Enviar para Ver TV':
       'Send to Watch TV',
-  'Adicionar às que já lá estão, ou substituir (escolhes a seguir).':
-      'Add to the ones already there, or replace them (you choose next).',
-  'Exportar para ficheiro':
-      'Export to file',
-  'Accounts.json (sfvip) ou .ini num zip (Stalker). O ficheiro leva os dados de acesso.':
-      'Accounts.json (sfvip) or .ini in a zip (Stalker). The file carries the access details.',
   'há {0} min':
       '{0} min ago',
   'há {0} h':
       '{0} h ago',
   'há {0} dias':
       '{0} days ago',
-  'O Gestor está vazio':
-      'The Manager is empty',
-  'Verificar selecionadas':
-      'Check selected',
-  'Verificar todas':
-      'Check all',
-  'Parar a verificação':
-      'Stop the check',
-  'Remover do gestor':
-      'Remove from the manager',
-  'Ainda não há listas. Comece pelo passo 1: importe as listas.':
-      'No lists yet. Start with step 1: import the lists.',
-  'Nenhuma lista com estes estados.':
-      'No list with these statuses.',
-  'Ações ({0})':
-      'Actions ({0})',
-  'Pesquisar listas…':
-      'Search lists…',
-  'Selecionar as visíveis':
-      'Select the visible ones',
-  'Selecionar todas as visíveis':
-      'Select all visible',
-  'Na fila':
-      'Queued',
   'O que a verificação quer saber':
       'What the check wants to know',
   'Se cada lista dá mesmo imagem. Não basta o servidor responder: a verificação abre canais de teste e confirma que chega vídeo a sério.':
@@ -728,30 +670,8 @@ const textosIngles = <String, String>{
       'How the check works',
   'Verificar':
       'Check',
-  'Exportar':
-      'Export',
   'Enviar':
       'Send',
-  'Selecione as listas a verificar.':
-      'Select the lists to check.',
-  'A lista selecionada já está na fila.':
-      'The selected list is already queued.',
-  'As listas selecionadas já estão na fila.':
-      'The selected lists are already queued.',
-  '1 lista entrou na fila.':
-      '1 list was queued.',
-  '{0} listas entraram na fila.':
-      '{0} lists were queued.',
-  'Importe listas primeiro.':
-      'Import lists first.',
-  'Todas as listas já estão na fila.':
-      'All lists are already queued.',
-  'Verificação parada. O relatório fica no ecrã da verificação.':
-      'Check stopped. The report stays on the check screen.',
-  'A lista marcada ainda está a ser verificada.':
-      'The ticked list is still being checked.',
-  'As listas marcadas ainda estão a ser verificadas.':
-      'The ticked lists are still being checked.',
   'Já não há listas para enviar.':
       'There are no more lists to send.',
   'Enviar {0} para Ver TV':
@@ -760,123 +680,24 @@ const textosIngles = <String, String>{
       'Could not send ({0}). The Watch TV lists did not change.',
   'Ir para Ver TV':
       'Go to Watch TV',
-  'Marque as listas a exportar.':
-      'Tick the lists to export.',
-  '{0} listas exportadas.':
-      '{0} lists exported.',
-  'Nenhuma das listas marcadas é Stalker (portal + MAC).':
-      'None of the ticked lists is Stalker (portal + MAC).',
-  'Listas exportadas.{0}':
-      'Lists exported.{0}',
-  '{0} Guardado em {1}':
-      '{0} Saved to {1}',
-  'Selecione as listas a remover.':
-      'Select the lists to remove.',
-  'Está a ser verificada: a verificação é cancelada. ':
-      'It is being checked: the check is cancelled. ',
-  'Uma delas está a ser verificada: essa verificação é cancelada. ':
-      'One of them is being checked: that check is cancelled. ',
-  '{0} delas estão a ser verificadas: essas verificações são canceladas. ':
-      '{0} of them are being checked: those checks are cancelled. ',
-  'Remover do Gestor?':
-      'Remove from the Manager?',
-  '{0} do Gestor. {1}As listas de Ver TV não mudam.':
-      '{0} the Manager. {1}The Watch TV lists do not change.',
   'Remover':
       'Remove',
-  'resumo do Gestor':
-      'Manager summary',
-  'mudar de passo na faixa':
-      'change step on the strip',
   'ações':
       'actions',
-  'Gestor de listas':
-      'List manager',
-  'Importar listas':
-      'Import lists',
-  'Verificar listas':
-      'Check lists',
-  'Exportar listas':
-      'Export lists',
-  'Passos do Gestor':
-      'Manager steps',
-  'Última importação':
-      'Last import',
-  'Entraram':
-      'Added',
-  'Importe listas primeiro':
-      'Import lists first',
   'por verificar':
       'not checked',
   'Em Ver TV':
       'In Watch TV',
-  'Última exportação':
-      'Last export',
-  '{0} no Gestor · escolhe por onde começar':
-      '{0} in the Manager · choose where to start',
   'Não foi possível abrir os ficheiros: {0}':
       'Could not open the files: {0}',
-  'Importar ficheiros':
-      'Import files',
-  'Cole primeiro as listas, uma por linha.':
-      'Paste the lists first, one per line.',
-  'Importar texto colado':
-      'Import pasted text',
-  'Adicionar lista · {0}':
-      'Add list · {0}',
-  'a procurar os posts':
-      'searching the posts',
-  'Pesquisa parada. Nenhuma lista foi junta ao Gestor.':
-      'Search stopped. No list was added to the Manager.',
-  'Não foi possível pesquisar: {0}':
-      'Could not search: {0}',
   'Ainda não há listas em Ver TV.':
       'There are no lists in Watch TV yet.',
-  'Importar de Ver TV':
-      'Import from Watch TV',
-  'As listas novas já estão na fila.':
-      'The new lists are already queued.',
-  'O Gestor já está vazio.':
-      'The Manager is already empty.',
-  'Limpar o Gestor?':
-      'Clear the Manager?',
-  '{0}. As listas de Ver TV não mudam.':
-      '{0}. The Watch TV lists do not change.',
   'Limpar':
       'Clear',
-  'Ficheiros':
-      'Files',
-  'Accounts.json, .ini, .m3u, .txt':
-      'Accounts.json, .ini, .m3u, .txt',
-  'Adicionar lista':
-      'Add list',
-  'Portal MAC, Xtream ou M3U':
-      'MAC portal, Xtream or M3U',
-  'Publicadas entre duas datas':
-      'Published between two dates',
   'De Ver TV':
       'From Watch TV',
   'Ainda não há listas em Ver TV':
       'There are no lists in Watch TV yet',
-  'A lista que já tens': 'The list you already have',
-  'As {0} listas que já tens':
-      'The {0} lists you already have',
-  'Escolha um ou mais ficheiros: Accounts.json, .ini, .m3u ou .txt.':
-      'Choose one or more files: Accounts.json, .ini, .m3u or .txt.',
-  'Escolher ficheiros':
-      'Choose files',
-  'Nova lista':
-      'New list',
-  'Escolha o tipo de lista e preencha os dados.':
-      'Choose the list type and fill in the details.',
-  'Juntar ao Gestor':
-      'Add to the Manager',
-  'Junta as listas publicadas no blog entre duas datas, sem duplicar.':
-      'Adds the lists published on the blog between two dates, without duplicates.',
-  'Escolher datas · {0} – {1}':
-      'Choose dates · {0} – {1}',
-  'Copia {0} de Ver TV para o Gestor, sem duplicar.':
-      'Copies {0} from Watch TV to the Manager, without duplicates.',
   'Endereço do portal':
       'Portal address',
   'Endereço MAC':
@@ -891,58 +712,14 @@ const textosIngles = <String, String>{
       'Password',
   'Endereço da lista':
       'List address',
-  'Cole as listas, uma por linha (portal e MAC, ligação Xtream ou M3U).':
-      'Paste the lists, one per line (portal and MAC, Xtream or M3U link).',
-  'Com erro ({0})':
-      'With error ({0})',
-  'Cancelada.':
-      'Cancelled.',
-  'Encontradas':
-      'Found',
-  'Novas no Gestor':
-      'New in the Manager',
-  'Já estavam no Gestor':
-      'Already in the Manager',
-  'Verificar a 1 nova':
-      'Check the 1 new one',
-  'Verificar as {0} novas':
-      'Check the {0} new ones',
-  'Resultado':
-      'Result',
-  'Limpar o Gestor':
-      'Clear the Manager',
   'faltam cerca de {0} s':
       'about {0} s left',
   'faltam cerca de {0} min':
       'about {0} min left',
   'A testar canal {0} de {1}':
       'Testing channel {0} of {1}',
-  '{0} de {1} canais com imagem':
-      '{0} of {1} channels with picture',
-  'Verificação parada: {0}':
-      'Check stopped: {0}',
-  'Última verificação: {0}':
-      'Last check: {0}',
-  'Verificação parada: nenhuma lista chegou ao fim':
-      'Check stopped: no list finished',
-  'Pode sair, continua sozinha':
-      'You can leave, it carries on by itself',
-  'Verificar mais (fila)':
-      'Check more (queue)',
-  'Verificar todas ({0})':
-      'Check all ({0})',
-  'não funciona':
-      'does not work',
   'não funcionam':
       'do not work',
-  'Canais de teste: {0}':
-      'Test channels: {0}',
-  'Alterar nas Definições':
-      'Change in Settings',
-  '{0} por verificar':
-      '{0} not checked',
-  'Progresso da verificação: {0} de {1}':
-      'Check progress: {0} of {1}',
   'Pede a lista de canais outra vez ao servidor':
       'Asks the server for the channel list again',
   'Verificar agora':
@@ -1273,8 +1050,6 @@ const textosIngles = <String, String>{
       'Manager',
   'Verificação parada. Nenhuma lista chegou ao fim.':
       'Check stopped. No list finished.',
-  'Ver resultados':
-      'See results',
   'Carregue outra vez em Voltar para sair':
       'Press Back again to exit',
   'hoje às {0}':
@@ -1315,10 +1090,6 @@ const textosIngles = <String, String>{
       'The file carries the lists\' access details. Keep it somewhere safe.',
   'Escolher onde guardar':
       'Choose where to save',
-  'Parar a verificação?':
-      'Stop the check?',
-  'As listas que já foram verificadas ficam com o resultado guardado e o relatório mostra-as. As que estão na fila ou a meio ficam como estavam.':
-      'Lists already checked keep their saved result and the report shows them. The ones queued or halfway stay as they were.',
   'credenciais ou acesso recusados (401)':
       'credentials or access refused (401)',
   'acesso proibido (403)':
@@ -1396,12 +1167,6 @@ const textosIngles = <String, String>{
       'No list with this filter.',
   'Ainda não há listas para ver':
       'No lists to watch yet',
-  'As listas entram pelo Gestor. Lá podes importá-las, ver quais funcionam e enviar as boas para aqui.':
-      'Lists come in through the Manager. There you can import them, see which ones work and send the good ones here.',
-  'Importar':
-      'Import',
-  'Testamos 3 canais de cada lista':
-      'We test 3 channels of each list',
   'As que funcionam aparecem aqui':
       'The working ones appear here',
   'Ir para o Gestor':
@@ -1440,58 +1205,18 @@ const textosIngles = <String, String>{
       ' With Direct decoding, an interlaced live channel reopens in Compatible.',
   ' OK para mudar um valor, depois ← →; ↑ ↓ mudam de opção.':
       ' OK to change a value, then ← →; ↑ ↓ move between options.',
-  'Em pausa · {0}/{1}':
-      'Paused · {0}/{1}',
-  'Em pausa enquanto vês um canal':
-      'Paused while you watch a channel',
   'Continuar já':
       'Continue now',
-  'A verificar {0}/{1}':
-      'Checking {0}/{1}',
   '1 lista':
       '1 list',
   '{0} listas':
       '{0} lists',
   ' {0} sem MAC (Xtream/M3U) ficaram de fora.':
       ' {0} without MAC (Xtream/M3U) were left out.',
-  'A lista selecionada sai':
-      'The selected list leaves',
-  'As {0} listas selecionadas saem':
-      'The {0} selected lists leave',
   'ontem':
       'yesterday',
-  'OK: abrir →':
-      'OK: open →',
-  'passo 2 · Verificar':
-      'step 2 · Check',
-  'LISTA':
-      'LIST',
-  'ESTADO':
-      'STATUS',
-  'MOTIVO':
-      'REASON',
-  'TESTE':
-      'TEST',
-  'A lista do Gestor sai':
-      'The Manager list leaves',
-  'As {0} listas do Gestor saem':
-      'The {0} Manager lists leave',
-  'a lista':
-      'the list',
-  'as {0} listas':
-      'the {0} lists',
-  'A verificar {0}':
-      'Checking {0}',
-  'parou':
-      'stopped',
-  'terminou':
-      'finished',
   '{0} de {1} verificadas':
       '{0} of {1} checked',
-  'CONTINUAR A VER · lista {0}':
-      'CONTINUE WATCHING · list {0}',
-  '{0} canais · {1} grupos':
-      '{0} channels · {1} groups',
   'dia':
       'day',
   'dias':
@@ -1518,10 +1243,6 @@ const textosIngles = <String, String>{
       'list',
   'listas':
       'lists',
-  'lista verificada':
-      'list checked',
-  'listas verificadas':
-      'lists checked',
   'nova':
       'new',
   'novas':
@@ -1542,8 +1263,6 @@ const textosIngles = <String, String>{
       'they were already there, unchanged',
   ' · {0} ainda a verificar':
       ' · {0} still being checked',
-  'A verificar · {0}':
-      'Checking · {0}',
   '★ Favoritos':
       '★ Favourites',
   'Favoritos':
@@ -1570,12 +1289,6 @@ const textosIngles = <String, String>{
       'channel options',
   'marcar':
       'mark',
-  'abrir o passo':
-      'open the step',
-  'escolher':
-      'choose',
-  'a ligar ao portal':
-      'connecting to the portal',
   'Idioma · Language':
       'Language',
   'Idioma da aplicação':
@@ -1596,26 +1309,14 @@ const textosIngles = <String, String>{
       'Settings › Language: the app can be in English. It changes right away, without restarting.',
   'Ao ver um canal: ao carregar em OK na barra do volume, ela dá um pulo e mostra as setas ‹ › enquanto se ajusta.':
       'While watching a channel: pressing OK on the volume bar makes it pulse and shows the ‹ › arrows while you adjust it.',
-  'Ficheiros, texto ou de Ver TV':
-      'Files, text or from Watch TV',
-  'Ficheiro ou texto colado':
-      'File or pasted text',
   '{0} encontradas':
       '{0} found',
   'a procurar':
       'searching',
-  '1 tarefa a decorrer':
-      '1 task running',
-  '{0} tarefas a decorrer':
-      '{0} tasks running',
   '{0} a decorrer · {1} terminadas':
       '{0} running · {1} finished',
   'abriu {0}':
       'opened {0}',
-  'A importar…':
-      'Importing…',
-  'A importar · {0}':
-      'Importing · {0}',
   'a API respondeu {0}':
       'the API replied {0}',
   'A ligar…':
@@ -1810,62 +1511,14 @@ const textosIngles = <String, String>{
       'The page has no lists (Xtream, M3U or MAC portal) in its text.',
   'Os posts do período não têm listas (Xtream, M3U ou portal MAC) no texto.':
       'The posts in that period have no lists (Xtream, M3U or MAC portal) in their text.',
-  'Ficheiros, texto, sites, Telegram ou de Ver TV':
-      'Files, text, sites, Telegram or from Watch TV',
-  'Escreva o endereço do site (por exemplo https://blog.exemplo.pt).':
-      'Type the site address (for example https://blog.example.com).',
-  'Pesquisa em {0}':
-      'Search on {0}',
-  'a ler o site':
-      'reading the site',
-  'Não foi possível ler o site: {0}':
-      'Could not read the site: {0}',
-  'Listas de um site':
-      'Lists from a site',
   'Endereço do site':
       'Site address',
-  'Tirar dos recentes':
-      'Remove from recent',
-  'Escreva o nome do canal (por exemplo @nome_do_canal).':
-      'Type the channel name (for example @channel_name).',
-  '@{0} saiu dos canais':
-      '@{0} removed from the channels',
   'Remover o canal':
       'Remove the channel',
-  'Junte um canal do Telegram primeiro.':
-      'Add a Telegram channel first.',
-  '{0} canais favoritos':
-      '{0} favourite channels',
-  '@{0} ({1} de {2}) · {3} encontradas':
-      '@{0} ({1} of {2}) · {3} found',
-  'Todos os favoritos ({0})':
-      'All favourites ({0})',
-  'Ainda não há canais guardados: junte um em baixo.':
-      'No saved channels yet: add one below.',
-  'Os seus canais':
-      'Your channels',
   'Juntar um canal':
       'Add a channel',
-  'Pesquisa no Telegram':
-      'Telegram search',
-  'Listas do Telegram':
-      'Telegram lists',
-  'De um canal público':
-      'From a public channel',
-  'Junta as listas de um canal público do Telegram, entre duas datas. Lê o texto das mensagens (Xtream, M3U e portal MAC); não lê ficheiros anexados.':
-      'Adds the lists from a public Telegram channel, between two dates. It reads the message text (Xtream, M3U and MAC portal); it does not read attached files.',
-  'Canal do Telegram':
-      'Telegram channel',
-  'a procurar as mensagens':
-      'searching the messages',
   'Nenhuma mensagem publicada {0}.':
       'No message published {0}.',
-  'Blogger, WordPress…':
-      'Blogger, WordPress…',
-  'Junta as listas publicadas num site entre duas datas, sem duplicar. Nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.':
-      'Adds the lists published on a site between two dates, without duplicates. On Blogger or WordPress blogs the posts from those dates are read; on another site, or the address of a post, only that page is read.',
-  'Ficheiro, texto colado, sites ou Telegram':
-      'File, pasted text, sites or Telegram',
   'Gestor › Importar › Listas do Telegram: os canais ficam guardados, com favoritos (primeiro na lista) e «Todos os favoritos», que procura em todos de uma vez.':
       'Manager › Import › Telegram lists: channels are saved, with favourites (first in the list) and "All favourites", which searches them all at once.',
   'Nenhuma das {0} fontes funcionou':
@@ -1973,14 +1626,10 @@ const textosIngles = <String, String>{
   'Escolhe as datas': 'Choose the dates',
   'Toca no dia do início e depois no do fim. Os dias depois de hoje não se escolhem.':
       "Tap the start day and then the end day. Days after today can't be chosen.",
-  'Junte um site primeiro.': "Add a site first.",
-  '{0} sites favoritos': "{0} favourite sites",
   '{0} ({1} de {2}) · {3} encontradas': "{0} ({1} of {2}) · {3} found",
   '{0} saiu dos sites': "{0} was removed from the sites",
   'Editar o endereço': "Edit the address",
   'Remover o site': "Remove the site",
-  'Ainda não há sites guardados: junte um em baixo.': "No saved sites yet: add one below.",
-  'Os seus sites': "Your sites",
   'Juntar um site': "Add a site",
   'Esse site já está guardado.': "That site is already saved.",
   'Editar o site': "Edit the site",
@@ -2047,8 +1696,6 @@ const textosIngles = <String, String>{
       "Matches on phones: the day has a row of its own and «LIVE» is no longer cut off.",
   'Outras fontes':
       'Other sources',
-  'falhou':
-      'failed',
   'Hoje há jogo · {0}':
       'Matches today · {0}',
   'A mover: {0}':
@@ -2224,7 +1871,359 @@ const textosIngles = <String, String>{
       'Last 7 days',
   'Não foi possível ler: {0}':
       'Could not read: {0}',
+  ' e ':
+      ' and ',
+  '1 das que já tinhas deixou de funcionar.':
+      '1 you already had stopped working.',
+  '1 destas está em Ver TV':
+      '1 of these is in Watch TV',
+  '1 fonte falhou':
+      '1 source failed',
+  '1 fonte falhou. Em Detalhes podes tentar outra vez.':
+      '1 source failed. You can try again in Details.',
+  '1 funciona e está em Ver TV.':
+      '1 works and is in Watch TV.',
+  '1 já funciona e está em Ver TV':
+      '1 works and is in Watch TV already',
+  '1 lista encontrada':
+      '1 list found',
+  '1 lista guardada.':
+      '1 list saved.',
+  '1 lista marcada':
+      '1 list selected',
+  '1 lista saiu de Ver TV':
+      '1 list removed from Watch TV',
+  '1 por verificar. Continua quando fechares o canal.':
+      '1 left to check. It resumes when you close the channel.',
+  '1 é nova.':
+      '1 is new.',
+  'A decorrer…':
+      'Running…',
+  'A enviar as primeiras para Ver TV':
+      'Sending the first ones to Watch TV',
+  'A lista já está na fila.':
+      'The list is already queued.',
+  'A procurar listas':
+      'Looking for lists',
+  'A rede fica toda para o canal. Continua sozinha quando o fechas.':
+      'The whole connection goes to the channel. It resumes by itself when you close it.',
+  'A verificar listas':
+      'Checking lists',
+  'A única lista':
+      'The only list',
+  'Acabou: nenhuma lista certa a funcionar.':
+      'Finished: no list is confirmed working.',
+  'Ainda estão a ser verificadas. Espera pelo resultado para as enviar.':
+      'They are still being checked. Wait for the result to send them.',
+  'Ainda nenhuma a funcionar':
+      'None working yet',
+  'Ainda não há listas aqui. Usa «Atualizar tudo», ou junta-as com um dos botões acima.':
+      'No lists here yet. Use “Update everything”, or add them with one of the buttons above.',
+  'Arranjar listas para hoje':
+      'Get lists for today',
+  'As de Ver TV':
+      'The ones in Watch TV',
+  'As deste filtro (Ctrl+A)':
+      'The ones in this filter (Ctrl+A)',
+  'As listas de Ver TV só mudam se o pedires aqui.':
+      'The lists in Watch TV only change if you ask for it here.',
+  'As listas já estão na fila.':
+      'The lists are already queued.',
+  'As minhas listas':
+      'My lists',
+  'Atualizar tudo':
+      'Update everything',
+  'Cada lista é testada com canais a sério':
+      'Each list is tested with real channels',
+  'Canais de Telegram':
+      'Telegram channels',
+  'Cancelar esta verificação':
+      'Cancel this check',
+  'Cola primeiro as listas, uma por linha.':
+      'Paste the lists first, one per line.',
+  'Começar pelas que têm mais hipóteses':
+      'Start with the most likely ones',
+  'Como verificar':
+      'How to check',
+  'Continuar ({0})':
+      'Resume ({0})',
+  'Copia para o Gestor a lista que tens em Ver TV, sem a repetir. Em Ver TV não muda nada.':
+      'Copies the list you have in Watch TV to the Manager, without duplicating it. Nothing changes in Watch TV.',
+  'Copia para o Gestor as {0} listas que tens em Ver TV, sem as repetir. Em Ver TV não muda nada.':
+      'Copies the {0} lists you have in Watch TV to the Manager, without duplicating them. Nothing changes in Watch TV.',
+  'Desmarcar todas':
+      'Deselect all',
+  'Detalhes':
+      'Details',
+  'Em pausa enquanto vês':
+      'Paused while you watch',
+  'Enviar a que funciona':
+      'Send the one that works',
+  'Enviar as {0} que funcionam':
+      'Send the {0} that work',
+  'Enviar também as inconclusivas':
+      'Send the inconclusive ones too',
+  'Escolhe onde procurar':
+      'Choose where to look',
+  'Escolhe pelo menos um canal.':
+      'Choose at least one channel.',
+  'Escolhe um ou mais ficheiros: Accounts.json, .ini, .m3u ou .txt.':
+      'Choose one or more files: Accounts.json, .ini, .m3u or .txt.',
+  'Escolher fontes':
+      'Choose sources',
+  'Escreve o endereço do site, por exemplo https://blog.exemplo.pt.':
+      'Type the site address, for example https://blog.exemplo.pt.',
+  'Escreve o nome do canal, por exemplo @nome_do_canal.':
+      'Type the channel name, for example @channel_name.',
+  'Escrever ou colar':
+      'Type or paste',
+  'Escrita à mão':
+      'Typed in',
+  'Estavam em Ver TV e agora não funcionam. As inconclusivas não estão aqui.':
+      'They were in Watch TV and no longer work. Inconclusive ones are not listed.',
+  'Este aparelho não tem uma app para escolher ficheiros. Em «Escrever ou colar» podes juntar as listas.':
+      'This device has no app for choosing files. You can add the lists in “Type or paste”.',
+  'Experimenta outras fontes ou mais dias.':
+      'Try other sources or more days.',
+  'Fazer pausa enquanto vês um canal':
+      'Pause while you watch a channel',
+  'Fechar os detalhes':
+      'Close the details',
+  'Feito':
+      'Done',
+  'Ficheiro':
+      'File',
+  'Guardar em ficheiro':
+      'Save to file',
+  'Guardar {0} em ficheiro':
+      'Save {0} to a file',
+  'Há mais 1 inconclusiva.':
+      'There is 1 more inconclusive.',
+  'Há mais {0} inconclusivas.':
+      'There are {0} more inconclusive.',
+  'Junta um site ou um canal de Telegram e a app trata do resto.':
+      'Add a site or a Telegram channel and the app does the rest.',
+  'Juntar as de Ver TV':
+      'Add the ones in Watch TV',
+  'Juntar de ficheiros':
+      'Add from files',
+  'Juntar de um ficheiro':
+      'Add from a file',
+  'Juntar listas':
+      'Add lists',
+  'Juntar listas coladas':
+      'Add pasted lists',
+  'Juntar {0}':
+      'Add {0}',
+  'Já estão a ser verificadas.':
+      'They are being checked now.',
+  'Listas guardadas.{0}':
+      'Lists saved.{0}',
+  'Listas publicadas':
+      'Lists published',
+  'Lê o texto das mensagens de canais públicos (Xtream, M3U e portal MAC). Não lê ficheiros anexados.':
+      'Reads the text of messages in public channels (Xtream, M3U and MAC portal). Attached files are not read.',
+  'Mais 1 à espera':
+      '1 more waiting',
+  'Mais {0} à espera':
+      '{0} more waiting',
+  'Marca pelo menos um canal.':
+      'Select at least one channel.',
+  'Marca pelo menos um site.':
+      'Select at least one site.',
+  'Marcar todas':
+      'Select all',
+  'Mudar datas':
+      'Change dates',
+  'Mudar datas: {0}':
+      'Change dates: {0}',
+  'Mudar fontes':
+      'Change sources',
+  'Nenhuma destas listas é Stalker (portal + MAC).':
+      'None of these lists is Stalker (portal + MAC).',
+  'Nenhuma lista':
+      'No lists',
+  'Nenhuma lista encontrada':
+      'No lists found',
+  'Nenhuma lista funcionou':
+      'No list worked',
+  'No Gestor, «Atualizar tudo» procura listas, vê quais funcionam e põe-nas aqui.':
+      'In the Manager, “Update everything” looks for lists, finds out which ones work and puts them here.',
+  'No fim podes enviar para Ver TV as que funcionam.':
+      'At the end you can send the working ones to Watch TV.',
+  'Nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
+      'On Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',
+  'Não deram imagem no teste, mas podem funcionar. Vão no fim, depois da 2.ª tentativa.':
+      'They showed no picture in the test but may work. They go at the end, after the 2nd attempt.',
+  'Não se conseguiu guardar em Ver TV: {0}':
+      'Could not save to Watch TV: {0}',
+  'Não se guardou nada.':
+      'Nothing was saved.',
+  'O que marcares fica guardado para as próximas vezes.':
+      'What you select is kept for next time.',
+  'O que é testado':
+      'What is tested',
+  'Onde procurar':
+      'Where to look',
+  'Parada: {0} de {1} verificadas':
+      'Stopped: {0} of {1} checked',
+  'Podes fechar isto e continuar a usar a app: tudo segue sozinho e avisa quando termina.':
+      'You can close this and keep using the app: everything carries on by itself and tells you when it finishes.',
+  'Primeiro as que funcionaram há pouco e as novas; as que falharam ficam para o fim.':
+      'First the ones that worked recently and the new ones; the ones that failed go last.',
+  'Procura listas {0} {1}, verifica-as com {2} e envia as boas.':
+      'Looks for lists {0} {1}, checks them together with {2} and sends the good ones.',
+  'Procura listas {0} {1}, verifica-as e envia as boas para Ver TV.':
+      'Looks for lists {0} {1}, checks them and sends the good ones to Watch TV.',
+  'Procurar em sites':
+      'Search sites',
+  'Procurar em {0}, {1}':
+      'Search {0}, {1}',
+  'Procurar nas listas':
+      'Search the lists',
+  'Procurar nas listas (Ctrl+F)':
+      'Search the lists (Ctrl+F)',
+  'Procurar no Telegram':
+      'Search Telegram',
+  'Pronto: 1 lista a funcionar em Ver TV':
+      'Ready: 1 working list in Watch TV',
+  'Pronto: nenhuma certa, mas há inconclusivas':
+      'Ready: none confirmed, but some are inconclusive',
+  'Pronto: {0} listas a funcionar em Ver TV':
+      'Ready: {0} working lists in Watch TV',
+  'Remover {0}':
+      'Remove {0}',
+  'Remover {0} do Gestor?':
+      'Remove {0} from the Manager?',
+  'Site':
+      'Site',
+  'Sites':
+      'Sites',
+  'Sites, canais de Telegram ou as listas que já tens':
+      'Sites, Telegram channels or the lists you already have',
+  'Só os favoritos':
+      'Favourites only',
+  'Tentar outra vez':
+      'Try again',
+  'Tirar a que falhou':
+      'Remove the one that failed',
+  'Tirar as {0} que falharam':
+      'Remove the {0} that failed',
+  'Tirar de Ver TV as que falharam':
+      'Remove the failed ones from Watch TV',
+  'Tirar também de Ver TV':
+      'Remove from Watch TV too',
+  'Tirar {0}':
+      'Remove {0}',
+  'Todas as {0} listas':
+      'All {0} lists',
+  'Uma destas não funciona. Escolhe o filtro «Funcionam» para enviar só as boas.':
+      'One of these does not work. Choose the “Working” filter to send only the good ones.',
+  'Uma está a ser verificada: essa verificação é cancelada.':
+      'One is being checked: that check is cancelled.',
+  'Uma lista por linha':
+      'One list per line',
+  'Uma segunda volta no fim, com mais tempo para cada lista.':
+      'A second round at the end, with more time for each list.',
+  'Usar estas datas':
+      'Use these dates',
+  'Ver TV já':
+      'Watch TV now',
+  'Ver no Gestor':
+      'See in the Manager',
+  'Verifica outra vez a lista que já tens':
+      'Checks again the list you already have',
+  'Verifica outra vez as {0} que já tens':
+      'Checks again the {0} you already have',
+  'Verifica outra vez {0}. Em Mudar fontes podes juntar sites e canais.':
+      'Checks {0} again. You can add sites and channels in Change sources.',
+  'Verificar as listas? Cada uma descarrega os canais e testa alguns: pode gastar muitos MB.':
+      'Check the lists? Each one downloads its channels and tests some of them: it can use many MB.',
+  'Verificar as novas':
+      'Check the new ones',
+  'Voltar a testar as inconclusivas':
+      'Test the inconclusive ones again',
+  'a de Ver TV':
+      'the one in Watch TV',
+  'agora':
+      'just now',
+  'as {0} de Ver TV':
+      'the {0} in Watch TV',
+  'de hoje':
+      'from today',
+  'de ontem e hoje':
+      'from yesterday and today',
+  'de {0}':
+      'from {0}',
+  'dos últimos 7 dias':
+      'from the last 7 days',
+  'em 1 canal de Telegram':
+      'in 1 Telegram channel',
+  'em 1 site':
+      'on 1 site',
+  'em {0} canais de Telegram':
+      'in {0} Telegram channels',
+  'em {0} sites':
+      'on {0} sites',
+  'hoje':
+      'today',
+  '{0} Estão em {1}':
+      '{0} They are in {1}',
+  '{0} canais de Telegram':
+      '{0} Telegram channels',
+  '{0} das que já tinhas deixaram de funcionar.':
+      '{0} you already had stopped working.',
+  '{0} de {1} verificadas: {2} funcionam, {3} inconclusivas, {4} não funcionam':
+      '{0} of {1} checked: {2} working, {3} inconclusive, {4} not working',
+  '{0} destas estão em Ver TV':
+      '{0} of these are in Watch TV',
+  '{0} destas não funcionam. Escolhe o filtro «Funcionam» para enviar só as boas.':
+      '{0} of these do not work. Choose the “Working” filter to send only the good ones.',
+  '{0} e {1}':
+      '{0} and {1}',
+  '{0} estão a ser verificadas: essas verificações são canceladas.':
+      '{0} are being checked: those checks are cancelled.',
+  '{0} fontes falharam':
+      '{0} sources failed',
+  '{0} fontes falharam. Em Detalhes podes tentar outra vez.':
+      '{0} sources failed. You can try again in Details.',
+  '{0} funcionam e estão em Ver TV.':
+      '{0} work and are in Watch TV.',
+  '{0} já funcionam e estão em Ver TV':
+      '{0} work and are in Watch TV already',
+  '{0} listas encontradas':
+      '{0} lists found',
+  '{0} listas guardadas.':
+      '{0} lists saved.',
+  '{0} listas marcadas':
+      '{0} lists selected',
+  '{0} listas saíram de Ver TV':
+      '{0} lists removed from Watch TV',
+  '{0} marcadas, {1} fora deste filtro':
+      '{0} selected, {1} outside this filter',
+  '{0} não funcionam e {1} ficaram inconclusivas. Experimenta outras fontes ou mais dias.':
+      '{0} do not work and {1} are inconclusive. Try other sources or more days.',
+  '{0} por verificar. Continua quando fechares o canal.':
+      '{0} left to check. It resumes when you close the channel.',
+  '{0} saiu dos canais':
+      '{0} removed from the channels',
+  '{0} sites':
+      '{0} sites',
+  '{0} são novas.':
+      '{0} are new.',
+  '{0}, fonte {1} de {2}. {3} encontradas.':
+      '{0}, source {1} of {2}. {3} found.',
+  '{0}, só desta vez':
+      '{0}, just this once',
+  '{0}. Podes sair deste ecrã, continua sozinha.':
+      '{0}. You can leave this screen, it carries on by itself.',
+  'Com imagem: {0}':
+      'With picture: {0}',
+  'Sem imagem: {0}':
+      'No picture: {0}',
   if (!edicaoPartilha) ...{
+    'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
+        'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',
     'Jogos: os jogos de futebol voltam a aparecer. A fonte antiga deixou de responder e passaram a vir de outra. Ficam sem jogos a Liga Portugal 2, a Taça da Liga e as taças da Turquia e da Bélgica, que a fonte nova não tem.':
         'Games: football games appear again. The old source stopped responding and they now come from another one. Liga Portugal 2, the Taça da Liga and the Turkish and Belgian cups have no games, because the new source does not cover them.',
     'Jogos: os canais passam a vir também da grelha de um operador, com os jogos da DAZN 1–5, do Canal 11, da RTP, da SIC, da TVI e dos canais dos clubes. Os da DAZN aparecem como «Provável», porque essa grelha não marca o direto.':
@@ -2232,23 +2231,7 @@ const textosIngles = <String, String>{
     // os nomes do stbstalker, do canal do Telegram por omissão e das fontes dos Jogos (só na completa)
     'Gestor › Importar › Listas de um site: além do stbstalker, qualquer site. Nos blogs Blogger e WordPress lêem-se os posts entre as datas; noutros, a página do endereço.':
         'Manager › Import › Lists from a site: besides stbstalker, any site. On Blogger and WordPress blogs the posts between the dates are read; on others, the page at the address.',
-    'stbstalker, Blogger, WordPress…':
-        'stbstalker, Blogger, WordPress…',
-    'Junta as listas publicadas num site entre duas datas, sem duplicar. No stbstalker e nos blogs Blogger ou WordPress lêem-se os posts das datas; noutro site, ou no endereço de um post, lê-se só essa página.':
-        'Adds the lists published on a site between two dates, without duplicates. On stbstalker and on Blogger or WordPress blogs the posts from those dates are read; on another site, or the address of a post, only that page is read.',
     'Gestor › Importar: novo «Listas do Telegram», que junta as listas publicadas num canal público (por omissão o @michelstv4) entre as datas escolhidas.':
         'Manager › Import: new "Telegram lists", which adds the lists posted on a public channel (@michelstv4 by default) between the chosen dates.',
-    '‹ Importar · Listas do stbstalker':
-        '‹ Import · stbstalker lists',
-    'Pesquisa no stbstalker':
-        'stbstalker search',
-    'Ficheiros, texto, stbstalker, Telegram ou de Ver TV':
-        'Files, text, stbstalker, Telegram or from Watch TV',
-    'Listas do stbstalker':
-        'stbstalker lists',
-    'Ficheiro, texto colado, stbstalker ou Telegram':
-        'File, pasted text, stbstalker or Telegram',
-    'Escreva o nome do canal (por exemplo @michelstv4).':
-        'Enter the channel name (for example @michelstv4).',
   },
 };

@@ -301,12 +301,12 @@ void main() {
       await teclaDpad(t, LogicalKeyboardKey.arrowRight);
       final descer = <String>[id()];
       final (listas, limite, timeout) = (prefs.listasEmSimultaneo, prefs.tempoLimiteLista, prefs.timeoutVerificacao);
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 6; i++) {
         await teclaDpad(t, LogicalKeyboardKey.arrowDown);
         descer.add(id());
         expect(descer[descer.length - 1], isNot(descer[descer.length - 2]), reason: 'BAIXO preso: $descer');
       }
-      expect(descer.take(3).map((d) => d.split(' | ').first),
+      expect(descer.skip(3).take(3).map((d) => d.split(' | ').first),
           ['Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal'],
           reason: 'BAIXO passa pelos seletores: $descer');
       // e chega aos canais de teste (os chips)
@@ -314,12 +314,13 @@ void main() {
           findsOneWidget, reason: 'o fim são os canais de teste: $descer');
       expect((prefs.listasEmSimultaneo, prefs.tempoLimiteLista, prefs.timeoutVerificacao), (listas, limite, timeout),
           reason: 'CIMA/BAIXO não mudam os valores');
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 6; i++) {
         await teclaDpad(t, LogicalKeyboardKey.arrowUp);
       }
       expect(id(), descer.first, reason: 'CIMA volta ao topo');
-      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      for (var i = 0; i < 5; i++) {
+        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      }
       await teclaDpad(t, LogicalKeyboardKey.select); // OK: entra na edição
       await teclaDpad(t, LogicalKeyboardKey.arrowRight);
       expect(prefs.timeoutVerificacao, timeout + 1);

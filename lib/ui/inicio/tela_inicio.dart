@@ -30,7 +30,6 @@ import 'favoritos_inicio.dart';
 import '../design/mensagens.dart';
 import '../../idioma/idioma.dart';
 import '../poupanca_dados.dart';
-import '../../edicao.dart';
 
 /// Ver TV, o Início: "Continuar a ver" (o último canal visto), os favoritos de todas as listas e
 /// as listas em cartões (com o estado da última verificação, pesquisa e filtro por estado). Sem
@@ -633,15 +632,14 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                 textAlign: TextAlign.center, style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 26, fontWeight: FontWeight.w700)),
             const SizedBox(height: Tokens.e8),
             Text(
-                tr('As listas entram pelo Gestor. Lá podes importá-las, ver quais funcionam e enviar as boas para aqui.'),
+                tr('No Gestor, «Atualizar tudo» procura listas, vê quais funcionam e põe-nas aqui.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Tokens.texto2)),
             const SizedBox(height: Tokens.e24),
             Wrap(spacing: Tokens.e16, runSpacing: Tokens.e16, alignment: WrapAlignment.center, children: [
-              _passo(1, tr('Importar'),
-                  edicaoPartilha ? tr('Ficheiro, texto colado, sites ou Telegram') : tr('Ficheiro, texto colado, stbstalker ou Telegram'), tv),
-              _passo(2, tr('Verificar'), tr('Testamos 3 canais de cada lista'), tv),
-              _passo(3, tr('Enviar'), tr('As que funcionam aparecem aqui'), tv),
+              _passo(1, tr('Escolhe onde procurar'), tr('Sites, canais de Telegram ou as listas que já tens'), tv),
+              _passo(2, tr('Atualizar tudo'), tr('Cada lista é testada com canais a sério'), tv),
+              _passo(3, tr('Ver TV'), tr('As que funcionam aparecem aqui'), tv),
             ]),
             // dentro da casca: muda para o Gestor e o foco vai para "Adicionar listas". A cópia de
             // segurança não se importa a partir daqui (é nas Definições): não há segundo botão.

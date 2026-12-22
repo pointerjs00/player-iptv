@@ -63,7 +63,7 @@ class PoupancaDados {
   /// Pode fazer `acao` agora? Fora do telemóvel, sem a opção ou sem dados móveis: sim. Senão
   /// pergunta (uma vez por sessão, se aceitar). `automatico` = a app é que ia fazer (não o
   /// utilizador): depois de um «Agora não», não volta a perguntar até a app fechar.
-  /// `quantas`: as listas a verificar.
+  /// `quantas`: as listas a verificar (0 = ainda não se sabe).
   Future<bool> autorizar(BuildContext context, AcaoDados acao, {bool automatico = false, int quantas = 1}) async {
     if (!_ativa() || _aceites.contains(acao)) return true;
     final l = await _ligacao();
@@ -95,7 +95,9 @@ class PoupancaDados {
           tr('Carregar'),
         ),
       AcaoDados.verificacao => (
-          quantas == 1
+          quantas == 0
+              ? tr('Verificar as listas? Cada uma descarrega os canais e testa alguns: pode gastar muitos MB.')
+              : quantas == 1
               ? tr('Verificar a lista? Descarrega os canais dela e testa alguns: pode gastar vários MB.')
               : tr('Verificar {0} listas? Cada uma descarrega os canais e testa alguns: pode gastar muitos MB.', [quantas]),
           tr('Verificar'),

@@ -270,13 +270,17 @@ void main() {
     expect(prefs.modoDesentrelacamento, ModoDesentrelacamento.desligado);
     expect(find.text('Guardado · vale a partir do próximo canal'), findsOneWidget);
     await categoria(t, 'Verificação');
+    await t.ensureVisible(find.text('DAZN 1'));
+    await t.pump();
     await t.tap(find.text('DAZN 1'));
     await t.pump();
-    expect(find.text('Guardado'), findsOneWidget, reason: 'fora do player: só "Guardado"');
+    expect(find.text('Guardado · vale para as próximas listas'), findsOneWidget);
     expect(bib.canaisTeste, containsAll(['rtp1', 'dazn1']));
     await categoria(t, 'Ligação');
-    await t.enterText(find.byType(TextField), 'X/1');
+    await t.tap(find.byType(TextField)); // o campo só se escreve depois de tocado
     await t.pump();
+    await t.enterText(find.byType(TextField), 'X/1');
+    await t.pumpAndSettle();
     expect(find.text('Guardado'), findsOneWidget);
   });
 

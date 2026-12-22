@@ -19,6 +19,7 @@ class ResumoImportacao {
     this.repetidas = 0,
     this.erros = const [],
     this.idsNovas = const [],
+    this.ids = const [],
   });
 
   /// As listas que a origem tinha (antes de ver o que o Gestor já tinha).
@@ -26,7 +27,10 @@ class ResumoImportacao {
 
   /// As que entraram no Gestor, e quais (para "Verificar as n novas").
   final int novas;
-  List<String> idsNovas;
+  final List<String> idsNovas;
+
+  /// Todas as que a origem tinha, novas ou não, como ficaram no Gestor (para «Juntar e verificar»).
+  final List<String> ids;
 
   /// As que o Gestor já tinha.
   final int repetidas;
@@ -47,17 +51,23 @@ class ResumoImportacao {
   }
 }
 
-/// Junta ao Gestor o que `juntar` traz e diz quais as listas novas. As novas veem-se logo a
-/// seguir ao arranque de `juntar` (a parte síncrona do `adicionar` já as pôs no Gestor), por isso
-/// duas importações em simultâneo não trocam os ids.
-Future<ResumoImportacao> juntarAoGestor(AreaGestor g, Future<int> Function() juntar,
-    {required int encontradas, List<String> erros = const []}) async {
+/// Junta `listas` ao Gestor e diz quais eram novas. Veem-se logo a seguir ao arranque (a parte
+/// síncrona do `adicionar` já as pôs no Gestor), por isso duas importações em simultâneo não
+/// trocam os ids.
+Future<ResumoImportacao> juntarAoGestor(AreaGestor g, List<Importada> listas, {List<String> erros = const []}) async {
   final antes = {for (final l in g.listas) l.id};
-  final gravacao = juntar();
-  final ids = [for (final l in g.listas) if (!antes.contains(l.id)) l.id];
+  final gravacao = g.adicionar(listas);
+  final chaves = {for (final i in listas) chave(i.conta)};
+  final ids = [for (final l in g.listas) if (chaves.contains(chave(l.conta))) l.id];
+  final novas = [for (final id in ids) if (!antes.contains(id)) id];
   await gravacao;
   return ResumoImportacao(
-      encontradas: encontradas, novas: ids.length, repetidas: encontradas - ids.length, erros: erros, idsNovas: ids);
+      encontradas: listas.length,
+      novas: novas.length,
+      repetidas: listas.length - novas.length,
+      erros: erros,
+      idsNovas: novas,
+      ids: ids);
 }
 
 /// Pergunta os ficheiros (Accounts.json, .ini, .m3u, .txt, historico.json) e importa-os para o
@@ -86,7 +96,7 @@ Future<ResumoImportacao> importarEscolhidos(AreaGestor b, List<PlatformFile> fic
       erros.add('${f.name}: ${descreverErro(e)}');
     }
   }
-  return juntarAoGestor(b, () => b.adicionar(importadas), encontradas: importadas.length, erros: erros);
+  return juntarAoGestor(b, importadas, erros: erros);
 }
 
 /// Junta ao Gestor listas coladas (uma por linha) ou um URL de lista M3U.
@@ -94,8 +104,7 @@ Future<ResumoImportacao> importarTexto(AreaGestor b, String texto) async {
   final contas = lerLinhas(texto);
   if (contas.isEmpty) return ResumoImportacao(erros: [tr('Não foi encontrada nenhuma lista no texto.')]);
   final origem = Origem.doTexto();
-  return juntarAoGestor(b, () => b.adicionar([for (final c in contas) Importada(c, null, origem)]),
-      encontradas: contas.length);
+  return juntarAoGestor(b, [for (final c in contas) Importada(c, null, origem)]);
 }
 
 /// Para testes: as contas de um texto colado.
@@ -168,4 +177,4 @@ String? macNormalizado(String t) {
 
 /// Junta ao Gestor uma conta escrita à mão.
 Future<ResumoImportacao> importarConta(AreaGestor b, Conta c) =>
-    juntarAoGestor(b, () => b.adicionar([Importada(c, null, Origem.doTexto())]), encontradas: 1);
+    juntarAoGestor(b, [Importada(c, null, Origem.doTexto())]);

@@ -9,12 +9,12 @@ import 'package:player_iptv/dados/novidades.dart';
 import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/desporto/preferencias_jogos.dart';
 import 'package:player_iptv/edicao.dart';
+import 'package:player_iptv/gestor/rotina.dart';
 import 'package:player_iptv/idioma/ingles.dart';
 import 'package:player_iptv/tarefas/servico_tarefas.dart';
 import 'package:player_iptv/ui/atualizar/fluxo_atualizar.dart';
 import 'package:player_iptv/ui/definicoes/tela_definicoes.dart';
-import 'package:player_iptv/ui/design/componentes.dart';
-import 'package:player_iptv/ui/gestor/indicador_atividade.dart';
+import 'package:player_iptv/ui/gestor/juntar.dart';
 import 'package:player_iptv/ui/gestor/tela_gestor.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/tema.dart';
@@ -52,32 +52,26 @@ void main() {
       });
       final tarefas = ServicoTarefas();
       addTearDown(tarefas.dispose);
+      final servico = ServicoVerificacao(bib, colecao: area);
+      final rotina = Rotina(biblioteca: bib, area: area, servico: servico);
+      addTearDown(rotina.dispose);
       await t.pumpWidget(MaterialApp(
           theme: temaApp(),
           home: Scaffold(
-              body: TelaGestor(biblioteca: bib, area: area, servico: ServicoVerificacao(bib, colecao: area), tarefas: tarefas))));
+              body: TelaGestor(biblioteca: bib, area: area, servico: servico, tarefas: tarefas, rotina: rotina))));
       await t.pump();
-      expect(find.textContaining('stbstalker'), findsNothing);
-      expect(find.text('Ficheiros, texto, sites, Telegram ou de Ver TV'), findsOneWidget);
-
-      await t.tap(find.descendant(of: find.byType(CartaoModerno), matching: find.text('Importar')));
-      await t.pumpAndSettle();
-      expect(find.text('Ficheiros'), findsWidgets);
-      expect(find.text('Adicionar lista'), findsWidgets);
-      expect(find.text('De Ver TV'), findsWidgets);
-      expect(find.text('Listas de um site'), findsWidgets);
-      expect(find.text('Listas do Telegram'), findsWidgets);
-      expect(find.textContaining('stbstalker'), findsNothing);
-
-      // os sites e os canais começam vazios: cada um junta os seus
-      await t.tap(find.text('Listas de um site').first);
-      await t.pumpAndSettle();
-      expect(find.text('Ainda não há sites guardados: junte um em baixo.'), findsOneWidget);
-      expect(find.textContaining('stbstalker'), findsNothing);
-      await t.tap(find.text('Listas do Telegram').first);
-      await t.pumpAndSettle();
-      expect(find.text('Ainda não há canais guardados: junte um em baixo.'), findsOneWidget);
-      expect(find.textContaining('michelstv4'), findsNothing);
+      expect(find.text('Escolhe onde procurar'), findsOneWidget);
+      for (final (o, campo) in [(OrigemJuntar.site, 'Juntar um site'), (OrigemJuntar.telegram, 'Juntar um canal')]) {
+        // os sites e os canais começam vazios: cada um junta os seus
+        await t.tap(find.byKey(ValueKey(o)));
+        await t.pumpAndSettle();
+        expect(find.widgetWithText(TextField, campo), findsOneWidget);
+        expect(find.byType(Checkbox), findsNothing);
+        expect(find.textContaining('stbstalker'), findsNothing);
+        expect(find.textContaining('michelstv4'), findsNothing);
+        await t.tap(find.byTooltip('Fechar'));
+        await t.pumpAndSettle();
+      }
     }, skip: soNaPartilha != null);
 
     test('as preferências de uma instalação nova não têm sites nem canais', () async {
@@ -101,20 +95,10 @@ void main() {
       expect(outra.sitesListas, ['https://blog.exemplo.pt/']);
     }, skip: soNaPartilha);
 
-    test('o indicador da atividade ignora uma tarefa com o título do stbstalker', () async {
-      final bib = await Biblioteca.abrir(pasta);
-      final tarefas = ServicoTarefas();
-      addTearDown(tarefas.dispose);
-      tarefas.iniciar('$tituloTarefaStb · hoje', (p) => Future<String>.delayed(const Duration(days: 1), () => ''));
-      final texto = IndicadorAtividade.texto(ServicoVerificacao(bib), tarefas);
-      expect(texto, isNot(contains('stbstalker')));
-      expect(texto, '1 tarefa a decorrer');
-    }, skip: soNaPartilha);
-
     test('as traduções do stbstalker e do canal por omissão não estão no pacote; as do Telegram sim', () {
       expect(textosIngles.keys.where((k) => k.contains('stbstalker') || k.contains('michelstv4')), isEmpty);
-      expect(textosIngles.keys, contains('Listas do Telegram'));
-      expect(textosIngles.keys, contains('Listas de um site'));
+      expect(textosIngles.keys, contains('Canais de Telegram'));
+      expect(textosIngles.keys, contains('Procurar em sites'));
     }, skip: soNaPartilha);
 
     testWidgets('não há «Jogos» nas Definições, mesmo com as preferências dos jogos', (t) async {

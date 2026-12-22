@@ -4,7 +4,7 @@ import 'package:player_iptv/ui/gestor/calendario_intervalo.dart';
 
 import 'apoio_telemovel.dart';
 
-/// O calendário das datas no telemóvel: tudo à vista sem deslizar (o mês e «Procurar e juntar»),
+/// O calendário das datas no telemóvel: tudo à vista sem deslizar (o mês e «Usar estas datas»),
 /// ao toque, sem falar do comando.
 void main() {
   final hoje = DateTime(2026, 11, 28);
@@ -29,11 +29,11 @@ void main() {
 
   Finder dia(int n) => find.descendant(of: find.byType(CalendarioIntervalo), matching: find.text('$n'));
 
-  noTelemovel('o mês inteiro e «Procurar e juntar» cabem no ecrã, sem deslizar', (t, ecra) async {
+  noTelemovel('o mês inteiro e «Usar estas datas» cabem no ecrã, sem deslizar', (t, ecra) async {
     await abrir(t);
     noEcra(t, dia(1), ecra, motivo: 'o 1.º dia do mês');
     noEcra(t, dia(30), ecra, motivo: 'o último dia do mês');
-    final procurar = find.widgetWithText(FilledButton, 'Procurar e juntar');
+    final procurar = find.widgetWithText(FilledButton, 'Usar estas datas');
     noEcra(t, procurar, ecra);
     expect(t.getSize(procurar).height, greaterThanOrEqualTo(48));
     noEcra(t, find.widgetWithText(OutlinedButton, 'Recomeçar'), ecra);
@@ -48,13 +48,13 @@ void main() {
     }
   });
 
-  noTelemovel('tocar em dois dias marca o intervalo e «Procurar e juntar» devolve-o', (t, ecra) async {
+  noTelemovel('tocar em dois dias marca o intervalo e «Usar estas datas» devolve-o', (t, ecra) async {
     final r = await abrir(t);
     await t.tap(dia(10));
     await t.pump();
     await t.tap(dia(14));
     await t.pump();
-    await t.tap(find.widgetWithText(FilledButton, 'Procurar e juntar'));
+    await t.tap(find.widgetWithText(FilledButton, 'Usar estas datas'));
     await t.pumpAndSettle();
     expect(r.single, DateTimeRange(start: DateTime(2026, 11, 10), end: DateTime(2026, 11, 14)));
   }, configs: const [(360.0, 800.0, 1.0)]);

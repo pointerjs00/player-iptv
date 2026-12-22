@@ -37,9 +37,17 @@ void main() {
     await t.pump();
   }
 
-  testWidgets('Verificação mostra as quatro opções por ordem, com as descrições do mockup', (t) async {
+  /// As três primeiras opções são os interruptores; a seguir vêm os números.
+  Future<void> passarInterruptores(WidgetTester t) async {
+    expect(textosFocados(), contains('Fazer pausa enquanto vês um canal'));
+    for (var i = 0; i < 3; i++) {
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+    }
+  }
+
+  testWidgets('Verificação mostra as opções por ordem, com as descrições do mockup', (t) async {
     await abrir(t);
-    final ordem = ['Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal', 'Canais de teste'];
+    final ordem = ['Fazer pausa enquanto vês um canal', 'Voltar a testar as inconclusivas', 'Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal', 'Canais de teste'];
     final ys = [for (final o in ordem) t.getTopLeft(find.text(o)).dy];
     expect([...ys]..sort(), ys, reason: 'ordem de cima para baixo');
     for (final d in [
@@ -60,7 +68,8 @@ void main() {
     await abrir(t);
     await teclaDpad(t, LogicalKeyboardKey.tab); // a primeira categoria
     await teclaDpad(t, LogicalKeyboardKey.arrowDown); // Verificação
-    await teclaDpad(t, LogicalKeyboardKey.arrowRight); // a primeira opção
+    await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+    await passarInterruptores(t);
     expect(textosFocados(), contains('Listas ao mesmo tempo'));
     await teclaDpad(t, LogicalKeyboardKey.select); // OK: entra na edição
     expect(find.byKey(const ValueKey('seletorAEditar')), findsOneWidget);
@@ -81,6 +90,7 @@ void main() {
     await teclaDpad(t, LogicalKeyboardKey.tab);
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+    await passarInterruptores(t);
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     expect(textosFocados(), contains('Tempo limite por lista'));
     await teclaDpad(t, LogicalKeyboardKey.select);
@@ -109,6 +119,7 @@ void main() {
     await teclaDpad(t, LogicalKeyboardKey.tab);
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+    await passarInterruptores(t);
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     expect(textosFocados(), contains('Tempo limite por lista'));
     final antes = prefs.tempoLimiteLista;
@@ -125,6 +136,7 @@ void main() {
     await teclaDpad(t, LogicalKeyboardKey.tab);
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+    await passarInterruptores(t);
     final editar = find.byKey(const ValueKey('seletorAEditar'));
     await teclaDpad(t, LogicalKeyboardKey.select);
     expect(editar, findsOneWidget);
@@ -149,6 +161,7 @@ void main() {
     await teclaDpad(t, LogicalKeyboardKey.tab);
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+    await passarInterruptores(t);
     expect(textosFocados(), contains('Listas ao mesmo tempo'));
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
     expect(textosFocados(), contains('Tempo limite por lista'));
