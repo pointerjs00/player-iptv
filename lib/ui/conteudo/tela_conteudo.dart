@@ -212,6 +212,15 @@ class _TelaConteudoState extends State<TelaConteudo> {
   late final _canalTexto = Seguidor<Canal>(_emDestaque, const Duration(milliseconds: 90));
   late final _canalImagem = Seguidor<Canal>(_emDestaque, const Duration(milliseconds: 220));
 
+  /// A lista está a andar (roda, setas presas): o vídeo do destaque espera que ela pare.
+  final _aAndar = ValueNotifier<bool>(false);
+  Timer? _parada;
+  void _andou() {
+    _aAndar.value = true;
+    _parada?.cancel();
+    _parada = Timer(const Duration(milliseconds: 300), () => _aAndar.value = false);
+  }
+
   /// O rato passou para um canal: o destaque só o segue se ele parar aí.
   Timer? _atrasoRato;
 
@@ -288,6 +297,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   }
 
   void _aoRolar() {
+    _andou();
     if (_scrollCanais.hasClients) _encolhido.value = _medidas.progresso(_scrollCanais.offset);
   }
 
@@ -310,6 +320,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     _atrasoFiltro?.cancel();
     _atrasoDigitos?.cancel();
     _atrasoRato?.cancel();
+    _parada?.cancel();
     _guia?.removeListener(_aoMudarGuia);
     _guia?.dispose();
     _noFoco.dispose();
@@ -317,6 +328,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     _canalImagem.dispose();
     _emDestaque.dispose();
     _encolhido.dispose();
+    _aAndar.dispose();
     _scrollCanais.dispose();
     _scrollGrupos.dispose();
     _textoGrupos.dispose();
@@ -1016,6 +1028,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
       j += d;
     }
     if (j < 0) return false;
+    _andou();
     if (j >= canais.length) return true; // no último (ou só com títulos por baixo): fica onde está
     if (_scrollCanais.hasClients) {
       final p = _scrollCanais.position;
@@ -1405,6 +1418,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                       semImagem: SemImagemDestaque(
                           CanalDestaque(lista: l, canal: c.id, nome: c.nome, grupo: c.grupo, logo: c.logo)),
                       verificacoes: widget.verificacoes,
+                      emMovimento: _aAndar,
                     ),
                   ),
           );

@@ -16,6 +16,7 @@ import 'motor_falso.dart';
 
 /// O vídeo do destaque de Ver TV: quando começa e, sobretudo, quando larga a ligação.
 void main() {
+  final emMovimento = ValueNotifier(false);
   late List<MotorFalso> motores;
   late int links;
   Object? falha;
@@ -24,12 +25,14 @@ void main() {
 
   setUp(() {
     motores = [];
+    emMovimento.value = false;
     links = 0;
     falha = null;
     linkDemora = null;
     limitada = fraco = false;
     Preferencias.atual = Preferencias.omissao();
   });
+
 
   Widget pagina({String chave = 'l|a', bool visivel = true, bool semAnimacoes = false}) => appTeste(Builder(
       builder: (c) => MediaQuery(
@@ -48,6 +51,7 @@ void main() {
                       await linkDemora;
                       return const FonteVideo('http://x.com/1.ts', {'User-Agent': 'u'});
                     },
+                    emMovimento: emMovimento,
                     semImagem: const Text('sem imagem'),
                     imagens: () async => null,
                     redeLimitada: () async => limitada,
@@ -108,6 +112,50 @@ void main() {
     await t.pumpWidget(pagina());
     await esperar(t);
     expect(motores, hasLength(2));
+  });
+
+  testWidgets('com a lista a andar o vídeo pára na imagem em que ia, e continua quando ela pára', (t) async {
+    await aDar(t);
+    final m = motores.single;
+    emMovimento.value = true;
+    await t.pump();
+    expect(m.pedidos.last, 'pausar');
+    expect(opacidade(t), 1, reason: 'fica a última imagem');
+    expect(m.descartado, isFalse);
+    emMovimento.value = false;
+    await t.pump();
+    expect(m.pedidos.last, 'play');
+  });
+
+  testWidgets('com a lista a andar o vídeo não começa; e se já estava a abrir, pára na 1.ª imagem', (t) async {
+    await t.pumpWidget(pagina());
+    emMovimento.value = true;
+    await esperar(t, const Duration(seconds: 4));
+    expect(links, 0);
+    emMovimento.value = false;
+    await esperar(t);
+    final m = motores.single;
+    emMovimento.value = true;
+    m.tempo(const Duration(milliseconds: 40));
+    await esperar(t, const Duration(milliseconds: 600));
+    expect(m.pedidos.last, 'pausar');
+    emMovimento.value = false;
+    await t.pump();
+    expect(m.pedidos.last, 'play');
+  });
+
+  testWidgets('a página a rolar também pára o vídeo (ainda à vista)', (t) async {
+    await aDar(t);
+    final m = motores.single;
+    final dedo = await t.startGesture(const Offset(400, 200));
+    await dedo.moveBy(const Offset(0, -30));
+    await dedo.moveBy(const Offset(0, -30));
+    await t.pump();
+    expect(m.pedidos.last, 'pausar');
+    await dedo.up();
+    await t.pumpAndSettle();
+    expect(m.descartado, isFalse);
+    expect(m.pedidos.last, 'play');
   });
 
   testWidgets('descer na página larga o vídeo; subir volta a dar', (t) async {

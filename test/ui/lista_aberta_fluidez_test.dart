@@ -11,6 +11,7 @@ import 'package:player_iptv/ui/conteudo/destaque_lista.dart';
 import 'package:player_iptv/ui/conteudo/painel_canal.dart';
 import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
 import 'package:player_iptv/ui/design/ecra.dart';
+import 'package:player_iptv/ui/inicio/video_destaque.dart';
 
 import 'ajuda_dpad.dart';
 
@@ -88,6 +89,8 @@ void main() {
     }).length;
   }
 
+  VideoDestaque video(WidgetTester t) => t.widgetList<VideoDestaque>(find.byType(VideoDestaque)).last;
+
   void focoAVista(WidgetTester t, String quando) {
     final foco = FocusManager.instance.primaryFocus!.rect;
     // a lista passa por baixo do cabeçalho, que está por cima dela enquanto o destaque não encolhe
@@ -114,9 +117,12 @@ void main() {
           antes = p;
         }
         focoAVista(t, '${k.keyLabel} $i');
+        expect(video(t).emMovimento!.value, isTrue, reason: 'o vídeo do destaque espera');
       }
       await t.sendKeyUpEvent(k);
       await t.pumpAndSettle();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(video(t).emMovimento!.value, isFalse, reason: 'parou: o vídeo pode continuar');
       antes = encolhido(t);
     }
 

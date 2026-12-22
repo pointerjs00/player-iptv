@@ -30,10 +30,13 @@ MotorReproducao criarMotorDestaque() => MotorMediaKit(ConfiguracaoMpv.destaque(P
 /// O vídeo larga-se (e a ligação ao servidor com ele) ao sair do ecrã, ao descer na página, com a
 /// app escondida, com um player aberto ou uma verificação a correr, e ao fim de [maximo]. Não conta
 /// para o último canal visto nem para as estatísticas. Se o servidor recusar, não se diz nada.
+///
+/// Com a página a rolar (ou [emMovimento]) pára na imagem em que ia: na TV, desenhar o vídeo e a lista
+/// a andar ao mesmo tempo fazia perder imagens às animações.
 class VideoDestaque extends StatefulWidget {
   const VideoDestaque({super.key, required this.chave, required this.fonte, required this.semImagem,
       this.verificacoes = const [], this.criarMotor = criarMotorDestaque, this.imagens, this.redeLimitada,
-      this.aparelhoFraco});
+      this.aparelhoFraco, this.emMovimento});
 
   /// O canal e a lista (o nome da imagem guardada).
   final String chave;
@@ -44,6 +47,9 @@ class VideoDestaque extends StatefulWidget {
 
   /// As verificações da app: enquanto uma corre, o destaque não ocupa uma ligação.
   final List<ServicoVerificacao> verificacoes;
+
+  /// O que está ao lado do vídeo está a andar (a lista de canais).
+  final ValueListenable<bool>? emMovimento;
 
   final MotorReproducao Function() criarMotor;
 
@@ -66,7 +72,8 @@ class VideoDestaque extends StatefulWidget {
 class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserver {
   final _prefs = Preferencias.atual;
   final _copia = GlobalKey();
-  late final Listenable _sinais = Listenable.merge([_prefs, SinalPlayer.instancia, ...widget.verificacoes]);
+  late final Listenable _sinais =
+      Listenable.merge([_prefs, SinalPlayer.instancia, ?widget.emMovimento, ...widget.verificacoes]);
   ScrollPosition? _pagina;
   Timer? _espera, _prazo, _limite, _guardar;
   MotorReproducao? _motor;
@@ -78,6 +85,9 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
 
   /// Já se vê o vídeo.
   bool _aDar = false;
+
+  /// Parado na imagem em que ia, com o ecrã a andar.
+  bool _suspenso = false;
 
   /// Este canal falhou ou já deu o tempo todo: não volta a tentar enquanto se estiver aqui.
   bool _acabou = false;
@@ -102,8 +112,10 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
     _visivel = visivel;
     final p = Scrollable.maybeOf(context)?.position;
     if (p != _pagina) {
-      _pagina?.removeListener(_avaliar);
-      _pagina = p?..addListener(_avaliar);
+      _deixarPagina();
+      _pagina = p
+        ?..addListener(_avaliar)
+        ..isScrollingNotifier.addListener(_avaliar);
     }
     _avaliar();
   }
@@ -115,10 +127,16 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sinais.removeListener(_avaliar);
-    _pagina?.removeListener(_avaliar);
+    _deixarPagina();
     _largar();
     super.dispose();
   }
+
+  void _deixarPagina() => _pagina
+    ?..removeListener(_avaliar)
+    ..isScrollingNotifier.removeListener(_avaliar);
+
+  bool get _aAndar => (widget.emMovimento?.value ?? false) || (_pagina?.isScrollingNotifier.value ?? false);
 
   bool get _podeDar {
     if (_acabou || !_visivel || !_prefs.videoNoDestaque || semAnimacoes(context)) return false;
@@ -141,9 +159,20 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
     } else if (_espera == null && !_aAbrir && _motor == null) {
       _espera = Timer(VideoDestaque.espera, () {
         _espera = null;
-        unawaited(_abrir());
+        // só começa com tudo parado; se não, conta-se outra vez
+        _aAndar ? _avaliar() : unawaited(_abrir());
       });
+    } else {
+      _suspender();
     }
+  }
+
+  /// Pára ou continua o vídeo conforme o ecrã anda.
+  void _suspender() {
+    final m = _motor;
+    if (m == null || !_aDar || _suspenso == _aAndar) return;
+    _suspenso = !_suspenso;
+    unawaited(_suspenso ? m.pausar() : m.play());
   }
 
   Future<void> _abrir() async {
@@ -186,6 +215,7 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
     if (!mounted || pedido != _pedido || _aDar) return;
     _prazo?.cancel();
     setState(() => _aDar = true);
+    _suspender();
     _guardar = Timer(const Duration(seconds: 3), () => unawaited(_guardarImagem()));
     _limite = Timer(VideoDestaque.maximo, () async {
       await _guardarImagem();
@@ -213,7 +243,7 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
     _subs.clear();
     final m = _motor;
     _motor = null;
-    _aDar = false;
+    _aDar = _suspenso = false;
     LigacaoDestaque.instancia.deixar(this, m?.descartar());
     if (m == null) return;
     // pode vir a meio de uma construção (mudou o ecrã) ou do dispose
