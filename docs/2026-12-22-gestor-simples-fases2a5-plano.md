@@ -55,5 +55,7 @@ TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com ingl�
 - **Barra de navegação do telemóvel (pedido do João, antes da 1.0.40):** feita em `lib/ui/principal/barra_telemovel.dart`: cápsula
   flutuante, destaque branco que desliza, conteúdo por trás. O que rola nas secções soma `margemFundo(context)` em baixo. Suite 1972 de
   1972; vista no emulador (gestos e três botões). O exe do Windows não foi recompilado (a barra é só do telemóvel).
-- **Próximo passo:** o João vê a barra; com o sim dele: novidades, versão 1.0.40, compilar, push e publicar.
+- **Modernizar o aspeto e as animações (pedido do João, 22/12):** pesquisa feita em `docs/2026-12-22-pesquisa-design-apps-tv.md`.
+- **Próximo passo:** com o sim dele, maquete de Ver TV, player e Jogos (telemóvel, Windows, TV) a partir da secção 2 da pesquisa; só depois
+  mexer na app. A 1.0.40 (novidades, versão, push, publicar) espera pela decisão dele.
 - **Decisões do João:** âmbito é a app toda; sem perguntas; sem push nem publicação; as listas dele servem para testar, só sobre uma cópia.
