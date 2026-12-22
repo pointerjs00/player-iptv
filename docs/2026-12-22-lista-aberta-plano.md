@@ -205,5 +205,9 @@ class MedidasLista {
   experimentado em aparelhos reais nem nos emuladores.
 - Decisões minhas: a confirmação ao remover mantém-se, além do «Desfazer»; «estás na versão mais recente» passou de janela a aviso;
   «Exportação cancelada» deixou de aparecer.
+- 22/12: o João achou os avisos pouco modernos. Refeitos como pílula em cima, ao centro (antes: cartão no canto direito), numa linha, com o
+  botão ao lado; entram com mola, o visto desenha-se, seguem o dedo no telemóvel, e «A verificar…» passa ao resultado na mesma pílula
+  (`Mensagem.lugar`). Sem contagem decrescente desenhada: obrigava a redesenhar o ecrã durante 8 s. Medido em profile no computador: pior
+  imagem 5,5 ms, nenhuma acima de 8,3. Suite 2131 de 2131. Visto só sobre Ver TV; por ver sobre a lista aberta e o player.
 - Próximo passo: perguntar ao João se publica isto como 1.0.43 (novidades, versão, empacotar, push). Sugestões por aprovar: listas mais acima
   em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.

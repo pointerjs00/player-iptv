@@ -36,6 +36,9 @@ abstract final class Tokens {
   static const cartaoFoco = Color(0xF210204A);
   static const bordaCartao = Color(0x1F78A0FF);
 
+  /// A borda dos avisos: mais clara, porque andam por cima de tudo.
+  static const bordaPilula = Color(0x4D8EC5FF);
+
   static const texto = Color(0xFFEEF4FF);
 
   /// Texto secundário: opaco, para o contraste ser verificável (ver [contraste]).

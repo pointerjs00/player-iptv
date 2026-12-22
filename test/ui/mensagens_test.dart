@@ -76,6 +76,7 @@ void main() {
     var feito = 0;
     await t.pumpWidget(_casca((c) => mostrarMensagem(c, 'Apagado', acao: 'Desfazer', aoAcao: () => feito++)));
     await t.tap(find.byKey(const Key('dizer')));
+    await t.pump(); // a pílula entra
     await t.pump(const Duration(seconds: 6));
     expect(find.text('Apagado'), findsOneWidget);
     await t.tap(find.text('Apagado'));
@@ -88,6 +89,7 @@ void main() {
   testWidgets('com ação, some aos 8 s', (t) async {
     await t.pumpWidget(_casca((c) => mostrarMensagem(c, 'Apagado', acao: 'Desfazer', aoAcao: () {})));
     await t.tap(find.byKey(const Key('dizer')));
+    await t.pump();
     await t.pump(const Duration(seconds: 9));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Apagado'), findsNothing);
@@ -138,6 +140,7 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await t.pump();
     expect(feito, 0);
+    await t.pumpAndSettle();
     await t.tap(find.text('Desfazer'));
     await t.pump();
     debugDefaultTargetPlatformOverride = null;
@@ -246,14 +249,14 @@ void main() {
       expect(find.text('Tirado'), findsNothing);
     });
 
-    testWidgets('entra e sai a deslizar; sem animações aparece e some logo', (t) async {
+    testWidgets('cai de cima; sem animações aparece e some logo', (t) async {
       var c = await app(t);
       mostrarMensagem(c, 'Olá');
       await t.pump();
       await t.pump(const Duration(milliseconds: 20));
-      final meio = t.getTopLeft(find.text('Olá')).dx;
+      final meio = t.getTopLeft(find.text('Olá')).dy;
       await t.pumpAndSettle();
-      expect(meio, greaterThan(t.getTopLeft(find.text('Olá')).dx));
+      expect(meio, lessThan(t.getTopLeft(find.text('Olá')).dy), reason: 'cai de cima');
       await t.pump(const Duration(seconds: 5));
       await t.pumpAndSettle();
       c = await app(t, semAnimacoes: true);
@@ -275,16 +278,48 @@ void main() {
       expect(find.text('Guardado'), findsOneWidget);
     });
 
-    testWidgets('no telemóvel ocupa a largura e deita-se fora com o dedo', (t) async {
+    testWidgets('no telemóvel cabe no ecrã, ao centro, e deita-se fora com o dedo', (t) async {
       final c = await app(t, ecra: const Size(400, 800));
       mostrarMensagem(c, 'Tirado', acao: 'Desfazer', aoAcao: () {});
       await t.pumpAndSettle();
       final r = t.getRect(find.byKey(const Key('mensagem')));
-      expect(r.left, lessThanOrEqualTo(16));
-      expect(r.right, greaterThanOrEqualTo(384));
+      expect(r.left, greaterThanOrEqualTo(16));
+      expect(r.center.dx, closeTo(200, 1));
+      // um arrasto pequeno volta ao sítio
+      await t.timedDrag(find.text('Tirado'), const Offset(0, -36), const Duration(seconds: 1));
+      await t.pumpAndSettle();
+      expect(t.getRect(find.byKey(const Key('mensagem'))), r);
       await t.fling(find.text('Tirado'), const Offset(0, -60), 800);
       await t.pumpAndSettle();
       expect(find.text('Tirado'), findsNothing);
+    });
+
+    testWidgets('o progresso passa ao resultado na mesma pílula, que muda de tamanho', (t) async {
+      final c = await app(t);
+      mostrarMensagem(c, 'A verificar a lista…', tipo: MensagemTipo.progresso, duracao: const Duration(minutes: 2));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      final pilula = find.byKey(const Key('mensagem'));
+      final e = t.element(pilula), antes = t.getSize(pilula).width;
+      mostrarMensagem(c, 'Terminou', tipo: MensagemTipo.sucesso);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 40));
+      expect(t.element(pilula), same(e));
+      final meio = t.getSize(pilula).width;
+      await t.pumpAndSettle();
+      expect(meio, inExclusiveRange(t.getSize(pilula).width, antes));
+      mostrarMensagem(c, 'Terminou tudo', acao: 'Ver', aoAcao: () {});
+      await t.pumpAndSettle();
+      expect(t.element(pilula), same(e), reason: 'também quando a nova traz uma ação');
+    });
+
+    testWidgets('um texto comprido com botão cabe no telemóvel', (t) async {
+      final c = await app(t, ecra: const Size(360, 720));
+      mostrarMensagem(c, 'Não foi possível atualizar a lista da sala: o servidor demorou demasiado a responder',
+          tipo: MensagemTipo.erro, acao: 'Tentar outra vez', aoAcao: () {});
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(t.getRect(find.byKey(const Key('mensagem'))).right, lessThanOrEqualTo(344));
     });
 
     testWidgets('na TV mostra a tecla Menu e a ação, sem ×', (t) async {

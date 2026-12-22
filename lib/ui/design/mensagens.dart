@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,12 +14,15 @@ import '../../idioma/idioma.dart';
 
 enum MensagemTipo { info, sucesso, erro, progresso }
 
-/// Uma mensagem à vista no canto de cima.
+/// Uma mensagem à vista, em cima ao centro.
 class Mensagem {
-  const Mensagem(this.id, this.texto, this.tipo, this.acao, this.aoAcao, [this.acaoUtil]);
+  const Mensagem(this.id, this.lugar, this.texto, this.tipo, this.acao, this.aoAcao, [this.acaoUtil]);
 
   /// A mesma mensagem repetida guarda o número: não volta a entrar.
   final int id;
+
+  /// A pílula em que está: a que substitui outra fica na dela, que muda de tamanho e de conteúdo.
+  final int lugar;
   final String texto;
   final MensagemTipo tipo;
   final String? acao;
@@ -65,7 +70,10 @@ class ControladorMensagens extends ChangeNotifier {
     if (temAcao && d < const Duration(seconds: 8)) d = const Duration(seconds: 8);
     final antes = temAcao ? _comAcao : _simples;
     final repetida = antes != null && antes.texto == texto && antes.tipo == tipo && antes.acao == (temAcao ? acao : null);
-    final m = Mensagem(repetida ? antes.id : ++_ultimo, texto, tipo, temAcao ? acao : null, temAcao ? aoAcao : null, acaoUtil);
+    // «A verificar…» passa a «Terminou» na mesma pílula, tenha ou não ação
+    final sai = antes ?? (temAcao ? _simples : (_comAcao?.aoAcao == null ? _comAcao : null));
+    final id = repetida ? antes.id : ++_ultimo;
+    final m = Mensagem(id, sai?.lugar ?? id, texto, tipo, temAcao ? acao : null, temAcao ? aoAcao : null, acaoUtil);
     // a que tinha uma ação que já não serve é uma simples: sai como elas
     if (temAcao || _comAcao?.aoAcao == null) _tirar(_comAcao);
     _tirar(_simples);
@@ -110,7 +118,7 @@ class ControladorMensagens extends ChangeNotifier {
   void reverAcao() {
     final m = _comAcao;
     if (m == null || m.aoAcao == null || m.acaoUtil?.call() != false) return;
-    _comAcao = Mensagem(m.id, m.texto, m.tipo, null, null);
+    _comAcao = Mensagem(m.id, m.lugar, m.texto, m.tipo, null, null);
     _contar(_comAcao!, const Duration(seconds: 3));
     _largarTecla();
     notifyListeners();
@@ -185,13 +193,9 @@ class MensagensHost extends InheritedWidget {
   bool updateShouldNotify(MensagensHost old) => controlador != old.controlador;
 }
 
-/// Onde começa o canto das mensagens: por baixo da barra do topo dos ecrãs (título, Voltar e o
-/// indicador de atividade no canto direito), para nunca tapar o indicador.
-const alturaBarraTopo = 64.0;
-
 /// O anfitrião das mensagens da app inteira: vive no `MaterialApp.builder`, por cima do
 /// Navigator, por isso todas as rotas (a casca, a lista aberta, o player do Android) partilham
-/// o mesmo canto superior direito e a mesma tecla Menu.
+/// o mesmo sítio, em cima ao centro, e a mesma tecla Menu.
 class AnfitriaoMensagens extends StatefulWidget {
   const AnfitriaoMensagens({super.key, required this.child});
   final Widget child;
@@ -222,7 +226,7 @@ class _AnfitriaoMensagensState extends State<AnfitriaoMensagens> {
 typedef Mensageiro = void Function(String texto,
     {MensagemTipo tipo, String? acao, VoidCallback? aoAcao, Duration? duracao});
 
-/// Mostra uma mensagem em cima (à direita; no telemóvel, à largura do ecrã). Fica o tempo de a ler. Com
+/// Mostra uma mensagem em cima, ao centro. Fica o tempo de a ler. Com
 /// `acao` (e `aoAcao`) dura pelo menos 8 s e tem um botão; na TV ativa-se com a tecla Menu do comando.
 /// Sem anfitrião (a janela do player no Windows, um ecrã testado sozinho) cai numa SnackBar.
 void mostrarMensagem(BuildContext context, String texto,
@@ -252,7 +256,8 @@ Mensageiro mensageiroDe(BuildContext context) {
   };
 }
 
-/// A sobreposição no canto superior direito. Não recebe foco. Dentro de uma rota (a da
+/// As pílulas em cima, ao centro: a zona livre do cabeçalho, entre o título e o indicador de
+/// atividade. Não recebe foco. Dentro de uma rota (a da
 /// `TelaPrincipal`, sem anfitrião na app), marca o controlador como tapado quando essa rota não
 /// é a de cima.
 class SobreposicaoMensagens extends StatefulWidget {
@@ -274,37 +279,68 @@ class _SobreposicaoMensagensState extends State<SobreposicaoMensagens> {
   void didUpdateWidget(SobreposicaoMensagens antigo) {
     super.didUpdateWidget(antigo);
     if (antigo.controlador != widget.controlador) {
+      antigo.controlador.removeListener(_acertar);
+      widget.controlador.addListener(_acertar);
+      _pilulas = _vivas;
       widget.controlador.tapada = !(ModalRoute.of(context)?.isCurrent ?? true);
     }
   }
 
+  /// As pílulas no ecrã, de cima para baixo, com as que ainda estão a sair.
+  var _pilulas = <Mensagem>[];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controlador.addListener(_acertar);
+  }
+
+  @override
+  void dispose() {
+    widget.controlador.removeListener(_acertar);
+    super.dispose();
+  }
+
+  List<Mensagem> get _vivas => [?widget.controlador.comAcao, ?widget.controlador.simples];
+
+  void _acertar() {
+    final vivas = _vivas;
+    setState(() {
+      final saem = semAnimacoes(context)
+          ? const <Mensagem>[]
+          : [for (final p in _pilulas) if (!vivas.any((m) => m.lugar == p.lugar)) p];
+      _pilulas = [...vivas];
+      // a que sai fica onde estava
+      for (final p in saem) {
+        _pilulas.insert(p.acao != null ? 0 : _pilulas.length, p);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final telemovel = ecraTelemovel(context);
-    final alinhar = telemovel ? Alignment.topCenter : Alignment.topRight;
+    final vivas = _vivas;
     return Positioned(
-      // por baixo da barra do topo: o indicador de atividade está no canto e não fica tapado
-      top: alturaBarraTopo,
+      top: Tokens.e12,
       left: Tokens.e16,
       right: Tokens.e16,
       child: SafeArea(
         child: ExcludeFocus(
           child: Align(
-            alignment: alinhar,
+            alignment: Alignment.topCenter,
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: telemovel ? 480 : (ecraTv(context) ? 420 : 380)),
-              child: ListenableBuilder(
-                listenable: widget.controlador,
-                builder: (context, _) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: telemovel ? CrossAxisAlignment.stretch : CrossAxisAlignment.end,
-                  children: [
-                    for (final m in [widget.controlador.comAcao, widget.controlador.simples])
-                      _Lugar(m, widget.controlador, alinhar),
-                  ],
-                ),
-              ),
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                for (final m in _pilulas)
+                  _Pilula(
+                    key: ValueKey(m.lugar),
+                    m: m,
+                    controlador: widget.controlador,
+                    sai: !vivas.any((v) => v.lugar == m.lugar),
+                    aoSair: () => setState(() => _pilulas = [for (final p in _pilulas) if (p.lugar != m.lugar) p]),
+                  ),
+              ]),
             ),
           ),
         ),
@@ -313,89 +349,144 @@ class _SobreposicaoMensagensState extends State<SobreposicaoMensagens> {
   }
 }
 
-/// O lugar de uma mensagem: a nova entra a deslizar e a que sai desvanece-se, mais depressa.
-class _Lugar extends StatelessWidget {
-  const _Lugar(this.m, this.controlador, this.alinhar);
-  final Mensagem? m;
+/// O movimento de uma pílula: cai de cima com uma mola, segue o dedo e sai por onde entrou.
+class _Pilula extends StatefulWidget {
+  const _Pilula({super.key, required this.m, required this.controlador, required this.sai, required this.aoSair});
+  final Mensagem m;
   final ControladorMensagens controlador;
-  final Alignment alinhar;
+  final bool sai;
+  final VoidCallback aoSair;
 
   @override
-  Widget build(BuildContext context) {
-    final m = this.m;
-    // vem do lado de que está mais perto: da direita, ou de cima no telemóvel
-    final de = alinhar == Alignment.topRight ? const Offset(.12, 0) : const Offset(0, -.3);
-    return AnimatedSwitcher(
-      duration: duracaoAnimada(context),
-      reverseDuration: duracaoAnimada(context, Tokens.duracaoSaidaRapida),
-      switchInCurve: Tokens.curva,
-      switchOutCurve: Tokens.curvaSaida.flipped,
-      layoutBuilder: (atual, saem) => Stack(alignment: alinhar, children: [...saem, ?atual]),
-      transitionBuilder: (filho, a) => FadeTransition(
-          opacity: a, child: SlideTransition(position: a.drive(Tween(begin: de, end: Offset.zero)), child: filho)),
-      child: m == null
-          ? const SizedBox.shrink(key: ValueKey(0))
-          : Padding(
-              key: ValueKey(m.id),
-              padding: const EdgeInsets.only(bottom: Tokens.e8),
-              child: RepaintBoundary(
-                  child: Semantics(liveRegion: true, container: true, child: _Cartao(m, controlador))),
-            ),
-    );
+  State<_Pilula> createState() => _PilulaState();
+}
+
+class _PilulaState extends State<_Pilula> with TickerProviderStateMixin {
+  static final _mola = SpringDescription.withDampingRatio(mass: 1, stiffness: 340, ratio: .74);
+  static const _largarAcimaDe = 24.0;
+
+  /// 0 = fora, 1 = no sítio (a mola passa um pouco de 1).
+  late final _entrada = AnimationController.unbounded(vsync: this, value: 0)
+    ..addStatusListener((e) {
+      if (e == AnimationStatus.completed && widget.sai) widget.aoSair();
+    });
+  late final _dedo = AnimationController.unbounded(vsync: this, value: 0);
+  bool _comecou = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_comecou) return;
+    _comecou = true;
+    if (semAnimacoes(context)) {
+      _entrada.value = 1;
+    } else {
+      unawaited(_entrada.animateWith(SpringSimulation(_mola, 0, 1, 0, snapToEnd: true)));
+    }
   }
+
+  @override
+  void didUpdateWidget(_Pilula antigo) {
+    super.didUpdateWidget(antigo);
+    if (!widget.sai || antigo.sai) return;
+    if (_entrada.value == 0) {
+      // fechou-se antes de se ver: não há nada para animar
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.aoSair();
+      });
+      return;
+    }
+    unawaited(_entrada.animateTo(0, duration: Tokens.duracaoSaida, curve: Curves.easeInCubic));
+  }
+
+  @override
+  void dispose() {
+    _entrada.dispose();
+    _dedo.dispose();
+    super.dispose();
+  }
+
+  /// Para cima vai com o dedo; para baixo resiste.
+  void _arrastar(DragUpdateDetails d) => _dedo.value += _dedo.value + d.delta.dy > 0 ? d.delta.dy * .2 : d.delta.dy;
+
+  void _largar(double velocidade) {
+    if (_dedo.value == 0) return; // foi um toque
+    if (velocidade < -150 || _dedo.value < -_largarAcimaDe) {
+      widget.controlador.fechar(widget.m);
+    } else if (semAnimacoes(context)) {
+      _dedo.value = 0;
+    } else {
+      unawaited(_dedo.animateWith(SpringSimulation(_mola, _dedo.value, 0, velocidade, snapToEnd: true)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        ignoring: widget.sai,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_entrada, _dedo]),
+          builder: (_, filho) {
+            final v = _entrada.value, dentro = v.clamp(0.0, 1.0);
+            return Align(
+              alignment: Alignment.topCenter,
+              widthFactor: 1,
+              // as outras chegam-se para o lugar dela
+              heightFactor: dentro,
+              child: Transform.translate(
+                offset: Offset(0, -28 * (1 - v) + _dedo.value),
+                child: Transform.scale(
+                  scale: math.max(0, .82 + .18 * v),
+                  alignment: Alignment.topCenter,
+                  child: Opacity(opacity: math.min(1, dentro * 1.8), child: filho),
+                ),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: Tokens.e8),
+            child: RepaintBoundary(
+              child: Semantics(
+                liveRegion: true,
+                container: true,
+                child: _Cartao(widget.m, widget.controlador, aoArrastar: _arrastar, aoLargar: _largar),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _Cartao extends StatelessWidget {
-  const _Cartao(this.m, this.controlador);
+  const _Cartao(this.m, this.controlador, {required this.aoArrastar, required this.aoLargar});
   final Mensagem m;
   final ControladorMensagens controlador;
+  final ValueChanged<DragUpdateDetails> aoArrastar;
+  final ValueChanged<double> aoLargar;
 
   @override
   Widget build(BuildContext context) {
     final tv = ecraTv(context), telemovel = ecraTelemovel(context);
-    final (cor, fundo, icone) = switch (m.tipo) {
-      MensagemTipo.sucesso => (Tokens.ok, Tokens.fundoOk, Icons.check_rounded),
-      MensagemTipo.erro => (Tokens.mau, Tokens.fundoMau, Icons.priority_high_rounded),
-      _ => (Tokens.anelFoco, Tokens.superficie3, Icons.info_outline_rounded),
-    };
-    // o que se pode fazer com ela: a ação ou, num erro, fechá-la
-    final fecha = !tv && (m.acao != null || m.tipo == MensagemTipo.erro);
+    // no telemóvel a que tem ação atira-se para cima: o × tirava o lugar ao texto
+    final fecha = !tv && (m.tipo == MensagemTipo.erro || (m.acao != null && !telemovel));
     Widget passar(Widget w) => m.aoAcao == null ? IgnorePointer(child: w) : w;
-    final corpo = Container(
-      key: const Key('mensagem'),
-      padding: EdgeInsets.fromLTRB(Tokens.e12, Tokens.e12, fecha ? Tokens.e4 : Tokens.e16, Tokens.e12),
-      decoration: BoxDecoration(
-        color: Tokens.superficie2,
-        borderRadius: BorderRadius.circular(Tokens.raioBotao),
-        border: Border.all(color: Tokens.bordaCartao),
-        boxShadow: Tokens.sombra2,
-      ),
-      child: Row(mainAxisSize: telemovel ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        passar(Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: fundo, shape: BoxShape.circle),
-          child: m.tipo == MensagemTipo.progresso
-              ? SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cor))
-              : Icon(icone, size: 18, color: cor),
-        )),
-        const SizedBox(width: Tokens.e12),
+    final conteudo = Padding(
+      padding: EdgeInsets.fromLTRB(10, Tokens.e8, fecha || (m.acao != null && !tv) ? Tokens.e8 : 18, Tokens.e8),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        passar(_Sinal(m.tipo, key: ValueKey(m.tipo))),
+        const SizedBox(width: 10),
         Flexible(
-          fit: telemovel ? FlexFit.tight : FlexFit.loose,
-          child: passar(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
-              // a primeira linha fica ao meio do ícone
-              padding: const EdgeInsets.only(top: Tokens.e4),
-              child: Text(m.texto,
-                  maxLines: 5,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Tokens.texto, fontSize: 15, height: 1.35)),
-            ),
-            if (m.acao != null)
-              Padding(padding: const EdgeInsets.only(top: Tokens.e8), child: tv ? _teclaMenu(m.acao!) : _botao(m.acao!)),
-          ])),
+          child: passar(_Aparecer(
+            key: ValueKey(m.id),
+            child: Text(m.texto,
+                maxLines: 5,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Tokens.texto, fontSize: 15, height: 1.3, fontWeight: FontWeight.w500)),
+          )),
         ),
+        if (m.acao != null) ...[
+          const SizedBox(width: Tokens.e16),
+          _Aparecer(key: ValueKey(('acao', m.id)), child: tv ? _teclaMenu(m.acao!) : _botao(m.acao!)),
+        ],
         if (fecha)
           Padding(
             padding: const EdgeInsets.only(left: Tokens.e4),
@@ -404,12 +495,34 @@ class _Cartao extends StatelessWidget {
               onTap: () => controlador.fechar(m),
               radius: 18,
               child: Padding(
-                padding: const EdgeInsets.all(Tokens.e4),
-                child: Icon(Icons.close_rounded, size: 20, color: Tokens.texto2, semanticLabel: tr('Fechar')),
+                padding: const EdgeInsets.all(6),
+                child: Icon(Icons.close_rounded, size: 18, color: Tokens.texto2, semanticLabel: tr('Fechar')),
               ),
             ),
           ),
       ]),
+    );
+    final corpo = Container(
+      key: const Key('mensagem'),
+      constraints: const BoxConstraints(minHeight: 48),
+      decoration: const BoxDecoration(
+        // uma linha faz uma pílula; várias, um cartão muito redondo
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Tokens.superficie3, Tokens.superficie2]),
+        border: Border.fromBorderSide(BorderSide(color: Tokens.bordaPilula)),
+        boxShadow: Tokens.sombra3,
+      ),
+      child: semAnimacoes(context)
+          ? conteudo
+          : AnimatedSize(
+              // o sinal fica quieto e a pílula cresce para a direita dele
+              alignment: Alignment.centerLeft,
+              duration: Tokens.duracaoLenta,
+              curve: Tokens.curva,
+              child: conteudo),
     );
     return Material(
       type: MaterialType.transparency,
@@ -418,39 +531,135 @@ class _Cartao extends StatelessWidget {
         hitTestBehavior: fecha ? null : HitTestBehavior.translucent,
         onEnter: (_) => controlador.esperar(m),
         onExit: (_) => controlador.continuar(m),
-        child: m.aoAcao == null && !fecha
-            // só informa: os toques e os cliques passam para o que está por baixo
-            ? IgnorePointer(child: corpo)
-            : GestureDetector(
-                behavior: m.aoAcao == null ? HitTestBehavior.deferToChild : HitTestBehavior.opaque,
-                onTap: m.aoAcao == null ? null : () => controlador.ativarAcao(m),
-                // com o dedo atira-se para cima
-                onVerticalDragEnd:
-                    telemovel ? (d) => (d.primaryVelocity ?? 0) < -150 ? controlador.fechar(m) : null : null,
-                child: corpo,
-              ),
+        // a que só informa deixa passar os toques e os cliques para o que está por baixo
+        child: IgnorePointer(
+          ignoring: m.aoAcao == null && !fecha,
+          child: Semantics(
+            onDismiss: m.aoAcao == null && !fecha ? null : () => controlador.fechar(m),
+            child: GestureDetector(
+              behavior: m.aoAcao == null ? HitTestBehavior.deferToChild : HitTestBehavior.opaque,
+              onTap: m.aoAcao == null ? null : () => controlador.ativarAcao(m),
+              onVerticalDragUpdate: telemovel ? aoArrastar : null,
+              onVerticalDragEnd: telemovel ? (d) => aoLargar(d.primaryVelocity ?? 0) : null,
+              onVerticalDragCancel: telemovel ? () => aoLargar(0) : null,
+              child: corpo,
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  /// O clique é do cartão todo: o botão mostra o que ele faz.
+  /// O clique é da pílula toda: o botão mostra o que ele faz. Claro, como o separador escolhido.
   Widget _botao(String acao) => Semantics(
         button: true,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 32),
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: 6),
-          decoration: BoxDecoration(
-              color: Tokens.filtroEscolhido, borderRadius: BorderRadius.circular(Tokens.raioPequeno)),
-          child: Text(acao, style: const TextStyle(color: Tokens.texto, fontSize: 14, fontWeight: FontWeight.w600)),
+          constraints: const BoxConstraints(minHeight: 32, maxWidth: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration:
+              BoxDecoration(color: Tokens.texto, borderRadius: BorderRadius.circular(Tokens.raioBotao + 2)),
+          child: Text(acao,
+              style: const TextStyle(color: Tokens.fundo, fontSize: 14, height: 1.3, fontWeight: FontWeight.w600)),
         ),
       );
 
   Widget _teclaMenu(String acao) => Row(mainAxisSize: MainAxisSize.min, children: [
         TeclaDica(tr('Menu')),
         const SizedBox(width: Tokens.e8),
-        Flexible(
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 180),
           child: Text(acao,
-              style: const TextStyle(color: Tokens.anelFoco, fontSize: 14, fontWeight: FontWeight.w600)),
+              style: const TextStyle(color: Tokens.anelFoco, fontSize: 15, fontWeight: FontWeight.w600)),
         ),
       ]);
+}
+
+/// O texto novo aparece enquanto a pílula muda de tamanho.
+class _Aparecer extends StatelessWidget {
+  const _Aparecer({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: semAnimacoes(context) ? 1 : 0, end: 1),
+        duration: duracaoAnimada(context),
+        curve: Curves.easeOut,
+        builder: (_, v, filho) => Opacity(opacity: v, child: filho),
+        child: child,
+      );
+}
+
+/// O sinal do tipo, num círculo cheio: salta para o sítio, e o visto desenha-se.
+class _Sinal extends StatelessWidget {
+  const _Sinal(this.tipo, {super.key});
+  final MensagemTipo tipo;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tipo == MensagemTipo.progresso) {
+      return const SizedBox.square(
+        dimension: 28,
+        child: Padding(
+          padding: EdgeInsets.all(3),
+          child: CircularProgressIndicator(strokeWidth: 2.5, strokeCap: StrokeCap.round, color: Tokens.anelFoco),
+        ),
+      );
+    }
+    final cor = switch (tipo) {
+      MensagemTipo.sucesso => Tokens.ok,
+      MensagemTipo.erro => Tokens.mau,
+      _ => Tokens.anelFoco,
+    };
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: semAnimacoes(context) ? 1 : 0, end: 1),
+      duration: duracaoAnimada(context, const Duration(milliseconds: 420)),
+      builder: (_, v, _) => Transform.scale(
+        scale: .5 + .5 * Curves.easeOutBack.transform(math.min(1, v / .7)),
+        child: CustomPaint(size: const Size.square(28), painter: _PintorSinal(tipo, cor, v)),
+      ),
+    );
+  }
+}
+
+class _PintorSinal extends CustomPainter {
+  const _PintorSinal(this.tipo, this.cor, this.t);
+  final MensagemTipo tipo;
+  final Color cor;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    canvas.drawCircle(c, s.width / 2, Paint()..color = cor);
+    final traco = Paint()
+      ..color = Tokens.fundo
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    if (tipo == MensagemTipo.sucesso) {
+      // o visto, da esquerda para a direita, depois de o círculo chegar
+      final p = Curves.easeOut.transform(((t - .3) / .7).clamp(0.0, 1.0));
+      if (p == 0) return;
+      const a = Offset(8.5, 14.5), b = Offset(12.3, 18.2), d = Offset(19.5, 10.2);
+      const dobra = .33;
+      final caminho = Path()..moveTo(a.dx, a.dy);
+      final m = Offset.lerp(a, b, math.min(1, p / dobra))!;
+      caminho.lineTo(m.dx, m.dy);
+      if (p > dobra) {
+        final f = Offset.lerp(b, d, (p - dobra) / (1 - dobra))!;
+        caminho.lineTo(f.dx, f.dy);
+      }
+      canvas.drawPath(caminho, traco);
+      return;
+    }
+    // «!» num erro; de pernas para o ar é o «i» da informação
+    final k = tipo == MensagemTipo.erro ? 1.0 : -1.0;
+    canvas
+      ..drawLine(c.translate(0, -6 * k), c.translate(0, 1.5 * k), traco)
+      ..drawCircle(c.translate(0, 6 * k), 1.7, Paint()..color = Tokens.fundo);
+  }
+
+  @override
+  bool shouldRepaint(_PintorSinal a) => a.t != t || a.tipo != tipo || a.cor != cor;
 }
