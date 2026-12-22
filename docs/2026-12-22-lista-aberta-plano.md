@@ -211,5 +211,15 @@ class MedidasLista {
   imagem 5,5 ms, nenhuma acima de 8,3. Suite 2131 de 2131. Visto só sobre Ver TV; por ver sobre a lista aberta e o player.
 - 22/12: 1.0.43 publicada a pedido do João (`v1.0.43`, latest, e `partilha-v1.0.43`, SHA-256 confirmados), a partir de `4461b69`, com push.
   O João preferiu publicar sem a verificação nos emuladores: os avisos e as janelas novos não foram vistos em Android.
-- Próximo passo: o João experimenta a 1.0.43 no telemóvel e na box; ver em especial os avisos por cima da lista aberta e do player. Sugestões
-  por aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.
+- 22/12, por publicar: no player, um toque fora do cartão dos comandos esconde-os (as camadas escuras à volta ficavam com os toques) e o
+  cursor do rato some 2 s depois dos comandos (`controlos_player.dart`). Suite 2134 de 2134. Não visto num telemóvel.
+- **Verificações lentas (o João pediu para rever; à espera da decisão dele, nada mudado).** Medido na ronda real dele de 22/12 às 21:46 (cerca
+  de 110 listas, só pelas horas gravadas): 48 das que funcionam em 2 min 36 s (43 no primeiro minuto) e as 2 últimas aos 4 min 11 s. Aos 9 min
+  faltavam 17, todas do mesmo servidor, a cerca de 110 s cada: mais uns 30 min. Causas em `servico.dart`/`verificador.dart`: um pedido de
+  cada vez por servidor; as que já eram inconclusivas começam com o dobro do tempo (60 s) e ainda fazem 2.ª volta; cada conta insiste até
+  6 leituras (3 variantes × 2); e nada se aprende de uma conta para as outras do mesmo servidor.
+  Proposta: (1) memória por servidor na ronda: 3 contas seguidas com a mesma falha de servidor e nenhuma a funcionar → as outras fazem uma
+  só tentativa curta; (2) 2.ª volta só para falhas de rede ou de tempo, e sem começar com o dobro; (3) «Pronto» quando acabar a 1.ª volta,
+  com as difíceis a continuar em segundo plano; (4) opcional: descanso de uns dias para as inconclusivas várias vezes seguidas.
+- Próximo passo: resposta do João à proposta; depois, implementar. Falta também ele experimentar a 1.0.43 no telemóvel e na box. Sugestões por
+  aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.

@@ -161,6 +161,27 @@ class ControlosPlayerState extends State<ControlosPlayer> {
   final _progresso = FocusNode(debugLabel: 'progresso');
   final _painel = FocusNode(debugLabel: 'painel', skipTraversal: true);
   Timer? _esconder;
+
+  /// Só com o vídeo à vista, o cursor do rato some passado [_cursorApos]; volta ao mexer.
+  static const _cursorApos = Duration(seconds: 2);
+  Timer? _esconderCursor;
+  bool _semCursor = false;
+
+  void _agendarCursor() {
+    _esconderCursor?.cancel();
+    _semCursor = false;
+    if (_m.vista != VistaPlayer.escondida) return;
+    _esconderCursor = Timer(_cursorApos, () {
+      if (mounted) setState(() => _semCursor = true);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _agendarCursor();
+  }
+
   Timer? _relogio;
   Timer? _fimInfo;
   Timer? _fimNumero;
@@ -202,6 +223,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
   @override
   void dispose() {
     _esconder?.cancel();
+    _esconderCursor?.cancel();
     _relogio?.cancel();
     _fimInfo?.cancel();
     _fimNumero?.cancel();
@@ -327,7 +349,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
   }
 
   void _depoisMudarVista() {
-    setState(() {});
+    setState(_agendarCursor);
     _atualizarRelogio();
     _agendar();
   }
@@ -461,6 +483,10 @@ class ControlosPlayerState extends State<ControlosPlayer> {
         autofocus: true,
         onKeyEvent: _tecla,
         child: MouseRegion(
+          // no cartão de erro há botões para carregar: aí o cursor fica
+          cursor: _semCursor && vista == VistaPlayer.escondida && !widget.estado.erro
+              ? SystemMouseCursors.none
+              : MouseCursor.defer,
           onHover: (_) => _mostrar(),
           child: Stack(fit: StackFit.expand, children: [
             // à volta do vídeo (e não por cima): os botões do cartão de erro continuam a receber
@@ -575,9 +601,9 @@ class ControlosPlayerState extends State<ControlosPlayer> {
         color: Tokens.texto,
         style: IconButton.styleFrom(minimumSize: const Size.square(48)),
         onPressed: f);
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: Color(0x73000000)),
-      child: Stack(children: [
+    return Stack(children: [
+        // só escurece: um toque fora dos botões é do vídeo (esconde os comandos)
+        const Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Color(0x73000000)))),
         Align(
           alignment: Alignment.topCenter,
           child: Row(children: [
@@ -640,8 +666,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
             ]),
           ),
         ),
-      ]),
-    );
+    ]);
   }
 
   Widget _camadaBarra(BuildContext context) {
@@ -819,16 +844,23 @@ class ControlosPlayerState extends State<ControlosPlayer> {
       ),
       Align(
         alignment: Alignment.bottomCenter,
-        child: DecoratedBox(
-          // escurece só o fundo do ecrã (o texto lê-se sobre imagens claras) — sem desfoque
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [Color(0xB3000000), Color(0x00000000)],
+        child: Stack(children: [
+          // escurece só o fundo do ecrã (o texto lê-se sobre imagens claras) — sem desfoque; os toques
+          // à volta do cartão são do vídeo (escondem os comandos)
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Color(0xB3000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
             ),
           ),
-          child: Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(margem, Tokens.e32 * 2, margem, tv ? Tokens.e32 : Tokens.e16),
             child: SuperficieVidro(
               cor: const Color(0xCC0B0F17),
@@ -937,7 +969,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
               ),
             ),
           ),
-        ),
+        ]),
       ),
     ]);
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,7 @@ class _Ensaio {
   double velocidade = 1;
   bool erro = false;
   bool ecraInteiro = false;
+  bool alto = false;
   String canal = 'RTP 1';
   var silencio = false;
   double volume = 80;
@@ -127,6 +129,7 @@ Future<_Ensaio> _montar(WidgetTester t,
                 e.velocidade = v;
               }),
               comEcraInteiro: e.ecraInteiro,
+              aoAlto: e.alto ? (topo: 0, altura: 500, baixo: const SizedBox.expand()) : null,
               definicoes: () => [
                 DefinicaoInterruptor('Silêncio', valor: e.silencio, aoMudar: (v) => setState(() => e.silencio = v)),
                 DefinicaoEscolha('Formato de imagem', opcoes: const ['Ajustar', 'Zoom'], atual: 0, aoMudar: (_) {}),
@@ -371,6 +374,67 @@ void main() {
     await t.tapAt(const Offset(960, 300));
     await t.pumpAndSettle();
     expect(_barraVisivel(t), isFalse);
+  });
+
+  testWidgets('um toque fora do cartão dos comandos esconde-os, mesmo encostado a ele; no cartão não', (t) async {
+    await _montar(t);
+    final cartao = find.ancestor(of: find.byTooltip('Canal seguinte'), matching: find.byType(SuperficieVidro)).first;
+    Future<void> tocar(Offset p) async {
+      await t.tapAt(p);
+      await t.pumpAndSettle();
+    }
+
+    await tocar(const Offset(960, 300));
+    final r = t.getRect(cartao);
+    await tocar(r.topLeft + const Offset(30, 6));
+    expect(_barraVisivel(t), isTrue, reason: 'o cartão é dos comandos');
+    for (final fora in [Offset(r.center.dx, r.top - 20), Offset(r.left - 10, r.center.dy), const Offset(960, 40)]) {
+      if (!_barraVisivel(t)) await tocar(const Offset(960, 300));
+      await tocar(fora);
+      expect(_barraVisivel(t), isFalse, reason: '$fora');
+    }
+  });
+
+  testWidgets('ao alto, um toque no vídeo esconde os comandos', (t) async {
+    final e = await _montar(t);
+    e.alto = true;
+    e.reconstruir!(() {});
+    await t.pumpAndSettle();
+    await t.tapAt(const Offset(300, 200));
+    await t.pumpAndSettle();
+    expect(_barraVisivel(t), isTrue);
+    await t.tapAt(const Offset(300, 200));
+    await t.pumpAndSettle();
+    expect(_barraVisivel(t), isFalse);
+  });
+
+  testWidgets('o cursor do rato some uns segundos depois dos comandos e volta ao mexer', (t) async {
+    final e = await _montar(t, botaoNoVideo: false);
+    final rato = await t.createGesture(kind: PointerDeviceKind.mouse, pointer: 1);
+    await rato.addPointer(location: const Offset(500, 500));
+    addTearDown(rato.removePointer);
+    MouseCursor? cursor() => RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+    await rato.moveTo(const Offset(600, 420));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    expect(_barraVisivel(t), isFalse);
+    expect(cursor(), isNot(SystemMouseCursors.none), reason: 'só uns segundos depois');
+    await t.pump(const Duration(seconds: 3));
+    await t.pump();
+    expect(cursor(), SystemMouseCursors.none);
+    expect(_barraVisivel(t), isFalse, reason: 'esconder o cursor não conta como mexer');
+    await rato.moveTo(const Offset(620, 430));
+    await t.pumpAndSettle();
+    expect(cursor(), isNot(SystemMouseCursors.none));
+    expect(_barraVisivel(t), isTrue);
+    // com o cartão de erro há botões para carregar: o cursor fica
+    e.erro = true;
+    e.reconstruir!(() {});
+    await t.pump(const Duration(seconds: 5));
+    await t.pump(const Duration(seconds: 4));
+    await t.pump();
+    expect(cursor(), isNot(SystemMouseCursors.none));
   });
 
   testWidgets('Voltar (Esc) por camadas: painel → barra (foco em Definições) → escondida → sair', (t) async {
