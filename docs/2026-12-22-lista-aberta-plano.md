@@ -1,0 +1,135 @@
+# Plano: lista aberta com o destaque em cima
+
+> **Para quem executa:** superpowers:executing-plans, tarefa a tarefa, com o teste a falhar primeiro.
+
+**Objetivo:** a lista aberta passa a ter o canal em destaque no topo, a encolher para uma faixa ao descer, de forma muito fluida.
+
+**Como:** a lista nunca muda de tamanho. O destaque é uma camada por cima, e tudo o que se mexe nele sai de um só número `p` (0 inteiro,
+1 faixa), lido da posição da lista. Só há deslocamentos, escala e opacidade: nada é medido nem construído durante o movimento.
+
+**Desenho:** `docs/maquetes/2026-12-22-lista-aberta/` (`index.html#tv-descer`, `#win`, `#phone`). Aprovado pelo João em 22/12: destaque em cima,
+a encolher, «esta animação tem de ser muito fluida».
+
+## Regras para todas as tarefas
+
+- **Fluidez (condição de aceitação):** em modo profile, a manter BAIXO premido 5 s numa lista de 5000 canais e a rodar a roda do rato,
+  99% das imagens dentro do tempo do ecrã (16,6 ms a 60 Hz) e nenhuma acima de 33 ms, com o vídeo do destaque a dar.
+- Durante o movimento: zero `setState` em `_TelaConteudoState`, zero linhas de canais reconstruídas, zero `ShaderMask` novos por cima do vídeo.
+- Medidas da maquete: destaque 184 → 78 na TV (`curso` 106), 170 → 68 no Windows (102); linhas de 60 e 52; cabeçalho da lista 40.
+- Os títulos no meio dos canais ficam com a altura das linhas (na maquete são mais baixos): `itemExtent` fixo é o que mantém rápidas as
+  listas de 100 mil canais. Com esses títulos à vista cabe um pouco menos do que na maquete.
+- Com «reduzir movimento» do sistema: salta de um estado para o outro, sem animar.
+- Mantém-se tudo o que o ecrã faz hoje: filtro de grupos, Todos, Favoritos, Vistos, grupos escondidos, ordem, atualizar, estado, validade,
+  horas da verificação e da cache, pesquisa por nome, número e programa com realce, ir pelo número, «i de n», OK mantido, clique direito,
+  toque longo no telemóvel, nota do guia poupado.
+- Textos por `tr()` com inglês em `lib/idioma/ingles.dart`; a palavra «Player» não entra em `lib/`.
+- Não mexer no player, na barra de navegação nem nos Jogos.
+
+## A rever no fim (o que mais pode correr mal)
+
+1. Tecla presa: o foco nunca pode ficar fora do ecrã nem tapado pela faixa, a descer ou a subir.
+2. Lista que mal passa do ecrã: não pode ficar com o destaque a meio nem a abrir e fechar.
+3. Mudar de grupo, pesquisar ou voltar do player a meio do movimento: a lista e o destaque ficam sempre de acordo.
+4. Letra do sistema a 200%: o destaque não corta o título nem tapa a lista.
+5. Lista sem programação, sem logótipos ou vazia: o destaque continua a fazer sentido.
+
+## Tarefas
+
+### 1. Uma mudança de canal deixa de refazer o ecrã
+
+Hoje cada passo do comando faz `setState` no ecrã inteiro (`_indice`, `_destacar`). É o maior custo ao descer e estragaria qualquer animação.
+
+**Ficheiros:** `lib/ui/conteudo/tela_conteudo.dart`; teste novo `test/ui/lista_aberta_fluidez_test.dart`.
+**Dá às seguintes:** `final _noFoco = ValueNotifier<int>(0)` (o antigo `_indice`), `final _emDestaque = ValueNotifier<Canal?>(null)`.
+
+- [ ] Teste `mudar o foco não reconstrói as outras linhas`: contar construções de `LogoCanal` com uma lista de 200 canais, carregar 5 vezes em
+  BAIXO dentro do que se vê; só mudam a linha que perde o foco e a que o ganha. Ver falhar.
+- [ ] Passar os dois campos a `ValueNotifier`; o «i de n» e os detalhes ouvem-nos com `ValueListenableBuilder`. `dispose` dos dois.
+- [ ] Suite inteira a passar; commit.
+
+### 2. As contas do movimento, sem ecrã
+
+**Ficheiros:** criar `lib/ui/conteudo/medidas_lista.dart`; teste `test/ui/medidas_lista_test.dart`.
+**Dá:**
+```dart
+class MedidasLista {
+  const MedidasLista({required this.curso, required this.linha, required this.margem});
+  final double curso, linha, margem;
+  double progresso(double andar);                       // 0..1
+  double inicioDaLinha(int i);                          // curso + margem + i * linha
+  double folgaFinal(double altura, int n);              // espaço extra no fim: a lista cabe inteira ou anda pelo menos `curso`
+  double alvo({required int i, required int n, required double altura, required double andar});  // para o foco no canal i
+  double pousar(double andar);                          // largada a meio: < 40% do curso volta a 0, senão completa
+}
+```
+- [ ] Testes de `alvo`: com o canal à vista não anda; a descer fica sempre uma linha à vista abaixo do foco; o primeiro passo que ande vai pelo
+  menos até `curso` (nunca pára a meio); a subir fica uma linha acima; no 1.º canal volta a 0; o resultado é sempre começo de uma linha ou o
+  fim da lista. Para todos os `i` de listas de 0, 1, 6, 7, 8, 9 e 5000 canais, com o foco dentro da área à vista.
+- [ ] Testes de `folgaFinal`: 0 se tudo cabe; senão, o total que a lista anda é ≥ `curso`. De `pousar`: 0, 39%, 41% e 100%.
+- [ ] Escrever, passar, commit.
+
+### 3. Andar com mola: comando, roda e largada
+
+**Ficheiros:** criar `lib/ui/design/andar_suave.dart`; teste `test/ui/andar_suave_test.dart`.
+**Dá:** `class AndarSuave extends ScrollController { void ir(double alvo); }`
+
+- `ir` usa `SpringSimulation` de amortecimento crítico (`mass 1, stiffness 289, damping 34`, a mesma mola da maquete) a partir da posição e da
+  **velocidade atuais**: com a tecla presa, um destino novo não pára e volta a arrancar.
+- A roda do rato (`pointerScroll`) soma ao destino e usa a mesma mola, em vez do salto que o Flutter dá. O touchpad e o dedo ficam como estão.
+- [ ] Testes: dois `ir` seguidos nunca baixam a velocidade para 0 entre eles; não passa do destino mais de 0,5; três rodas seguidas somam; com
+  «reduzir movimento» chega logo; chegar ao fim da lista não ressalta.
+- [ ] Escrever, passar, commit.
+
+### 4. O destaque que encolhe
+
+**Ficheiros:** criar `lib/ui/conteudo/destaque_lista.dart`; teste `test/ui/destaque_lista_test.dart`.
+**Usa:** `VideoDestaque`, `LogoCanal`, `PainelCanal.atraso` (o pedido da programação), `ServicoGuia`.
+**Dá:** `DestaqueLista({required Animation<double> p, required ValueListenable<Canal?> canal, required Widget imagem, required ServicoGuia? guia, required String Function(Canal) grupo})`
+
+- `Flow` ou `AnimatedBuilder` com o conteúdo em `child`: por imagem só mudam `Transform` e `Opacity`. Cada peça no seu `RepaintBoundary`.
+- Logótipo, título e hora fazem o caminho todo: o título desvia-se 60 para a direita até p = 0,38 e só depois acaba de subir (escala 0,72); o
+  nome do canal, a descrição e o «a seguir» desaparecem até p = 0,33.
+- Imagem com tamanho fixo (a textura do vídeo nunca é redimensionada): sobe `curso` e, por dentro, desce 60% disso. Esbate-se com gradientes
+  da cor do fundo pintados por cima, não com `ShaderMask` (no vídeo obrigaria a uma camada extra por imagem).
+- Trocar de canal: texto logo; a imagem em 220 ms; o vídeo ao fim de 1,5 s, como em Ver TV. Com o destaque em faixa o vídeo continua.
+- Sem programação: nome do canal no título e «Esta lista não tem programação.»
+- [ ] Testes: em p 0, 0,37, 0,66 e 1 o título não toca no logótipo nem na pesquisa; `VideoDestaque` constrói uma só vez de p 0 a 1; o tamanho da
+  imagem é igual em p 0 e 1; sem guia; título muito comprido; letra a 200%.
+- [ ] Escrever, passar, commit.
+
+### 5. O ecrã novo em TV e Windows
+
+**Ficheiros:** `tela_conteudo.dart` (`_barraTopo`, `_corpo`, `_colunaGrupos`, `_cabecalhoCanais`, `_listaCanais`, `_focarNoCanal`,
+`_saltarSeparadores`, `_alturaCanal`), `opcoes_conteudo.dart`; testes de `test/ui/conteudo_*`, `navegacao_conteudo`, `foco_*`, `telas`, `separadores`.
+
+- `Stack`: lista com `padding` de cima `curso + margem`, `DestaqueLista` por cima, cabeçalho da lista a acompanhar `p`. A coluna dos detalhes
+  sai (o que lá estava está no destaque); entre 720 e 900 de largura, o mesmo ecrã com a coluna dos grupos a 200.
+- Topo: ‹ voltar, nome da lista com o estado e a validade, pesquisa e um só menu ⋮ (ordem, grupos escondidos, atualizar, horas da
+  verificação e da cache). «Ordem» também no cabeçalho da lista. Grupos sem caixa, com `DestaqueDeslizante`.
+- Todas as mudanças de foco passam por `AndarSuave.ir(medidas.alvo(…))`, também o salto dos títulos; desligar o `ensureVisible` do
+  Flutter nas linhas. Ir a um canal longe (número, voltar do player) salta e mostra logo o estado certo do destaque.
+- No Windows, o destaque segue o rato ao fim de 220 ms parado numa linha.
+- [ ] Testes novos em `lista_aberta_fluidez_test.dart`: 40 vezes BAIXO e 40 CIMA com 16 ms entre imagens, e em todas elas o foco à vista, a
+  altura da lista igual e as linhas não reconstruídas; mudar de grupo a meio do movimento acaba em p = 0; lista de 8 canais.
+- [ ] Contar os canais à vista a 1280 × 720 e 1240 × 740, sem títulos no meio: TV ≥ 6 no topo e ≥ 8 em faixa; Windows ≥ 7 e ≥ 9.
+- [ ] Acertar os testes antigos que falam da coluna dos detalhes e dos botões do topo, sem perder o que verificavam; suite; commit.
+
+### 6. Telemóvel
+
+- Grupos numa fila que desliza, com «Grupos» preso à esquerda a abrir a folha que já existe; topo mais baixo; mesma lista e mesmos gestos.
+- Sem destaque a encolher: no telemóvel o destaque é o canal aberto, com a lista por baixo (já existe).
+- [ ] Testes de `conteudo_telemovel_test.dart`, também a 320 de largura e letra a 200%; commit.
+
+### 7. Medir a fluidez a sério
+
+- [ ] `integration_test/fluidez_lista_test.dart` com servidor de teste e 5000 canais: guardar os `FrameTiming` da tecla presa e da roda; dizer
+  mediana, 99% e pior, na construção e no desenho. Correr em profile no Windows e no emulador de Android TV.
+- [ ] Se falhar a regra: encontrar a causa pelo perfil antes de mexer. Num aparelho fraco (já detetado em Kotlin) o vídeo não dá, e fica a imagem.
+- [ ] Ver também à mão, em câmara lenta (`timeDilation`), nos três formatos. O emulador não prova uma box: **a box do João é a prova final**.
+- [ ] `analyze`, suite inteira, revisão do ramo, estado neste ficheiro, commit. Sem push nem versão nova sem o João pedir.
+
+## Estado
+
+- 22/12: maquete refeita com o movimento descrito aqui. Medida em tempo real no Edge: 60 imagens por segundo constantes (pior 16,8 ms), maior
+  passo 19 px, altura da lista constante, foco à vista no fim da descida. Mede a maquete, não a app.
+- A app ainda não foi alterada. Próximo: o João aprova este plano; depois tarefa 1.

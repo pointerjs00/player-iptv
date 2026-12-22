@@ -1,7 +1,7 @@
 (()=>{
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
 const dev=$('#dev'),calm=matchMedia('(prefers-reduced-motion: reduce)');
-const S={dev:innerWidth<760?'phone':'win',pos:'cima',min:true,guia:true,g:'Todos',gq:'',q:'',c:1,az:false,hid:new Set(['Rádios']),showHid:false,slow:false};
+const S={dev:innerWidth<760?'phone':'win',pos:'cima',guia:true,g:'Todos',gq:'',q:'',c:1,az:false,hid:new Set(['Rádios']),showHid:false,slow:false};
 let pl=null,lay=null,cur=null,scale=1,ht,rt,hold,held=false,hov,p0,okDown=false;
 const K=()=>calm.matches?.001:S.slow?4:1,IN='cubic-bezier(.05,.7,.1,1)',MV='cubic-bezier(.4,0,.1,1)';
 const an=(e,f,d,o={})=>e.animate(f,{duration:d*K(),easing:IN,fill:'both',...o});
@@ -44,7 +44,7 @@ const more=`<button class="ib" data-f data-menu aria-label="Mais opções">${I('
 /* --- montagem --- */
 function mount(){
  shut(true);stop(true);dev.className=S.dev+(phone()?'':' '+S.pos);dev.style.setProperty('--k',K());
- $('#remote').hidden=!tv();$('#tMin').style.display=phone()?'none':'';$('#tMin').setAttribute('aria-pressed',S.min);$('#tGuia').setAttribute('aria-pressed',!S.guia);
+ $('#remote').hidden=!tv();$('#tGuia').setAttribute('aria-pressed',!S.guia);
  $$('#segDev button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==S.dev));
  const up=S.pos=='cima',hero='<div class="hero" data-hero><canvas width="720" height="405"></canvas></div>',find=field('q','find',phone()?'Pesquisar canais ou programas':'Pesquisar canais',S.q,'find');
  const name=`<button class="ib" data-f data-back aria-label="Voltar a Ver TV">${I('back')}</button><div class="nm">Casa<small><i class="dot"></i>${phone()?'Funciona, válida até 14 de março':'Funciona até 14 mar'}</small></div><span class="sp"></span>`;
@@ -53,15 +53,30 @@ function mount(){
  :`${tv()?'':'<div class="tit"><span>TVIntel</span><i>–</i><i>□</i><i>✕</i></div>'}<div class="app"><div class="glow"></div>${up?hero:''}<div class="top">${name}${find}${up?more:''}</div>
  <div class="cols"><div class="gs">${field('gq','','Filtrar grupos',S.gq)}<div class="sc fade" id="gl"></div></div><div class="cs">${up?'<div class="info"></div>':''}<div class="hd"></div><div class="sc fade" id="cl"></div></div>${up?'':`<div class="sd">${hero}<div class="info"></div></div>`}</div>
  ${tv()?'<div class="hint"><span><kbd>OK</kbd>ver</span><span><kbd>OK mantido</kbd>favorito</span><span><kbd>◀</kbd>grupos</span></div>':''}</div>`;
- fit();paintG();paintC();info(true);$('#cl').onscroll=slim;
+ fit();paintG();paintC();info(true);const cl=$('#cl');cl.onscroll=slim;cl.onwheel=cl.onpointerdown=still;slim();
  $('#q').oninput=e=>{S.q=e.target.value;paintC(true)};const f=$('#gq');if(f)f.oninput=e=>{S.gq=e.target.value;paintG()};
  tries();if(tv())focusOn($('.r.sel')||$('.r'),true)}
-/* a descer, o destaque passa a uma faixa; no topo da lista volta a crescer. Só encolhe se a lista
-   continuar a precisar de andar depois disso, senão ficava a abrir e a fechar */
+/* O destaque segue o andar da lista: p vai de 0 (inteiro) a 1 (faixa) nos primeiros GAIN pontos.
+   Nada muda de tamanho: a lista tem sempre a mesma altura e tudo o resto só desliza e esbate. */
+const gain=()=>phone()||S.pos!='cima'?0:tv()?106:102;
 function slim(){
- if(phone()||S.pos!='cima')return;const b=$('#cl'),on=dev.classList.contains('min'),gain=tv()?106:102;
- const want=S.min&&(on?b.scrollTop>2:b.scrollTop>24&&b.scrollHeight-b.clientHeight>gain+30);
- if(want==on)return;dev.classList.toggle('min',want);once($('.info'),[{opacity:.2},{opacity:1}],240)}
+ const b=$('#cl'),g=gain();if(!b||!g)return;const p=Math.min(1,Math.max(0,b.scrollTop/g)).toFixed(4);
+ for(const e of[$('.info'),$('.hero'),$('.hd')])e.style.setProperty('--p',p);
+ clearTimeout(slim.t);if(!gl.on&&b.scrollTop>0&&b.scrollTop<g)slim.t=setTimeout(()=>glide(b,b.scrollTop<g*.4?0:g),110)}
+/* mola sem ressalto: um destino novo a meio aproveita a velocidade que já leva, sem parar e arrancar */
+const gl={on:0,v:0};
+function glide(b,to){
+ to=Math.max(0,Math.min(to,b.scrollHeight-b.clientHeight));if(calm.matches){b.scrollTop=to;slim();return}
+ if(gl.b!=b||!gl.on){gl.v=0;gl.x=b.scrollTop}gl.b=b;gl.to=to;if(gl.on)return;let last=performance.now();
+ const f=n=>{
+  if(!gl.b.isConnected){gl.on=0;return}
+  const dt=Math.min(.034,Math.max(0,(n-last)/1000))/K(),w=17,d=gl.x-gl.to,c=gl.v+w*d,e=Math.exp(-w*dt);last=n;
+  gl.x=gl.to+(d+c*dt)*e;gl.v=(gl.v-w*c*dt)*e;const end=Math.abs(gl.x-gl.to)<.3&&Math.abs(gl.v)<6;if(end)gl.x=gl.to;
+  gl.b.scrollTop=gl.x;if(end)gl.on=0;slim();if(!end)gl.on=requestAnimationFrame(f)};
+ gl.on=requestAnimationFrame(f)}
+const still=()=>{if(gl.on)cancelAnimationFrame(gl.on);gl.on=0};
+/* a lista ou cabe inteira ou anda o bastante para a faixa se completar */
+function room(){const b=$('#cl'),g=gain();if(!g)return;b.style.paddingBottom='';const m=b.scrollHeight-b.clientHeight;if(m>0&&m<g)b.style.paddingBottom=parseFloat(getComputedStyle(b).paddingBottom)+g-m+'px'}
 function pill(box){const p=box&&$('.pill',box),b=box&&$('[aria-pressed=true]',box);if(!p)return;p.style.opacity=b?1:0;if(!p.on){p.style.transition='none';requestAnimationFrame(()=>requestAnimationFrame(()=>p.style.transition=''));p.on=1}if(b){p.style.height=b.offsetHeight+'px';p.style.transform=`translateY(${b.offsetTop}px)`}}
 function paintG(keep){
  if(phone()){const b=$('.chips');b.innerHTML=`<button data-sheet>${I('list')}Grupos</button>`+['Todos','Favoritos','Vistos',...groups()].map(g=>`<button data-g="${g}" aria-pressed="${g==S.g}">${g}</button>`).join('');const a=$('[aria-pressed=true]',b);if(a)b.scrollLeft=a.offsetLeft-$('[data-sheet]',b).offsetWidth-6;return}
@@ -71,14 +86,14 @@ function paintG(keep){
 function paintC(stay){
  const l=view(),r=l.filter(c=>!c.sep),b=$('#cl');if(r[0]&&!r.some(c=>c.i==S.c)){S.c=r[0].i;info()}
  b.innerHTML=r.length?l.map(row).join(''):`<div class="vz">${S.g=='Favoritos'&&!S.q?'Ainda não há favoritos nesta lista.<br>Marca a estrela de um canal para o teres aqui.':`Nada com «${esc(S.q)}» em ${label(S.g)}.<br><button data-f data-clr>${S.g=='Todos'?'Limpar a pesquisa':'Procurar em todos os canais'}</button>`}</div>`;
- head();if(!stay){b.scrollTop=0;const s=$('.r.sel',b);if(s&&s.offsetTop>b.clientHeight-140)b.scrollTop=s.offsetTop-b.clientHeight/2}}
+ head();still();room();if(!stay){b.scrollTop=0;const s=$('.r.sel',b);if(s&&s.offsetTop>b.clientHeight-140)b.scrollTop=s.offsetTop-b.clientHeight/2}slim()}
 function head(){
  const r=chans(),i=r.findIndex(c=>c.i==S.c);
  $('.hd').innerHTML=`<b class="ell">${label(S.g)}</b><em>${tv()&&i>=0?`${i+1} de ${r.length}`:r.length==1?'1 canal':r.length+' canais'}</em><span class="sp"></span>${phone()?'':`<button class="ib" data-f data-ord style="padding:0 10px">${I('sort')}${S.az?'A–Z':'Ordem da lista'}</button>${S.pos=='lado'?more:''}`}`}
 function info(quiet){
  const c=CH[S.c],e=$('.info',$('.app'));dev.style.setProperty('--hue',c.hue);if(!e)return;const g=S.guia;
  e.innerHTML=`<div class="w">${lg(c)}<b class="ell">${g?c.name:`Canal ${c.n}`}</b><span class="ell">${c.grp}</span></div><h2>${g?c.now:c.name}</h2>${g?`<div class="time"><span>${c.from}</span>${bar(c.p)}<span>${c.to}</span>${S.pos=='cima'?`<span class="lf">Faltam ${c.left} min</span>`:''}</div><p>${c.desc}</p><div class="nx"><span>${c.to}</span><b class="ell">${c.next}</b>${S.pos=='lado'?c.later.map(([h,t])=>`<span>${h}</span><i class="ell">${t}</i>`).join(''):''}</div>`:'<p>Esta lista não traz programação.</p>'}`;
- draw($('.hero canvas'),c.sc,c.i*40+3);if(!quiet)once($('.hero'),[{opacity:.35},{opacity:1}],220);arm()}
+ e.classList.toggle('sg',!g);draw($('.hero canvas'),c.sc,c.i*40+3);if(!quiet)once($('.hero'),[{opacity:.35},{opacity:1}],220);arm()}
 /* o vídeo só começa ao fim de 1,5 s parado no mesmo canal */
 function arm(){clearTimeout(ht);const h=$('.hero');if(!h)return;h.classList.remove('play');if(!pl&&!calm.matches)ht=setTimeout(()=>h.classList.add('play'),1500)}
 function pick(i){if(i==S.c)return;S.c=i;$$('.r').forEach(r=>r.classList.toggle('sel',r.dataset.c==i));if(tv())head();clearTimeout(rt);rt=setTimeout(info,tv()?90:0)}
@@ -158,8 +173,13 @@ dev.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clien
 /* --- comando da TV --- */
 function focusOn(b,quiet){
  if(!b)return;cur?.classList.remove('foc');cur=b;b.classList.add('foc');const s=b.closest('.sc');
- if(s){const o=b.offsetTop,h=s.clientHeight;if(o<s.scrollTop+30||o+b.offsetHeight>s.scrollTop+h-60){/* pára sempre no começo de uma linha: nenhuma fica cortada em cima */
-  const t=[...s.children].find(x=>x.offsetTop>=o-h*.42&&!x.matches('.pill'));s.scrollTop=o<100?0:(t||b).offsetTop-10}}
+ if(s){
+  /* fica sempre uma linha à vista para lá do foco, e pára no começo de uma linha */
+  const o=b.offsetTop,h=s.clientHeight,rh=b.offsetHeight,g=s.id=='cl'?gain():0,y=gl.on&&gl.b==s?gl.to:s.scrollTop,k=[...s.children].filter(x=>!x.matches('.pill')),top=x=>x.offsetTop-8;let t=y;
+  if(o+rh*2>y+h-20){const n=o+rh*2-h+20;t=top(k.find(x=>top(x)>=n)||b)}
+  else if(o-rh<y+8){const i=k.indexOf(b);t=top(k[Math.max(0,i-1)])}
+  if(!k.slice(0,k.indexOf(b)).some(x=>x.matches('[data-f]')))t=0;else if(t<g)t=t>0&&t>=y?g:t<y?Math.max(t,g):t;
+  if(t!=y)quiet?(still(),s.scrollTop=t,slim()):glide(s,t)}
  if(b.dataset.c&&!quiet)pick(+b.dataset.c)}
 function move(k){
  const root=lay||$('.app',dev);if(!cur?.isConnected||!root.contains(cur))return focusOn(lay?$('[data-f]',lay):$('.r.sel')||$('.g'));
@@ -208,10 +228,10 @@ function tries(){
  $('#tries').innerHTML=t.map(x=>`<button><b>${x[0]}</b><span>${x[1]}</span></button>`).join('');$$('#tries button').forEach((b,i)=>b.onclick=t[i][2])}
 function descend(){
  reset();group('Todos');paintG();const c=$('#cl');
- if(!tv())return c.scrollTo({top:320,behavior:'smooth'});
- let i=0;const f=()=>{focusOn($$('#cl .r')[i]);if(++i<11)setTimeout(f,170*K())};f()}
+ if(!tv())return glide(c,320);
+ let i=0;const f=()=>{focusOn($$('#cl .r')[i]);if(++i<11)setTimeout(f,190*K())};f()}
 function search(){reset();S.g='Todos';S.q=$('#q').value='baleias';paintG();paintC();if(tv())focusOn($('.r'))}
-$('#segDev').onclick=e=>{const v=e.target.dataset.v;if(v){S.dev=v;S.q=S.gq='';mount()}};$('#tMin').onclick=e=>{S.min=!S.min;e.target.setAttribute('aria-pressed',S.min);slim()};
+$('#segDev').onclick=e=>{const v=e.target.dataset.v;if(v){S.dev=v;S.q=S.gq='';mount()}};
 $('#tGuia').onclick=()=>{S.guia=!S.guia;mount()};$('#tSlow').onclick=e=>{S.slow=!S.slow;e.target.setAttribute('aria-pressed',S.slow);dev.style.setProperty('--k',K())};
 addEventListener('resize',fit);
 let lf=0;
