@@ -226,17 +226,68 @@ void main() {
     expect(motores, isEmpty);
   });
 
-  testWidgets('o servidor recusa: fica a imagem, sem erro e sem insistir', (t) async {
+  testWidgets('o servidor falha à primeira (404 de um canal a acordar): larga, pede outro link e dá', (t) async {
     await t.pumpWidget(pagina());
     await esperar(t);
-    motores.single.erro('HTTP 403');
+    // a mesma falha chega como vários erros: conta uma vez
+    motores.single
+      ..erro('tcp: ligação recusada')
+      ..erro('Failed to open');
     await t.pump();
     await t.pump();
-    expect(motores.single.descartado, isTrue);
+    expect(motores.single.descartado, isTrue, reason: 'uma só ligação de cada vez');
     expect(find.text('sem imagem'), findsOneWidget);
+    await esperar(t, VideoDestaque.novasTentativas.first);
+    expect(motores, hasLength(2));
+    expect(links, 2, reason: 'o link de um portal só serve uma vez');
+    motores.last.tempo(const Duration(milliseconds: 40));
+    await esperar(t, const Duration(milliseconds: 600));
+    expect(opacidade(t), 1);
+  });
+
+  testWidgets('o portal falha a dar o link: também tenta outra vez', (t) async {
+    falha = Exception('portal em baixo');
+    await t.pumpWidget(pagina());
+    await esperar(t);
+    expect(motores, isEmpty);
+    falha = null;
+    await esperar(t, VideoDestaque.novasTentativas.first);
+    expect(motores, hasLength(1));
+  });
+
+  testWidgets('o servidor recusa sempre: fica a imagem, sem erro e sem insistir para sempre', (t) async {
+    await t.pumpWidget(pagina());
+    await esperar(t);
+    for (final d in VideoDestaque.novasTentativas) {
+      motores.last.erro('HTTP 403');
+      await esperar(t, d);
+    }
+    final total = 1 + VideoDestaque.novasTentativas.length;
+    expect(motores, hasLength(total));
+    motores.last.erro('HTTP 403');
+    await esperar(t, const Duration(minutes: 1));
+    expect(motores, hasLength(total));
+    expect(motores.every((m) => m.descartado), isTrue);
+    expect(find.text('sem imagem'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('sair do ecrã à espera de tentar outra vez não abre nada', (t) async {
+    await t.pumpWidget(pagina());
+    await esperar(t);
+    motores.single.erro('Failed to open');
+    await t.pump();
+    await t.pumpWidget(pagina(visivel: false));
     await esperar(t, const Duration(minutes: 1));
     expect(motores, hasLength(1));
-    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('um erro que não pára o canal (um pacote estragado) não tira o vídeo', (t) async {
+    await aDar(t);
+    motores.single.erro('Error decoding video');
+    await t.pump();
+    expect(motores.single.descartado, isFalse);
+    expect(opacidade(t), 1);
   });
 
   testWidgets('sem link, com dados móveis ou num aparelho fraco: só a imagem', (t) async {

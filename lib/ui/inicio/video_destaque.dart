@@ -16,6 +16,7 @@ import '../player/configuracao_mpv.dart';
 import '../player/motor_mpv.dart';
 import '../player/motor_reproducao.dart';
 import '../player/mpv_fora_da_ui.dart';
+import '../player/player_canais.dart' show erroFatalPlayer;
 import '../poupanca_dados.dart';
 import '../realce_foco.dart';
 import 'imagens_destaque.dart';
@@ -29,7 +30,8 @@ MotorReproducao criarMotorDestaque() => MotorMediaKit(ConfiguracaoMpv.destaque(P
 ///
 /// O vídeo larga-se (e a ligação ao servidor com ele) ao sair do ecrã, ao descer na página, com a
 /// app escondida, com um player aberto ou uma verificação a correr, e ao fim de [maximo]. Não conta
-/// para o último canal visto nem para as estatísticas. Se o servidor recusar, não se diz nada.
+/// para o último canal visto nem para as estatísticas. Se o servidor falhar, tenta-se mais algumas vezes
+/// ([novasTentativas]) e não se diz nada.
 ///
 /// Com a página a rolar (ou [emMovimento]) pára na imagem em que ia: na TV, desenhar o vídeo e a lista
 /// a andar ao mesmo tempo fazia perder imagens às animações.
@@ -65,6 +67,16 @@ class VideoDestaque extends StatefulWidget {
   /// Parado em Ver TV, o vídeo não gasta rede para sempre.
   static const maximo = Duration(minutes: 3);
 
+  /// As esperas até pedir outra vez depois de uma falha; depois destas, desiste-se. As primeiras são
+  /// curtas: há portais que respondem 404 aos primeiros pedidos de um canal e o dão ao 2.º ou 3.º,
+  /// por mais que se espere entre eles (medido: conta o número de pedidos, não o tempo).
+  static const novasTentativas = [
+    Duration(milliseconds: 500),
+    Duration(seconds: 1),
+    Duration(seconds: 3),
+    Duration(seconds: 8),
+  ];
+
   @override
   State<VideoDestaque> createState() => _VideoDestaqueState();
 }
@@ -91,6 +103,9 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
 
   /// Este canal falhou ou já deu o tempo todo: não volta a tentar enquanto se estiver aqui.
   bool _acabou = false;
+
+  /// As vezes que este canal já falhou desde que se está aqui.
+  int _falhas = 0;
   bool _visivel = false;
   Uint8List? _png;
   ImagensDestaque? _imagens;
@@ -108,7 +123,10 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
     super.didChangeDependencies();
     final visivel = TickerMode.valuesOf(context).enabled;
     // sair e voltar ao ecrã é uma vez nova
-    if (visivel && !_visivel) _acabou = false;
+    if (visivel && !_visivel) {
+      _acabou = false;
+      _falhas = 0;
+    }
     _visivel = visivel;
     final p = Scrollable.maybeOf(context)?.position;
     if (p != _pagina) {
@@ -157,15 +175,17 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
       _espera = null;
       if (_aAbrir || _motor != null) _largar();
     } else if (_espera == null && !_aAbrir && _motor == null) {
-      _espera = Timer(VideoDestaque.espera, () {
-        _espera = null;
-        // só começa com tudo parado; se não, conta-se outra vez
-        _aAndar ? _avaliar() : unawaited(_abrir());
-      });
+      _abrirDepois(VideoDestaque.espera);
     } else {
       _suspender();
     }
   }
+
+  void _abrirDepois(Duration d) => _espera = Timer(d, () {
+        _espera = null;
+        // só começa com tudo parado; se não, conta-se outra vez
+        _aAndar ? _avaliar() : unawaited(_abrir());
+      });
 
   /// Pára ou continua o vídeo conforme o ecrã anda.
   void _suspender() {
@@ -192,8 +212,10 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
       if (!vale()) return;
       final m = _motor = widget.criarMotor();
       _subs
-        ..add(m.erros.listen((_) => _desistir(meu)))
-        ..add(m.fim.listen((_) => _desistir(meu)))
+        ..add(m.erros.listen((e) {
+          if (erroFatalPlayer(e.mensagem)) _falhou(meu);
+        }))
+        ..add(m.fim.listen((_) => _falhou(meu)))
         ..add(m.posicao.listen((p) {
           if (p > Duration.zero) _temImagem(meu);
         }));
@@ -205,7 +227,7 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
       if (!vale()) return;
       await m.abrir(f.url, f.headers);
     } catch (_) {
-      _desistir(meu); // só fica a imagem
+      _falhou(meu);
     } finally {
       if (meu == _pedido) _aAbrir = false;
     }
@@ -221,6 +243,15 @@ class _VideoDestaqueState extends State<VideoDestaque> with WidgetsBindingObserv
       await _guardarImagem();
       _desistir(pedido);
     });
+  }
+
+  /// Falhou ou o servidor cortou: larga a ligação e pede outra vez daqui a pouco; à última, desiste.
+  void _falhou(int pedido) {
+    if (!mounted || pedido != _pedido) return;
+    if (_falhas >= VideoDestaque.novasTentativas.length) return _desistir(pedido);
+    final d = VideoDestaque.novasTentativas[_falhas++];
+    _largar();
+    _abrirDepois(d);
   }
 
   void _desistir(int pedido) {
