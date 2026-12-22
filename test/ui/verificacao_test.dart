@@ -11,6 +11,7 @@ import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/protocolos/protocolo.dart';
 import 'package:player_iptv/rede/http.dart';
 import 'package:player_iptv/tarefas/servico_tarefas.dart';
+import 'package:player_iptv/ui/gestor/indicador_atividade.dart';
 import 'package:player_iptv/ui/gestor/painel_atividade.dart';
 import 'package:player_iptv/ui/gestor/passo_verificar.dart';
 import 'package:player_iptv/ui/gestor/tela_gestor.dart';
@@ -20,6 +21,8 @@ import 'package:player_iptv/ui/tema.dart';
 import 'package:player_iptv/verificar/estado.dart';
 import 'package:player_iptv/verificar/servico.dart';
 import 'package:player_iptv/verificar/verificador.dart';
+
+import 'ajuda_dpad.dart';
 
 Widget _app(Widget w) => MaterialApp(theme: temaApp(), builder: (_, c) => TemaConformeRealce(child: c!), home: w);
 
@@ -130,6 +133,78 @@ void main() {
     expect(find.text('Pode sair, continua sozinha'), findsOneWidget);
     expect(find.text('Verificar mais (fila)'), findsOneWidget);
     expect(find.text('Parar'), findsOneWidget);
+  });
+
+  group('em pausa', () {
+    Future<ServicoVerificacao> comPausa(WidgetTester t) async {
+      await t.runAsync(() => area.adicionar([
+            Importada(_conta('ok', 1)),
+            Importada(_conta('presa1', 2)),
+            Importada(_conta('presa2', 3)),
+          ]));
+      final s = servico({'ok': const ResultadoVerificacao(EstadoV.funciona, 'ok')});
+      await abrirVerificacao(t, s);
+      s.verificarVarias(area.listas);
+      await esperar(t, () => s.feitas == 1);
+      expect(find.text('Continuar já'), findsNothing);
+      s.pausar();
+      await t.pump();
+      return s;
+    }
+
+    testWidgets('diz que está em pausa e «Continuar já» retoma, sem perder o foco', (t) async {
+      final s = await comPausa(t);
+      expect(find.text('Em pausa enquanto vês um canal'), findsOneWidget);
+      expect(find.textContaining('faltam cerca'), findsNothing);
+      await t.tap(find.text('Continuar já'));
+      await t.pump();
+      await t.pump();
+      expect(s.emPausa, isFalse);
+      expect(find.text('Continuar já'), findsNothing);
+      expect(find.text('Em pausa enquanto vês um canal'), findsNothing);
+      expect(textosFocados(), 'Verificar mais (fila)');
+    });
+
+    testWidgets('sem nada na fila, a pausa não aparece', (t) async {
+      final s = servico({});
+      await abrirVerificacao(t, s);
+      s.pausar();
+      await t.pump();
+      expect(find.text('Continuar já'), findsNothing);
+      expect(find.text('Em pausa enquanto vês um canal'), findsNothing);
+    });
+
+    testWidgets('o indicador, o painel e o resumo dizem «Em pausa»', (t) async {
+      final s = await comPausa(t);
+      final tarefas = ServicoTarefas();
+      addTearDown(tarefas.dispose);
+      expect(IndicadorAtividade.texto(s, tarefas), 'Em pausa · 1/3');
+      await t.pumpWidget(const SizedBox()); // outro Gestor, a abrir no resumo
+      await t.pumpWidget(_app(Scaffold(body: TelaGestor(biblioteca: bib, area: area, servico: s, tarefas: tarefas))));
+      await t.pump();
+      expect(
+          find.descendant(of: find.byKey(const ValueKey('barraAtividade')), matching: find.text('Em pausa · 1/3')),
+          findsOneWidget);
+      abrirPainelAtividade(t.element(find.byType(TelaGestor)), servico: s, tarefas: tarefas);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('Em pausa · 1/3'), findsWidgets);
+      expect(find.text('A verificar 1/3'), findsNothing);
+    });
+
+    testWidgets('na TV, o comando chega a «Continuar já»', (t) async {
+      final s = await comPausa(t);
+      ecraTvTeste(t);
+      await t.pump();
+      t.widget<TelaVerificacao>(find.byType(TelaVerificacao)).focoVerificarMais.requestFocus();
+      await t.pump();
+      // a 960 de largura os botões ocupam duas linhas
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      expect(textosFocados(), 'Continuar já');
+      await teclaDpad(t, LogicalKeyboardKey.enter);
+      expect(s.emPausa, isFalse);
+      expect(textosFocados(), 'Verificar mais (fila)');
+    });
   });
 
   testWidgets('cada lista acabada mostra o motivo: "Não funciona · …" e "Funciona · 2 de 3 canais com imagem"',

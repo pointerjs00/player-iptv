@@ -5,6 +5,7 @@ import '../../verificar/servico.dart';
 import '../design/design.dart';
 import '../verificar/dialogos_gestor.dart';
 import '../../idioma/idioma.dart';
+import 'indicador_atividade.dart';
 
 /// O resumo da última ronda do Gestor ("3 funcionam, 1 não · 2 inconclusivas"), ou null se
 /// nenhuma lista chegou ao fim.
@@ -171,7 +172,7 @@ class _PainelAtividadeState extends State<PainelAtividade> {
       [
         LinearProgressIndicator(value: s.total == 0 ? null : s.feitas / s.total, minHeight: 6),
         const SizedBox(height: Tokens.e4),
-        Text(tr('A verificar {0}/{1}', [s.feitas, s.total]), style: const TextStyle(color: Tokens.texto2)),
+        Text(IndicadorAtividade.textoVerificacao(s), style: const TextStyle(color: Tokens.texto2)),
       ],
       [
         if (widget.aoVerVerificacao != null) TextButton(onPressed: widget.aoVerVerificacao, child: Text(tr('Ver detalhe'))),

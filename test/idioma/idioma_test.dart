@@ -8,11 +8,14 @@ import 'package:player_iptv/dados/novidades.dart';
 import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/idioma/idioma.dart';
 import 'package:player_iptv/idioma/ingles.dart';
+import 'package:player_iptv/janelas/sinal_player.dart';
 import 'package:player_iptv/main.dart';
 import 'package:player_iptv/ui/adicionar.dart';
 import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
+import 'package:player_iptv/ui/gestor/tela_gestor.dart';
 import 'package:player_iptv/ui/gestor/tela_verificacao.dart';
 import 'package:player_iptv/ui/inicio/acoes_lista.dart';
+import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 import 'package:player_iptv/ui/player/configuracao_mpv.dart';
 
 /// Os textos portugueses passados a `tr('…')` no código (com os pedaços adjacentes juntos).
@@ -179,6 +182,30 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Idioma da aplicação'), findsOneWidget);
     expect(find.text('Ver TV'), findsWidgets);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('ver um canal faz pausa na verificação do Gestor e não na de Ver TV', (t) async {
+    late Biblioteca bib;
+    late AreaGestor area;
+    await t.runAsync(() async {
+      final pasta = Directory.systemTemp.createTempSync('pausa_app');
+      bib = await Biblioteca.abrir(pasta);
+      area = await AreaGestor.abrir(pasta);
+    });
+    await t.pumpWidget(AppPlayerIptv(biblioteca: bib, area: area));
+    await t.pump(const Duration(milliseconds: 300));
+    final gestor = t.widget<TelaGestor>(find.byType(TelaGestor, skipOffstage: false)).servico;
+    final verTv = t.widget<TelaInicio>(find.byType(TelaInicio, skipOffstage: false)).servico!;
+    final dono = Object();
+    addTearDown(() => SinalPlayer.instancia.fechar(dono));
+    SinalPlayer.instancia.abrir(dono);
+    await t.pump();
+    expect((gestor.emPausa, verTv.emPausa), (true, false));
+    SinalPlayer.instancia.fechar(dono);
+    await t.pump(const Duration(seconds: 11));
+    expect(gestor.emPausa, isFalse);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
   });

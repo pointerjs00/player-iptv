@@ -27,6 +27,11 @@ class IndicadorAtividade extends StatelessWidget {
   /// O foco do botão (o painel de atividade devolve-lhe o foco ao fechar).
   final FocusNode? foco;
 
+  /// "A verificar 2/5", ou "Em pausa · 2/5" enquanto se vê um canal.
+  static String textoVerificacao(ServicoVerificacao s) => s.emPausa
+      ? tr('Em pausa · {0}/{1}', [s.feitas, s.total])
+      : tr('A verificar {0}/{1}', [s.feitas, s.total]);
+
   /// O texto do indicador ('' sem nada a decorrer).
   static String texto(ServicoVerificacao s, ServicoTarefas tarefas) {
     final n = tarefas.emCurso.length;
@@ -35,7 +40,7 @@ class IndicadorAtividade extends StatelessWidget {
         for (final t in tarefas.emCurso) if (t.titulo.startsWith(tr(tituloTarefaStb))) t,
     ];
     return [
-      if (s.ocupado) tr('A verificar {0}/{1}', [s.feitas, s.total]),
+      if (s.ocupado) textoVerificacao(s),
       // a pesquisa mais recente: "stbstalker: 24 encontradas"
       if (!edicaoPartilha && stb.isNotEmpty) 'stbstalker: ${stb.last.detalhe.isEmpty ? tr('a procurar') : stb.last.detalhe}',
       if (n > 0) n == 1 ? tr('1 tarefa a decorrer') : tr('{0} tarefas a decorrer', [n]),

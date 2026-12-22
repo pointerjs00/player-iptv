@@ -1440,6 +1440,12 @@ const textosIngles = <String, String>{
       ' With Direct decoding, an interlaced live channel reopens in Compatible.',
   ' OK para mudar um valor, depois ← →; ↑ ↓ mudam de opção.':
       ' OK to change a value, then ← →; ↑ ↓ move between options.',
+  'Em pausa · {0}/{1}':
+      'Paused · {0}/{1}',
+  'Em pausa enquanto vês um canal':
+      'Paused while you watch a channel',
+  'Continuar já':
+      'Continue now',
   'A verificar {0}/{1}':
       'Checking {0}/{1}',
   '1 lista':

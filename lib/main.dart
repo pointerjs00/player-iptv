@@ -21,6 +21,7 @@ import 'desporto/servico_jogos.dart';
 import 'direto/sessao_direto.dart';
 import 'edicao.dart';
 import 'janelas/janela_player.dart';
+import 'janelas/sinal_player.dart';
 import 'marca.dart';
 import 'modelo/canal.dart';
 import 'rede/http.dart';
@@ -43,6 +44,7 @@ import 'ui/poupanca_dados.dart';
 import 'ui/principal/tela_principal.dart';
 import 'ui/realce_foco.dart';
 import 'ui/tema.dart';
+import 'verificar/pausa_player.dart';
 import 'verificar/servico.dart';
 import 'idioma/idioma.dart';
 
@@ -202,6 +204,8 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   final _ritmo = RitmoHost();
   late final _servico = ServicoVerificacao(widget.biblioteca, colecao: widget.area, ritmo: _ritmo);
   late final _servicoPlayer = ServicoVerificacao(widget.biblioteca, ritmo: _ritmo);
+  // ver um canal faz pausa na verificação do Gestor (a de uma lista, pedida em Ver TV, segue)
+  late final PausaDuranteOPlayer _pausa;
   // trabalho longo fora dos ecrãs; os ecrãs só observam
   final _tarefas = ServicoTarefas();
   final _pedidoGestor = ValueNotifier<EcraGestor?>(null);
@@ -209,6 +213,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   @override
   void initState() {
     super.initState();
+    _pausa = PausaDuranteOPlayer(_servico, SinalPlayer.instancia);
     idiomaApp.addListener(_mudouIdioma);
   }
 
@@ -223,6 +228,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   @override
   void dispose() {
     idiomaApp.removeListener(_mudouIdioma);
+    _pausa.dispose();
     _servico.parar();
     _servicoPlayer.parar();
     _tarefas.dispose();

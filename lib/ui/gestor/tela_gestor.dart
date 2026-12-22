@@ -962,7 +962,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Tokens.e16, vertical: Tokens.e12),
               child: Row(children: [
-                Text(tr('A verificar {0}/{1}', [_s.feitas, _s.total]),
+                Text(IndicadorAtividade.textoVerificacao(_s),
                     style: const TextStyle(color: Tokens.texto, fontSize: 14, fontWeight: FontWeight.w600)),
                 const SizedBox(width: Tokens.e12),
                 Expanded(

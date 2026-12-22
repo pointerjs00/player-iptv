@@ -142,6 +142,16 @@ class TelaVerificacao extends StatelessWidget {
               ),
               if (ocupado)
                 OutlinedButton.icon(onPressed: aoParar, icon: const Icon(Icons.stop), label: Text(tr('Parar'))),
+              if (ocupado && s.emPausa)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    s.retomar();
+                    // o botão some: o foco volta ao primeiro controlo
+                    focoVerificarMais.requestFocus();
+                  },
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(tr('Continuar já')),
+                ),
             ]),
             if (temRonda) ...[
               const SizedBox(height: Tokens.e12),
@@ -155,7 +165,9 @@ class TelaVerificacao extends StatelessWidget {
               if (ocupado)
                 Wrap(spacing: Tokens.e12, runSpacing: Tokens.e4, children: [
                   Text(tr('{0} de {1} verificadas', [s.feitas, s.total]), style: const TextStyle(fontWeight: FontWeight.w600)),
-                  if (estimativa != null)
+                  if (s.emPausa)
+                    Text(tr('Em pausa enquanto vês um canal'), style: const TextStyle(color: Tokens.texto2))
+                  else if (estimativa != null)
                     Text(textoEstimativa(estimativa), style: const TextStyle(color: Tokens.texto2)),
                 ]),
               const SizedBox(height: Tokens.e4),
