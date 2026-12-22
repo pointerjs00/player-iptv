@@ -249,7 +249,7 @@ void main() {
       expect(bib.leiturasCache[b.id] ?? 0, lessThanOrEqualTo(1));
     });
 
-    testWidgets('no computador, a barra de teclas tem as três dicas', (t) async {
+    testWidgets('no computador, a barra de teclas diz as teclas do computador', (t) async {
       tamanho(t);
       await preparar(t);
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -257,7 +257,8 @@ void main() {
         await abrir(t);
         expect(find.text('abrir'), findsOneWidget);
         expect(find.text('opções da lista'), findsOneWidget);
-        expect(find.text('menu'), findsOneWidget);
+        expect(find.text('Ctrl+F'), findsOneWidget);
+        expect(find.text('OK'), findsNothing);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

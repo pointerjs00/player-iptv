@@ -39,6 +39,14 @@ class Win32Window {
   // Show the current window. Returns true if the window was successfully shown.
   bool Show();
 
+  // Remembers this window's position and size between runs, in the registry
+  // value |name|. Without a saved one, the window opens centred at the size
+  // given to |Create|. Call it before |Create|.
+  void RememberPlacement(const std::wstring& name);
+
+  // The smallest size the user can give to the window (logical pixels).
+  void SetMinimumSize(const Size& size);
+
   // Release OS resources associated with window.
   void Destroy();
 
@@ -89,6 +97,20 @@ class Win32Window {
 
   // Update the window frame's theme to match the system theme.
   static void UpdateTheme(HWND const window);
+
+  // Puts the window where it was the last time, if that is still on a screen.
+  bool RestorePlacement();
+
+  // Saves the position and size; never the ones of the full screen.
+  void SavePlacement();
+
+  // Centres the window in the work area of its monitor, shrunk to fit in it.
+  void Centre();
+
+  std::wstring placement_name_;
+  bool restore_maximized_ = false;
+  bool was_maximized_ = false;
+  Size minimum_size_ = Size(0, 0);
 
   bool quit_on_close_ = false;
 

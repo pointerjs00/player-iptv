@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../dados/area_gestor.dart';
 import '../../dados/biblioteca.dart';
 import '../../dados/estatisticas.dart';
+import '../../dados/pesquisa_canais.dart';
 import '../../gestor/rotina.dart';
 import '../../guia/armazem.dart';
 import '../../guia/programa.dart';
@@ -18,6 +19,7 @@ import '../../modelo/canal.dart';
 import '../campo_tv.dart';
 import '../conteudo/painel_canal.dart' show LogoCanal;
 import '../conteudo/tela_conteudo.dart';
+import '../design/atalhos.dart';
 import '../design/barra_teclas.dart';
 import '../design/design.dart';
 import '../principal/tela_principal.dart';
@@ -29,6 +31,7 @@ import 'tela_estatisticas.dart';
 import '../avanca_com_o_tempo.dart';
 import 'favoritos_inicio.dart';
 import 'rotina_inicio.dart';
+import 'sem_salto.dart';
 import '../design/mensagens.dart';
 import '../../idioma/idioma.dart';
 import '../poupanca_dados.dart';
@@ -81,6 +84,19 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
 
   /// O texto da pesquisa (fica ao mudar de disposição, estreita ↔ larga).
   final _pesquisa = TextEditingController();
+  final _focoPesquisa = FocusNode(debugLabel: 'Pesquisar listas e canais');
+  final _chavePesquisa = GlobalKey();
+  final _scroll = ScrollController();
+
+  /// Os canais com o texto da pesquisa, em todas as listas (com 2 letras ou mais).
+  late PesquisaCanais _pesquisaCanais = PesquisaCanais(widget.biblioteca);
+  List<CanalEncontrado> _achados = const [];
+  bool _aProcurar = false;
+  Timer? _atraso;
+  static const atrasoPesquisa = Duration(milliseconds: 300);
+
+  /// Tira o registo do Voltar na casca ([_voltarAoTopo]).
+  VoidCallback _largarVoltar = () {};
 
   /// O resumo da cache de cada lista (pelo id): contagens, favoritos e o número do canal visto.
   Map<String, ResumoLista> _resumos = const {};
@@ -120,6 +136,91 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     super.didChangeDependencies();
     _visivel = TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
     if (_visivel && _pendente) _carregar();
+    _largarVoltar();
+    _largarVoltar = TelaPrincipal.aoVoltar(context, _voltarAoTopo);
+  }
+
+  /// Voltar, antes de sair da app: primeiro limpa a pesquisa, depois volta ao topo.
+  bool _voltarAoTopo() {
+    if (_q.isNotEmpty) {
+      _limparPesquisa();
+      return true;
+    }
+    if (!_scroll.hasClients || _scroll.offset < 200) return false;
+    unawaited(_irAoTopo());
+    return true;
+  }
+
+  Future<void> _irAoTopo() async {
+    final d = duracaoAnimada(context);
+    if (d == Duration.zero) {
+      _scroll.jumpTo(0);
+      await WidgetsBinding.instance.endOfFrame;
+    } else {
+      await _scroll.animateTo(0, duration: d, curve: Tokens.curva);
+    }
+    if (mounted) TelaPrincipal.focarPrimeiro(context);
+  }
+
+  void _procurar(String v) {
+    final antes = _q.trim().isEmpty;
+    setState(() => _q = v);
+    _atraso?.cancel();
+    _pesquisaCanais.parar();
+    final texto = v.trim();
+    if (texto.length < 2) {
+      setState(() {
+        _achados = const [];
+        _aProcurar = false;
+      });
+      if (texto.isEmpty) _pesquisaCanais.largar();
+      return;
+    }
+    // os resultados ficam por baixo da pesquisa: ela sobe para o cimo do ecrã
+    if (antes) _pesquisaAoCimo();
+    setState(() => _aProcurar = true);
+    _atraso = Timer(atrasoPesquisa, () {
+      _pesquisaCanais.procurar(texto, (achados, {required acabou}) {
+        if (!mounted) return;
+        setState(() {
+          _achados = achados;
+          _aProcurar = !acabou;
+        });
+      });
+    });
+  }
+
+  void _limparPesquisa() {
+    _pesquisa.clear();
+    _procurar('');
+  }
+
+  void _pesquisaAoCimo() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _chavePesquisa.currentContext;
+        if (c == null || !c.mounted) return;
+        Scrollable.ensureVisible(c, alignment: .02, duration: duracaoAnimada(c), curve: Tokens.curva);
+      });
+
+  /// Ctrl+F: a pesquisa à vista e com o cursor.
+  void _irAPesquisa() {
+    if (widget.biblioteca.listas.isEmpty) return;
+    _focoPesquisa.requestFocus();
+    _pesquisaAoCimo();
+  }
+
+  /// A lista do cartão com o foco (F2 e Del).
+  void _comAFocada(void Function(Lista l) f) {
+    for (final MapEntry(key: id, value: no) in _focos.entries) {
+      if (!no.hasFocus) continue;
+      final l = widget.biblioteca.porId(id);
+      if (l != null) f(l);
+      return;
+    }
+  }
+
+  Future<void> _editar(Lista l) async {
+    final m = await mostrarEditarLista(context, widget.biblioteca, l);
+    if (m != null) _avisar(m);
   }
 
   @override
@@ -129,6 +230,8 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       old.biblioteca.removeListener(_mudou);
       widget.biblioteca.addListener(_mudou);
       _resumidor = ResumosInicio(widget.biblioteca);
+      _pesquisaCanais.parar();
+      _pesquisaCanais = PesquisaCanais(widget.biblioteca);
       _mudou();
     }
   }
@@ -137,7 +240,12 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   void dispose() {
     widget.biblioteca.removeListener(_mudou);
     _estatisticas.removeListener(_mudouEstatisticas);
+    _largarVoltar();
+    _atraso?.cancel();
+    _pesquisaCanais.largar();
     _pesquisa.dispose();
+    _focoPesquisa.dispose();
+    _scroll.dispose();
     _focoChipFavoritas.dispose();
     for (final f in _focos.values) {
       f.dispose();
@@ -289,8 +397,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       case AcaoLista.verificar:
         unawaited(_verificar(l));
       case AcaoLista.editar:
-        final m = await mostrarEditarLista(context, widget.biblioteca, l);
-        if (m != null) _avisar(m);
+        await _editar(l);
       case AcaoLista.favorita:
         final i = _visiveis().indexWhere((x) => x.id == l.id);
         await widget.biblioteca.alternarFavorita(l.id);
@@ -397,10 +504,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
         alignment: Alignment.centerLeft,
         child: SizedBox(
           height: CartaoContinuar.altura(tv, fatorTexto(context)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1240),
-            child: entradaEmCascata(0, cartao),
-          ),
+          child: entradaEmCascata(0, cartao),
         ),
       ),
     );
@@ -458,9 +562,25 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   /// pesquisa quando há largura; por baixo dela no ecrã estreito.
   Widget _pesquisaEFiltros() {
     final pesquisa = CampoTv(
+      key: _chavePesquisa,
       controller: _pesquisa,
-      decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Pesquisar listas')),
-      onChanged: (v) => setState(() => _q = v),
+      focusNode: _focoPesquisa,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.search),
+        hintText: tr('Pesquisar listas e canais'),
+        suffixIcon: _q.isEmpty
+            ? null
+            : IconButton(
+                key: const Key('limpar-pesquisa'),
+                tooltip: tr('Limpar a pesquisa'),
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () {
+                  _limparPesquisa();
+                  _focoPesquisa.requestFocus();
+                },
+              ),
+      ),
+      onChanged: _procurar,
     );
     final telemovel = ecraTelemovel(context);
     final chips = [
@@ -553,14 +673,15 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                 focusNode: _focoCartao(vis[i].id),
                 aoMenu: () => _menu(vis[i]),
               ));
-          return CustomScrollView(slivers: [
-            if (widget.rotina case final r?) SliverToBoxAdapter(child: PastilhaRotina(r)),
+          final aPesquisarCanais = _q.trim().length >= 2;
+          return CustomScrollView(controller: _scroll, slivers: [
+            if (widget.rotina case final r?) SliverSemSalto(child: PastilhaRotina(r)),
             SliverToBoxAdapter(child: _continuar(tv)),
             if (widget.rotina case final r?)
-              SliverToBoxAdapter(child: FilaAcabadas(rotina: r, titulo: (s) => _titulo(s, tv), aoAbrir: _abrir)),
+              SliverSemSalto(child: FilaAcabadas(rotina: r, titulo: (s) => _titulo(s, tv), aoAbrir: _abrir)),
             if (widget.filaJogos != null) SliverToBoxAdapter(child: widget.filaJogos!),
-            SliverToBoxAdapter(child: _semana(tv)),
             SliverToBoxAdapter(child: _filaFavoritos(tv)),
+            SliverToBoxAdapter(child: _semana(tv)),
             SliverToBoxAdapter(child: _titulo(tr('Listas · {0}', [todas.length]), tv)),
             SliverToBoxAdapter(
               child: Padding(
@@ -568,14 +689,22 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                 child: _pesquisaEFiltros(),
               ),
             ),
-            if (vis.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.all(Tokens.e32),
-                  child: Center(child: Text(tr('Nenhuma lista com este filtro.'), style: TextStyle(color: Tokens.texto2))),
-                ),
-              )
-            else
+            if (vis.isEmpty) ...[
+              // com canais encontrados (ou a caminho), a falta de listas não é a notícia
+              if (_achados.isEmpty && !_aProcurar)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Tokens.e32),
+                    child: Center(
+                        child: Text(
+                            aPesquisarCanais
+                                ? tr('Nada com «{0}» nas listas nem nos canais.', [_q.trim()])
+                                : tr('Nenhuma lista com este filtro.'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Tokens.texto2))),
+                  ),
+                )
+            ] else
               SliverPadding(
                 // margem para o cartão focado crescer (1.04) e brilhar sem ser cortado; no telemóvel
                 // (toque, sem foco a crescer) alinhada com a pesquisa
@@ -600,9 +729,69 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                         delegate: SliverChildBuilderDelegate(childCount: vis.length, (_, i) => cartao(i)),
                       ),
               ),
+            if (aPesquisarCanais && (_achados.isNotEmpty || _aProcurar)) ..._canaisEncontrados(tv),
           ]);
         },
       );
+
+  /// «Canais · N»: os da pesquisa, em todas as listas (primeiro nas que funcionam). OK abre o player.
+  List<Widget> _canaisEncontrados(bool tv) {
+    // uma lista removida entretanto leva os canais dela
+    final achados = [for (final c in _achados) if (widget.biblioteca.porId(c.lista.id) != null) c];
+    final telemovel = ecraTelemovel(context);
+    final margem = telemovel ? Tokens.e16 : Tokens.e24;
+    return [
+      SliverToBoxAdapter(
+        child: Row(children: [
+          Flexible(child: _titulo(achados.isEmpty ? tr('Canais') : tr('Canais · {0}', [achados.length]), tv)),
+          if (_aProcurar)
+            const Padding(
+              padding: EdgeInsets.only(top: Tokens.e8),
+              child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+        ]),
+      ),
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(margem, Tokens.e4, margem, Tokens.e24),
+        sliver: SliverGrid(
+          key: const Key('canais-encontrados'),
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: telemovel ? 600 : 360,
+            mainAxisExtent: (tv ? 76 : 66) * fatorTexto(context),
+            crossAxisSpacing: Tokens.e12,
+            mainAxisSpacing: Tokens.e8,
+          ),
+          delegate: SliverChildBuilderDelegate(childCount: achados.length, (_, i) {
+            final c = achados[i];
+            return letraPresa(CartaoModerno(
+              key: ValueKey('achado-${c.lista.id}-${c.id}'),
+              onTap: () => _abrir(c.lista, continuar: c.id),
+              padding: const EdgeInsets.symmetric(horizontal: Tokens.e16, vertical: Tokens.e8),
+              child: Row(children: [
+                Icon(Icons.live_tv_rounded, size: tv ? 24 : 20, color: estadoDe(c.lista).cor),
+                const SizedBox(width: Tokens.e12),
+                Expanded(
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.nome,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: tv ? 16 : 14.5, fontWeight: FontWeight.w700)),
+                        Text('${c.lista.nomeMostrado} · ${estadoDe(c.lista).rotulo}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Tokens.texto2, fontSize: tv ? 13.5 : 12.5)),
+                      ]),
+                ),
+              ]),
+            ));
+          }),
+        ),
+      ),
+    ];
+  }
 
   Widget _passo(int n, String titulo, String texto, bool tv) => Container(
         width: tv ? 250 : 220,
@@ -670,10 +859,23 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
 
   // sem barra própria: a marca e as secções estão na casca
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Column(children: [
-          Expanded(child: _listas()),
-          const BarraTeclas([('OK', 'abrir'), ('OK mantido', 'opções da lista'), ('←', 'menu')]),
-        ]),
+  Widget build(BuildContext context) => Atalhos(
+        teclas: {
+          const SingleActivator(LogicalKeyboardKey.keyF, control: true): _irAPesquisa,
+          const SingleActivator(LogicalKeyboardKey.f2): () => _comAFocada((l) => unawaited(_editar(l))),
+          const SingleActivator(LogicalKeyboardKey.delete): () => _comAFocada((l) => unawaited(_eliminar(l))),
+        },
+        child: Scaffold(
+          body: Column(children: [
+            Expanded(child: _listas()),
+            const BarraTeclas([('OK', 'abrir'), ('OK mantido', 'opções da lista'), ('←', 'menu')], computador: [
+              ('Enter', 'abrir'),
+              ('Botão direito', 'opções da lista'),
+              ('Ctrl+F', 'pesquisar'),
+              ('F2', 'editar'),
+              ('Del', 'remover'),
+            ]),
+          ]),
+        ),
       );
 }

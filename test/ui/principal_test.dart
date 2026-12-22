@@ -75,12 +75,25 @@ void main() {
     expect(find.text('ECRÃ DEFINIÇÕES').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('largura 800 (tablet ao alto): NavigationBar em baixo, sem barra lateral', (t) async {
+  testWidgets('largura 800 (tablet ao alto, janela média): barra lateral só com os ícones', (t) async {
     _tamanho(t, 800, 1000);
     await t.pumpWidget(appTeste(_casca()));
     await t.pump();
-    expect(find.byType(BarraSeccoes), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    final barra = find.byType(BarraSeccoes);
+    expect(t.getSize(barra).width, BarraSeccoes.larguraSoIcones);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.descendant(of: barra, matching: find.text('Definições')), findsNothing);
+    await t.tap(find.descendant(of: barra, matching: find.byTooltip('Definições')));
+    await t.pumpAndSettle();
+    expect(find.text('ECRÃ DEFINIÇÕES').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('telemóvel deitado (740×360): as secções cabem na barra', (t) async {
+    _tamanho(t, 740, 360);
+    await t.pumpWidget(appTeste(_casca()));
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expect(find.byTooltip('Definições').hitTestable(), findsOneWidget);
   });
 
   testWidgets('largura 960 (Android TV): barra lateral', (t) async {
@@ -133,20 +146,15 @@ void main() {
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(find.text('ECRÃ VER TV').hitTestable(), findsOneWidget);
-    expect(find.text('Carrega outra vez em Voltar para sair'), findsNothing);
+    expect(find.textContaining('Carrega outra vez'), findsNothing);
     expect(saidas, 0);
   });
 
-  testWidgets('duplo Voltar em Ver TV chama sair', (t) async {
+  testWidgets('Voltar em Ver TV chama sair', (t) async {
     _tamanho(t, 1280, 800);
     var saidas = 0;
     await t.pumpWidget(appTeste(_casca(sair: () => saidas++)));
     await t.pump();
-    await t.binding.handlePopRoute();
-    await t.pump();
-    expect(find.text('Carrega outra vez em Voltar para sair'), findsOneWidget);
-    expect(saidas, 0);
-    await t.pump(const Duration(milliseconds: 500));
     await t.binding.handlePopRoute();
     await t.pump();
     expect(saidas, 1);
@@ -228,7 +236,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('ECRÃ GESTOR').hitTestable(), findsNothing);
       final pesquisa = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<TextField>();
-      expect(pesquisa?.decoration?.hintText, 'Pesquisar listas', reason: 'foco em: ${textosFocados()}');
+      expect(pesquisa?.decoration?.hintText, 'Pesquisar listas e canais', reason: 'foco em: ${textosFocados()}');
     });
   });
 }

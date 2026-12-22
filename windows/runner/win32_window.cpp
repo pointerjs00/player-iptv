@@ -3,6 +3,8 @@
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
+#include <algorithm>
+
 #include "resource.h"
 
 namespace {
@@ -25,6 +27,9 @@ constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
   L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
+
+/// Where the windows' positions are kept (one value per window).
+constexpr const wchar_t kPlacementRegKey[] = L"Software\\TVIntel\\Janelas";
 
 // The number of Win32Window objects that currently exist.
 static int g_active_window_count = 0;
@@ -146,11 +151,102 @@ bool Win32Window::Create(const std::wstring& title,
 
   UpdateTheme(window);
 
+  // before the content exists, so that it is created with the final size
+  if (!RestorePlacement()) {
+    Centre();
+  }
+
   return OnCreate();
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  return ShowWindow(window_handle_,
+                    restore_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
+}
+
+void Win32Window::RememberPlacement(const std::wstring& name) {
+  placement_name_ = name;
+}
+
+void Win32Window::SetMinimumSize(const Size& size) {
+  minimum_size_ = size;
+}
+
+bool Win32Window::RestorePlacement() {
+  if (placement_name_.empty()) {
+    return false;
+  }
+  // left, top, right, bottom, maximized
+  LONG saved[5];
+  DWORD size = sizeof(saved);
+  if (RegGetValue(HKEY_CURRENT_USER, kPlacementRegKey, placement_name_.c_str(),
+                  RRF_RT_REG_BINARY, nullptr, saved,
+                  &size) != ERROR_SUCCESS ||
+      size != sizeof(saved)) {
+    return false;
+  }
+  RECT rect = {saved[0], saved[1], saved[2], saved[3]};
+  // the monitor may be gone, or the value damaged
+  if (rect.right - rect.left < 100 || rect.bottom - rect.top < 100 ||
+      MonitorFromRect(&rect, MONITOR_DEFAULTTONULL) == nullptr) {
+    return false;
+  }
+  WINDOWPLACEMENT placement = {};
+  placement.length = sizeof(placement);
+  GetWindowPlacement(window_handle_, &placement);
+  placement.flags = 0;
+  placement.showCmd = SW_HIDE;
+  placement.rcNormalPosition = rect;
+  // twice: moving to a monitor with another scale resizes the window
+  // (WM_DPICHANGED); the second time it is already there
+  SetWindowPlacement(window_handle_, &placement);
+  SetWindowPlacement(window_handle_, &placement);
+  restore_maximized_ = saved[4] != 0;
+  return true;
+}
+
+void Win32Window::SavePlacement() {
+  if (placement_name_.empty() || !IsWindowVisible(window_handle_)) {
+    return;
+  }
+  // full screen (the player): the window has no title bar
+  if ((GetWindowLongPtr(window_handle_, GWL_STYLE) & WS_CAPTION) !=
+      WS_CAPTION) {
+    return;
+  }
+  WINDOWPLACEMENT placement = {};
+  placement.length = sizeof(placement);
+  if (!GetWindowPlacement(window_handle_, &placement)) {
+    return;
+  }
+  const RECT& rect = placement.rcNormalPosition;
+  const bool maximized = placement.showCmd == SW_SHOWMAXIMIZED ||
+                         (placement.showCmd == SW_SHOWMINIMIZED &&
+                          (placement.flags & WPF_RESTORETOMAXIMIZED));
+  const LONG saved[5] = {rect.left, rect.top, rect.right, rect.bottom,
+                         maximized ? 1 : 0};
+  RegSetKeyValue(HKEY_CURRENT_USER, kPlacementRegKey, placement_name_.c_str(),
+                 REG_BINARY, saved, sizeof(saved));
+}
+
+void Win32Window::Centre() {
+  MONITORINFO monitor = {};
+  monitor.cbSize = sizeof(monitor);
+  RECT rect;
+  if (!GetMonitorInfo(
+          MonitorFromWindow(window_handle_, MONITOR_DEFAULTTONEAREST),
+          &monitor) ||
+      !GetWindowRect(window_handle_, &rect)) {
+    return;
+  }
+  const RECT& work = monitor.rcWork;
+  const LONG width = (std::min)(rect.right - rect.left, work.right - work.left);
+  const LONG height =
+      (std::min)(rect.bottom - rect.top, work.bottom - work.top);
+  SetWindowPos(window_handle_, nullptr,
+               work.left + (work.right - work.left - width) / 2,
+               work.top + (work.bottom - work.top - height) / 2, width, height,
+               SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 // static
@@ -167,6 +263,27 @@ LRESULT CALLBACK Win32Window::WndProc(HWND const window,
     EnableFullDpiSupportIfAvailable(window);
     that->window_handle_ = window;
   } else if (Win32Window* that = GetThisFromHandle(window)) {
+    // here and not in MessageHandler: Flutter answers WM_CLOSE by itself
+    switch (message) {
+      case WM_EXITSIZEMOVE:
+      case WM_CLOSE:
+        that->SavePlacement();
+        break;
+      case WM_SIZE:
+        if (wparam == SIZE_MAXIMIZED ||
+            (wparam == SIZE_RESTORED && that->was_maximized_)) {
+          that->was_maximized_ = wparam == SIZE_MAXIMIZED;
+          that->SavePlacement();
+        }
+        break;
+      case WM_GETMINMAXINFO: {
+        const double scale = FlutterDesktopGetDpiForHWND(window) / 96.0;
+        auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+        info->ptMinTrackSize.x = Scale(that->minimum_size_.width, scale);
+        info->ptMinTrackSize.y = Scale(that->minimum_size_.height, scale);
+        return 0;
+      }
+    }
     return that->MessageHandler(window, message, wparam, lparam);
   }
 

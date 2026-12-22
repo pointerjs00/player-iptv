@@ -12,7 +12,7 @@ import '../../tarefas/servico_tarefas.dart';
 import '../../verificar/servico.dart';
 import '../atualizar/fluxo_atualizar.dart';
 import '../design/mensagens.dart';
-import '../design/design.dart' show EstadoLista, estadoDe;
+import '../design/design.dart' show EstadoLista, Tokens, duracaoAnimada, ecraTv, estadoDe;
 import '../gestor/painel_atividade.dart';
 import '../novidades.dart';
 import 'barra_seccoes.dart';
@@ -66,14 +66,14 @@ class SeccaoAtual extends InheritedWidget {
   bool updateShouldNotify(SeccaoAtual old) => seccao != old.seccao;
 }
 
-/// A casca da app: Ver TV, Gestor e Definições. Nos ecrãs largos (900 px ou mais, e na TV) as secções ficam
-/// numa barra lateral ([BarraSeccoes]); no telemóvel, numa NavigationBar em baixo. As três
+/// A casca da app: Ver TV, Gestor e Definições. A partir de 600 px (e na TV) as secções ficam numa barra
+/// lateral ([BarraSeccoes]), só com os ícones até aos 1008; no telemóvel, numa NavigationBar em baixo. As três
 /// vivem num IndexedStack: cada uma guarda o estado (pesquisa, posição, campos) ao trocar.
 ///
 /// Comando: ESQUERDA no controlo mais à esquerda do conteúdo (ou CIMA no de cima) vai à
 /// secção ativa na barra; na barra CIMA/BAIXO andam entre as secções, OK mostra a secção e
 /// DIREITA volta ao controlo onde se estava nela. Voltar fora de Ver TV vai para Ver TV; em
-/// Ver TV (Android) pede "Carrega outra vez em Voltar para sair".
+/// Ver TV (Android) volta ao topo e, já lá, sai. Só pede confirmação com trabalho a correr (sair parava-o).
 class TelaPrincipal extends StatefulWidget {
   const TelaPrincipal({super.key, required this.verTv, required this.gestor, required this.definicoes,
       this.jogos, this.inicial = Seccao.verTv, this.sair = SystemNavigator.pop, this.tarefas, this.verificacao, this.rotina, this.enviarBoas,
@@ -131,6 +131,15 @@ class TelaPrincipal extends StatefulWidget {
     };
   }
 
+  /// Põe o foco no primeiro controlo da secção de `context` (esquece onde estava).
+  static void focarPrimeiro(BuildContext context) {
+    final s = context.getInheritedWidgetOfExactType<_SeccaoDoEcra>()?.seccao;
+    final casca = context.findAncestorStateOfType<_TelaPrincipalState>();
+    if (s == null || casca == null || casca._atual != s) return;
+    casca._ultimo.remove(s);
+    casca._focarConteudo();
+  }
+
   /// Onde fica o foco na primeira vez que se entra na secção de `context` (sem isto, no controlo mais
   /// acima). Devolve a função que tira o registo.
   static VoidCallback aoEntrar(BuildContext context, VoidCallback focar) {
@@ -147,7 +156,11 @@ class TelaPrincipal extends StatefulWidget {
   State<TelaPrincipal> createState() => _TelaPrincipalState();
 }
 
-class _TelaPrincipalState extends State<TelaPrincipal> {
+class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProviderStateMixin {
+  /// A secção nova aparece a esbater (a anterior sai logo: nunca se veem duas).
+  late final _entrada = AnimationController(vsync: this, value: 1);
+  late final _opacidade = CurvedAnimation(parent: _entrada, curve: Tokens.curva);
+
   late Seccao _atual = widget.inicial;
 
   /// As secções à vista, pela ordem da barra.
@@ -184,7 +197,13 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
 
   /// Android/TV: Voltar em Ver TV não fecha logo a app. No Windows a janela fecha-se pelo
   /// botão de fechar, como sempre.
-  bool get _confirmarSaida => defaultTargetPlatform == TargetPlatform.android;
+  bool get _tratarSaida => defaultTargetPlatform == TargetPlatform.android;
+
+  /// Sair agora parava a verificação ou uma tarefa a meio.
+  bool get _aTrabalhar =>
+      (widget.verificacao?.ocupado ?? false) ||
+      (widget.rotina?.aCorrer ?? false) ||
+      (widget.tarefas?.emCurso.isNotEmpty ?? false);
 
   @override
   void initState() {
@@ -349,6 +368,8 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_focoMudou);
+    _opacidade.dispose();
+    _entrada.dispose();
     _podeSair?.cancel();
     _subTarefas?.cancel();
     widget.verificacao?.removeListener(_aoMudarVerificacao);
@@ -421,6 +442,14 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     final naBarra = _focosBarra.any((f) => f.hasPrimaryFocus);
     if (s != _atual) {
       setState(() => _atual = s);
+      final d = duracaoAnimada(context, Tokens.duracaoMedia);
+      if (d == Duration.zero) {
+        _entrada.value = 1;
+      } else {
+        _entrada
+          ..duration = d
+          ..forward(from: 0);
+      }
       // depois do frame: a secção nova já é a atual
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _mensagens.reverAcao();
@@ -439,8 +468,11 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   }
 
   /// A partir desta largura (lógica) as secções ficam na barra lateral; abaixo, numa
-  /// NavigationBar em baixo. A Android TV (960) fica com a barra lateral.
-  static const larguraBarraLateral = 900.0;
+  /// NavigationBar em baixo.
+  static const larguraBarraLateral = 600.0;
+
+  /// A partir daqui a barra lateral tem os nomes por baixo dos ícones (na TV, sempre).
+  static const larguraBarraComNomes = 1008.0;
 
   bool _largo(BuildContext context) => MediaQuery.sizeOf(context).width >= larguraBarraLateral;
 
@@ -497,13 +529,13 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       _mudar(Seccao.verTv, focar: true);
       return;
     }
-    if (_podeSair?.isActive ?? false) {
-      _podeSair!.cancel();
+    if (!_aTrabalhar || (_podeSair?.isActive ?? false)) {
+      _podeSair?.cancel();
       widget.sair();
       return;
     }
     _podeSair = Timer(_tempoSair, () {});
-    _mensagens.mostrar(tr('Carrega outra vez em Voltar para sair'), duracao: _tempoSair);
+    _mensagens.mostrar(tr('Há listas a ser tratadas: sair para o trabalho. Carrega outra vez em Voltar para sair.'), duracao: _tempoSair);
   }
 
   @override
@@ -551,8 +583,8 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   Widget _casca(BuildContext context, bool largo, Widget conteudo) {
     final seccoes = _seccoes;
     return PopScope(
-        // Voltar: fora de Ver TV vai para Ver TV; em Ver TV (Android) pede confirmação
-        canPop: _atual == Seccao.verTv && !_confirmarSaida,
+        // Voltar: fora de Ver TV vai para Ver TV; em Ver TV (Android) volta ao topo ou sai
+        canPop: _atual == Seccao.verTv && !_tratarSaida,
         onPopInvokedWithResult: (saiu, _) {
           if (!saiu) _voltar(context);
         },
@@ -569,13 +601,15 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
                       child: BarraSeccoes(
                         seccoes: seccoes,
                         atual: _atual,
+                        soIcones: !ecraTv(context) &&
+                            MediaQuery.sizeOf(context).width < larguraBarraComNomes,
                         focos: _focosBarra,
                         aoEscolher: (s) => _mudar(s, focar: false),
                       ),
                     ),
-                    Expanded(child: conteudo),
+                    Expanded(child: FadeTransition(opacity: _opacidade, child: conteudo)),
                   ])
-                : conteudo,
+                : FadeTransition(opacity: _opacidade, child: conteudo),
           ),
           bottomNavigationBar: largo
               ? null

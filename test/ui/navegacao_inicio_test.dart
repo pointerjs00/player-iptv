@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
+import 'package:player_iptv/tarefas/servico_tarefas.dart';
 import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
@@ -24,8 +26,9 @@ final _conteudo = ConteudoLista(['Portugal', 'Desporto'], const [
 ]);
 
 /// Ver TV dentro da casca (o Voltar e a confirmação da saída são da casca).
-Widget _casca(Biblioteca bib, VoidCallback sair) => TelaPrincipal(
-    verTv: TelaInicio(biblioteca: bib), gestor: const SizedBox(), definicoes: const SizedBox(), sair: sair);
+Widget _casca(Biblioteca bib, VoidCallback sair, {ServicoTarefas? tarefas}) => TelaPrincipal(
+    verTv: TelaInicio(biblioteca: bib), gestor: const SizedBox(), definicoes: const SizedBox(), sair: sair,
+    tarefas: tarefas);
 
 void main() {
   late Directory pasta;
@@ -109,37 +112,58 @@ void main() {
     });
   });
 
-  group('confirmar a saída', () {
-    testWidgets('Voltar em Ver TV pede "Carrega outra vez em Voltar para sair"; a segunda vez em 2 s sai',
-        (t) async {
+  group('sair', () {
+    testWidgets('Voltar em Ver TV, no topo, sai logo (norma da Android TV)', (t) async {
       tamanho(t);
       var saidas = 0;
       await t.pumpWidget(_app(_casca(bib, () => saidas++)));
       await t.pumpAndSettle();
-      await t.binding.handlePopRoute();
-      await t.pump();
-      expect(find.text('Carrega outra vez em Voltar para sair'), findsOneWidget);
-      expect(saidas, 0);
-      await t.pump(const Duration(milliseconds: 500));
       await t.binding.handlePopRoute();
       await t.pump();
       expect(saidas, 1);
     });
 
-    testWidgets('passados 2 s volta a pedir', (t) async {
+    testWidgets('a meio da página, Voltar vai primeiro ao topo e o foco ao primeiro cartão', (t) async {
       tamanho(t);
+      await t.runAsync(() => bib.adicionar(
+          [for (var i = 0; i < 60; i++) Importada(contaDeLinha('http://s$i.com/l.m3u')!)]));
       var saidas = 0;
       await t.pumpWidget(_app(_casca(bib, () => saidas++)));
       await t.pumpAndSettle();
+      final pagina = Scrollable.of(t.element(find.byKey(const Key('fila-filtros')))).position;
+      pagina.jumpTo(900);
+      await t.pumpAndSettle();
       await t.binding.handlePopRoute();
-      await t.pump(const Duration(milliseconds: 2100));
-      await t.binding.handlePopRoute();
-      await t.pump();
+      await t.pumpAndSettle();
       expect(saidas, 0);
-      expect(find.text('Carrega outra vez em Voltar para sair'), findsOneWidget);
+      expect(pagina.pixels, 0);
       await t.binding.handlePopRoute();
       await t.pump();
       expect(saidas, 1);
+    });
+
+    testWidgets('com trabalho a correr pede confirmação; a segunda vez em 2 s sai', (t) async {
+      tamanho(t);
+      final tarefas = ServicoTarefas();
+      addTearDown(tarefas.dispose);
+      final fim = Completer<String>();
+      tarefas.iniciar('A importar', (_) => fim.future);
+      var saidas = 0;
+      await t.pumpWidget(_app(_casca(bib, () => saidas++, tarefas: tarefas)));
+      await t.pump(const Duration(seconds: 1));
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(find.textContaining('Carrega outra vez em Voltar para sair'), findsOneWidget);
+      expect(saidas, 0);
+      await t.pump(const Duration(milliseconds: 2100));
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(saidas, 0, reason: 'passados 2 s volta a pedir');
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(saidas, 1);
+      fim.complete('feito');
+      await t.pump(const Duration(seconds: 9));
     });
 
     testWidgets('num ecrã por cima (canais), Voltar só fecha esse ecrã', (t) async {
@@ -158,7 +182,7 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(find.byType(TelaConteudo), findsNothing);
-      expect(find.text('Carrega outra vez em Voltar para sair'), findsNothing);
+      expect(find.textContaining('Carrega outra vez'), findsNothing);
       expect(saidas, 0);
     });
 
@@ -170,7 +194,7 @@ void main() {
       await t.pumpAndSettle();
       await t.binding.handlePopRoute();
       await t.pump();
-      expect(find.text('Carrega outra vez em Voltar para sair'), findsNothing);
+      expect(find.textContaining('Carrega outra vez'), findsNothing);
       debugDefaultTargetPlatformOverride = null;
     });
   });

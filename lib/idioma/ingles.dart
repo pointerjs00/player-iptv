@@ -1050,8 +1050,6 @@ const textosIngles = <String, String>{
       'Manager',
   'Verificação parada. Nenhuma lista chegou ao fim.':
       'Check stopped. No list finished.',
-  'Carrega outra vez em Voltar para sair':
-      'Press Back again to exit',
   'hoje às {0}':
       'today at {0}',
   'ontem às {0}':
@@ -1157,8 +1155,6 @@ const textosIngles = <String, String>{
       'video received',
   'Favoritos · {0}':
       'Favourites · {0}',
-  'Pesquisar listas':
-      'Search lists',
   'Ordenar: {0}':
       'Sort: {0}',
   'Listas · {0}':
@@ -2255,6 +2251,18 @@ const textosIngles = <String, String>{
       'Sorting…',
   'escondido':
       'hidden',
+  'Pesquisar listas e canais':
+      'Search playlists and channels',
+  'Nada com «{0}» nas listas nem nos canais.':
+      'Nothing matching “{0}” in your playlists or channels.',
+  'Canais · {0}':
+      'Channels · {0}',
+  'Há listas a ser tratadas: sair para o trabalho. Carrega outra vez em Voltar para sair.':
+      'Playlists are still being processed and leaving stops that. Press Back again to exit.',
+  'editar':
+      'edit',
+  'remover':
+      'remove',
   if (!edicaoPartilha) ...{
     'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
         'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',

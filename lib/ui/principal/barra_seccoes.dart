@@ -18,7 +18,7 @@ const rotulosSeccoes = {
 /// secção, o ícone com um rótulo curto por baixo; a secção à vista fica num cartão branco. As
 /// setas dentro da barra e a passagem para o conteúdo tratam-se em [TelaPrincipal].
 class BarraSeccoes extends StatelessWidget {
-  const BarraSeccoes({super.key, required this.atual, required this.aoEscolher, this.focos,
+  const BarraSeccoes({super.key, required this.atual, required this.aoEscolher, this.focos, this.soIcones = false,
       this.seccoes = const [Seccao.verTv, Seccao.gestor, Seccao.definicoes]});
 
   /// As secções à vista, pela ordem.
@@ -26,6 +26,10 @@ class BarraSeccoes extends StatelessWidget {
 
   /// A largura da barra.
   static const largura = 112.0;
+  static const larguraSoIcones = 72.0;
+
+  /// Sem os nomes (janela média): ficam na dica do rato.
+  final bool soIcones;
 
   /// A secção à vista.
   final Seccao atual;
@@ -37,16 +41,23 @@ class BarraSeccoes extends StatelessWidget {
   final List<FocusNode>? focos;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: largura,
+  Widget build(BuildContext context) {
+    // um telemóvel deitado: sem o logótipo, para as secções caberem
+    final baixo = MediaQuery.sizeOf(context).height < 480 && !ecraTv(context);
+    return SizedBox(
+        width: soIcones ? larguraSoIcones : largura,
         child: Material(
           color: Tokens.fundo.withValues(alpha: .6),
           shape: const Border(right: BorderSide(color: Tokens.bordaVidro)),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Tokens.e16, 28, Tokens.e16, Tokens.e16),
+            padding: soIcones
+                ? EdgeInsets.fromLTRB(10, baixo ? Tokens.e12 : 28, 10, Tokens.e12)
+                : const EdgeInsets.fromLTRB(Tokens.e16, 28, Tokens.e16, Tokens.e16),
             children: [
-              const Center(child: MarcaApp()),
-              const SizedBox(height: 28),
+              if (!baixo) ...[
+                const Center(child: MarcaApp()),
+                const SizedBox(height: 28),
+              ],
               for (final s in seccoes)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -54,6 +65,7 @@ class BarraSeccoes extends StatelessWidget {
                     rotulo: tr(rotulosSeccoes[s]!.$1),
                     icone: rotulosSeccoes[s]!.$2,
                     ativa: s == atual,
+                    soIcone: soIcones,
                     focusNode: focos?[s.index],
                     aoEscolher: () => aoEscolher(s),
                   ),
@@ -62,26 +74,27 @@ class BarraSeccoes extends StatelessWidget {
           ),
         ),
       );
+  }
 }
 
 /// Uma secção da barra: o ícone e o rótulo por baixo. A ativa é um cartão branco com o texto
 /// escuro (a mudança de secção anima a cor); o foco do comando tem a mira, como o resto da app.
 class _ItemSeccao extends StatelessWidget {
   const _ItemSeccao({required this.rotulo, required this.icone, required this.ativa, required this.aoEscolher,
-      this.focusNode});
+      this.focusNode, this.soIcone = false});
 
   final String rotulo;
   final IconData icone;
-  final bool ativa;
+  final bool ativa, soIcone;
   final VoidCallback aoEscolher;
   final FocusNode? focusNode;
 
-  static const raio = 22.0;
+  double get raio => soIcone ? 16 : 22;
 
   @override
   Widget build(BuildContext context) {
     final cor = ativa ? Tokens.fundo : Tokens.texto2;
-    return RealceFoco(
+    final item = RealceFoco(
       raio: raio,
       construir: (context, aoMudarFoco) => AnimatedContainer(
         duration: duracaoAnimada(context, Tokens.duracaoMedia),
@@ -101,21 +114,25 @@ class _ItemSeccao extends StatelessWidget {
             onTap: aoEscolher,
             borderRadius: BorderRadius.circular(raio),
             child: SizedBox(
-              height: 78,
+              height: soIcone ? 52 : 78,
               width: double.infinity,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(icone, color: cor, size: 24),
-                const SizedBox(height: 6),
-                Text(rotulo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, fontWeight: ativa ? FontWeight.w700 : FontWeight.w600, color: cor)),
+                if (!soIcone) ...[
+                  const SizedBox(height: 6),
+                  Text(rotulo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, fontWeight: ativa ? FontWeight.w700 : FontWeight.w600, color: cor)),
+                ],
               ]),
             ),
           ),
         ),
       ),
     );
+    // a dica do rato é também o nome para os leitores de ecrã
+    return soIcone ? Tooltip(message: rotulo, child: item) : item;
   }
 }
 
