@@ -383,6 +383,7 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
         await b._ficheiro.copy('${b._ficheiro.path}.bak');
       }
     }
+    await b._limparRetirados();
     return b;
   }
 
@@ -447,6 +448,64 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     if (await f.exists()) await f.delete();
     await guardar();
   }
+
+  /// Tira várias listas de uma vez e devolve como as repor (nos mesmos lugares, com os favoritos, o
+  /// nome, os grupos e os canais guardados). Os canais ficam à parte até ao próximo `tirar`.
+  Future<Future<void> Function()> tirar(Iterable<String> ids) async {
+    final fora = ids.toSet();
+    final antes = [for (final (i, l) in _listas.indexed) if (fora.contains(l.id)) (i, l)];
+    final visto = _ultimoVisto;
+    _listas.removeWhere((l) => fora.contains(l.id));
+    if (visto != null && fora.contains(visto.lista)) _ultimoVisto = null;
+    void repor() {
+      for (final (i, l) in antes) {
+        // a mesma conta pode ter voltado a entrar entretanto: fica a antiga, que tem os favoritos
+        _listas.removeWhere((x) => chave(x.conta) == chave(l.conta));
+        _listas.insert(min(i, _listas.length), l);
+      }
+      _ultimoVisto ??= visto;
+    }
+
+    try {
+      await guardar();
+    } catch (_) {
+      repor();
+      notifyListeners();
+      rethrow;
+    }
+    await _limparRetirados();
+    for (final (_, l) in antes) {
+      await _mudarCanais(_ficheiroCanais(l.id), _ficheiroRetirado(l.id));
+    }
+    return () async {
+      repor();
+      for (final (_, l) in antes) {
+        await _mudarCanais(_ficheiroRetirado(l.id), _ficheiroCanais(l.id));
+      }
+      await guardar();
+    };
+  }
+
+  Directory get _pastaRetirados => Directory('${_pasta.path}${Platform.pathSeparator}canais_retirados');
+  File _ficheiroRetirado(String id) => File('${_pastaRetirados.path}${Platform.pathSeparator}$id.json');
+
+  Future<void> _limparRetirados() async {
+    try {
+      if (await _pastaRetirados.exists()) await _pastaRetirados.delete(recursive: true);
+    } on FileSystemException {
+      // fica para a próxima
+    }
+  }
+
+  Future<void> _mudarCanais(File de, File para) => _emFila(() async {
+        try {
+          if (!await de.exists()) return;
+          await para.parent.create(recursive: true);
+          await de.rename(para.path);
+        } on FileSystemException {
+          // só se perde a cache: os canais pedem-se ao abrir a lista
+        }
+      });
 
   /// Muda a conta e o nome próprio de uma lista ('' = o nome gerado). Se a chave da conta mudar
   /// (é outra conta), a cache de canais e o último resultado saem; com a mesma chave (por

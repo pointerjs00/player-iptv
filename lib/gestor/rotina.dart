@@ -1,0 +1,410 @@
+/// «Atualizar tudo»: procura listas nas fontes escolhidas, verifica-as com as de Ver TV e manda para
+/// lá as que servem, à medida que aparecem. Vive fora dos ecrãs (continua ao sair do Gestor); o
+/// estado não sobrevive ao fecho da app, as listas e os resultados sim.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../dados/area_gestor.dart';
+import '../dados/biblioteca.dart';
+import '../dados/preferencias.dart';
+import '../importar/importar.dart';
+import '../importar/pesquisa_fontes.dart';
+import '../modelo/conta.dart';
+import '../rede/http.dart';
+import '../verificar/servico.dart';
+
+enum FaseRotina {
+  /// Ainda não correu (ou parou antes de encontrar alguma coisa).
+  parada,
+  aProcurar,
+  aVerificar,
+
+  /// Carregou-se em Parar com listas por verificar.
+  interrompida,
+  fim,
+}
+
+class Rotina extends ChangeNotifier {
+  Rotina({
+    required this.biblioteca,
+    required this.area,
+    required this.servico,
+    this.pesquisa = const PesquisaFontes(),
+    Preferencias? preferencias,
+    this.espera = const Duration(seconds: 3),
+    DateTime Function()? agora,
+  })  : _prefs = preferencias,
+        _agora = agora ?? DateTime.now {
+    servico.aoConcluir.add(_concluiu);
+    servico.addListener(_aoMudarServico);
+    biblioteca.addListener(_aoMudarListas);
+    _paragens = servico.paragens;
+  }
+
+  final Biblioteca biblioteca;
+  final AreaGestor area;
+  final ServicoVerificacao servico;
+  final PesquisaFontes pesquisa;
+  final Preferencias? _prefs;
+  final DateTime Function() _agora;
+
+  /// Quanto se juntam resultados antes de os enviar (cada envio grava a biblioteca inteira).
+  final Duration espera;
+
+  Preferencias get _opcoes => _prefs ?? Preferencias.atual;
+
+  FaseRotina _fase = FaseRotina.parada;
+  FaseRotina get fase => _fase;
+  bool get aCorrer => _fase == FaseRotina.aProcurar || _fase == FaseRotina.aVerificar;
+
+  /// Os sites e canais onde vai procurar.
+  List<Fonte> get fontes => [
+        for (final s in _opcoes.sitesDaRotina) Fonte.site(s),
+        for (final c in _opcoes.canaisDaRotina) Fonte.telegram(c),
+      ];
+
+  bool get _comVerTv => _opcoes.fontesVerTv && biblioteca.listas.isNotEmpty;
+  bool get semFontes => fontes.isEmpty && !_comVerTv;
+
+  /// Um intervalo escolhido no calendário: vale só para a próxima vez.
+  (DateTime, DateTime)? get soDestaVez => _soDestaVez;
+  (DateTime, DateTime)? _soDestaVez;
+  set soDestaVez((DateTime, DateTime)? v) {
+    _soDestaVez = v;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ procurar
+
+  /// A fonte a ser lida (o índice em [aLer]) e quantas listas já se encontraram.
+  int fonteAtual = 0, encontradas = 0;
+  List<Fonte> aLer = const [];
+
+  /// As que não se conseguiram ler nesta rotina.
+  List<ResultadoFonte> fontesFalhadas = const [];
+
+  /// Está a repetir as fontes que falharam (com a verificação a correr ou já no fim).
+  bool aRepetir = false;
+
+  late (DateTime, DateTime) _datas;
+  int _paragens = 0;
+
+  /// Muda a cada rotina, e ao parar: a pesquisa que ficou para trás já não mexe em nada.
+  int _corrida = 0;
+
+  Future<void> atualizarTudo() async {
+    if (aCorrer || aRepetir || semFontes) return;
+    final minha = ++_corrida;
+    _datas = _soDestaVez ?? _opcoes.periodoFontes.datas(_agora());
+    _soDestaVez = null;
+    _ids.clear();
+    _resultados.clear();
+    _novas.clear();
+    _acabadas.clear();
+    _porEnviar.clear();
+    fontesFalhadas = const [];
+    erroEnvio = null;
+    _verTvNoInicio = {for (final l in biblioteca.listas) chave(l.conta)};
+    aLer = fontes;
+    final comVerTv = _comVerTv;
+    fonteAtual = encontradas = 0;
+    _fase = FaseRotina.aProcurar;
+    notifyListeners();
+    final List<Importada> achadas;
+    try {
+      achadas = await _procurar(aLer, minha);
+    } on Cancelado {
+      if (minha == _corrida) _acabarSemListas();
+      return;
+    }
+    if (minha != _corrida) return;
+    await _verificar([...achadas, if (comVerTv) ...biblioteca.listas.map(daVerTv)], minha);
+  }
+
+  Future<List<Importada>> _procurar(List<Fonte> quais, int minha) async {
+    final r = await pesquisa.procurar(quais, _datas.$1, _datas.$2, aoProgresso: (i, _, n) {
+      if (minha != _corrida || (fonteAtual == i && encontradas == n)) return;
+      fonteAtual = i;
+      encontradas = n;
+      notifyListeners();
+    }, cancelado: () => minha != _corrida);
+    if (minha != _corrida) throw Cancelado();
+    fontesFalhadas = [for (final x in r) if (x.falhou) x];
+    return [for (final x in r) ...x.listas];
+  }
+
+  void _acabarSemListas() {
+    _fase = FaseRotina.parada;
+    notifyListeners();
+  }
+
+  /// Lê outra vez as fontes que falharam e junta o que derem a esta rotina.
+  Future<void> repetirFalhadas() async {
+    if (fontesFalhadas.isEmpty || aRepetir || _fase == FaseRotina.aProcurar) return;
+    final minha = _corrida;
+    aRepetir = true;
+    aLer = [for (final f in fontesFalhadas) f.fonte];
+    fonteAtual = encontradas = 0;
+    notifyListeners();
+    try {
+      final achadas = await _procurar(aLer, minha);
+      aRepetir = false;
+      await _verificar(achadas, minha);
+    } on Cancelado {
+      // parada entretanto: as outras fontes falhadas ficam como estavam
+    } finally {
+      aRepetir = false;
+      if (minha == _corrida) {
+        _verSeAcabou();
+        notifyListeners();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ verificar
+
+  /// As listas desta rotina (ids do Gestor) e o resultado das que já acabaram.
+  final _ids = <String>{};
+  final _resultados = <String, String>{};
+
+  /// As contas que estavam em Ver TV quando a rotina começou.
+  Set<String> _verTvNoInicio = const {};
+
+  /// Não rever as contas enquanto se põem as listas na fila (uma a uma).
+  bool _aJuntar = false;
+
+  int get total => _ids.length;
+  int get feitas => _resultados.length;
+  int get porVerificar => total - feitas;
+  int _n(String estado) => _resultados.values.where((e) => e == estado).length;
+  int get funcionam => _n('funciona');
+  int get inconclusivas => _n('inconclusivo');
+  int get falharam => _n('nao_funciona');
+
+  Future<void> _verificar(List<Importada> achadas, int minha) async {
+    final chaves = {for (final i in achadas) chave(i.conta)};
+    try {
+      await area.adicionar(achadas);
+    } catch (e) {
+      // disco cheio: as listas estão no Gestor em memória e verificam-se na mesma
+      erroEnvio = descreverErro(e);
+    }
+    if (minha != _corrida) return;
+    final listas = [
+      for (final l in area.listas)
+        if (chaves.contains(chave(l.conta)) && !_resultados.containsKey(l.id) && !_ids.contains(l.id)) l,
+    ];
+    _ids.addAll([for (final l in listas) l.id]);
+    _fase = FaseRotina.aVerificar;
+    _porNaFila(listas);
+  }
+
+  void _porNaFila(List<Lista> listas) {
+    _paragens = servico.paragens;
+    _aJuntar = true;
+    unawaited(servico.verificarVarias(listas));
+    _aJuntar = false;
+    _aoMudarServico();
+    notifyListeners();
+  }
+
+  void _concluiu(String id) {
+    if (!_ids.contains(id) || _resultados.containsKey(id)) return;
+    final l = area.porId(id);
+    if (l == null) return;
+    _resultados[id] = l.ultima?.estado ?? 'inconclusivo';
+    _porEnviar.add(id);
+    if (_porEnviar.length == 1 || _temporizador == null) {
+      _temporizador?.cancel();
+      _temporizador = Timer(espera, _enviar);
+    }
+    if (_resultados[id] == 'funciona') _acabadas.insert(0, chave(l.conta));
+    notifyListeners();
+    _verSeAcabou();
+  }
+
+  bool _pausada = false;
+
+  void _aoMudarServico() {
+    if (_aJuntar) return;
+    if (servico.emPausa != _pausada) {
+      _pausada = servico.emPausa;
+      if (_pausada) unawaited(_enviar());
+    }
+    if (_fase != FaseRotina.aVerificar) return;
+    if (servico.paragens != _paragens) {
+      _interrompida();
+      return;
+    }
+    // as que se cancelaram ou se removeram do Gestor deixam de contar
+    final antes = _ids.length;
+    _ids.removeWhere((id) => !_resultados.containsKey(id) && !servico.aVerificar(id));
+    if (_ids.length != antes) notifyListeners();
+    _verSeAcabou();
+  }
+
+  void _interrompida() {
+    _paragens = servico.paragens;
+    _corrida++; // uma fonte a ser lida outra vez também pára
+    aRepetir = false;
+    _fase = porVerificar == 0 ? FaseRotina.fim : FaseRotina.interrompida;
+    unawaited(_enviar());
+    notifyListeners();
+  }
+
+  /// Só se diz «Pronto» com as últimas já em Ver TV.
+  void _verSeAcabou() {
+    if (_fase != FaseRotina.aVerificar || aRepetir || porVerificar > 0) return;
+    final minha = _corrida;
+    unawaited(_enviar().then((_) {
+      if (minha != _corrida || _fase != FaseRotina.aVerificar || aRepetir || porVerificar > 0) return;
+      _fase = FaseRotina.fim;
+      notifyListeners();
+    }));
+  }
+
+  /// Pára tudo: a pesquisa, ou a verificação inteira (também a que se pediu à mão).
+  void parar() {
+    if (_fase == FaseRotina.aProcurar) {
+      _corrida++;
+      _acabarSemListas();
+    } else {
+      servico.parar();
+    }
+  }
+
+  /// Verifica as que ficaram por verificar quando se parou.
+  Future<void> continuar() async {
+    if (_fase != FaseRotina.interrompida) return;
+    final minha = _corrida;
+    _fase = FaseRotina.aVerificar;
+    _paragens = servico.paragens;
+    _aJuntar = true; // as que ainda estão a sair não contam como canceladas
+    notifyListeners();
+    await _livre();
+    _aJuntar = false;
+    if (minha != _corrida || _fase != FaseRotina.aVerificar) return;
+    if (servico.paragens != _paragens) return _interrompida();
+    _porNaFila([for (final l in area.listas) if (_ids.contains(l.id) && !_resultados.containsKey(l.id)) l]);
+  }
+
+  /// As que Parar interrompeu demoram um instante a sair: até lá não entram outra vez na fila.
+  Future<void> _livre() async {
+    if (!servico.ocupado) return;
+    final c = Completer<void>();
+    void ver() {
+      if (!servico.ocupado && !c.isCompleted) c.complete();
+    }
+
+    servico.addListener(ver);
+    await c.future;
+    servico.removeListener(ver);
+  }
+
+  // ------------------------------------------------------------------ enviar
+
+  final _porEnviar = <String>{};
+  final _novas = <String>{};
+  final _acabadas = <String>[];
+  Timer? _temporizador;
+  Future<void> _envios = Future.value();
+
+  /// O último envio não se conseguiu gravar (null = tudo bem). Tenta-se outra vez no seguinte.
+  String? erroEnvio;
+
+  Future<void> _enviar() {
+    _temporizador?.cancel();
+    _temporizador = null;
+    if (_porEnviar.isEmpty) return _envios;
+    return _envios = _envios.then((_) => _enviarJa());
+  }
+
+  Future<void> _enviarJa() async {
+    final ids = Set.of(_porEnviar);
+    _porEnviar.clear();
+    final la = {for (final l in biblioteca.listas) chave(l.conta)};
+    final listas = [
+      for (final id in ids)
+        if (area.porId(id) case final l? when _serve(l, la)) l,
+    ];
+    if (listas.isEmpty) return;
+    try {
+      await biblioteca.receber(listas, ModoEnvio.adicionar, canaisDe: area.canaisGuardados);
+      _novas.addAll([for (final l in listas) if (!la.contains(chave(l.conta))) chave(l.conta)]);
+      erroEnvio = null;
+    } catch (e) {
+      erroEnvio = descreverErro(e);
+      _porEnviar.addAll(ids);
+    }
+    notifyListeners();
+  }
+
+  /// As que já lá estão recebem o resultado, seja qual for; das outras só vão as boas (e as
+  /// inconclusivas, se assim se escolheu). Uma que se tirou de Ver TV a meio não volta.
+  bool _serve(Lista l, Set<String> emVerTv) {
+    final k = chave(l.conta);
+    if (emVerTv.contains(k)) return true;
+    if (_verTvNoInicio.contains(k)) return false;
+    return switch (l.ultima?.estado) {
+      'funciona' => true,
+      'inconclusivo' => _opcoes.enviarInconclusivas,
+      _ => false,
+    };
+  }
+
+  // ------------------------------------------------------------------ o que se mostra
+
+  Set<String> get _chavesDaRotina =>
+      {for (final id in _resultados.keys) if (area.porId(id) case final l?) chave(l.conta)};
+
+  List<Lista> _emVerTv(String estado) {
+    final minhas = _chavesDaRotina;
+    return [
+      for (final l in biblioteca.listas)
+        if (l.ultima?.estado == estado && minhas.contains(chave(l.conta))) l,
+    ];
+  }
+
+  /// As desta rotina que estão em Ver TV e funcionam (ou ficaram inconclusivas).
+  int get boasEmVerTv => _emVerTv('funciona').length;
+  int get inconclusivasEmVerTv => _emVerTv('inconclusivo').length;
+
+  /// Quantas entraram em Ver TV com esta rotina.
+  int get novas => _novas.length;
+
+  /// As que já estavam em Ver TV quando começou e deixaram de funcionar.
+  List<Lista> get deixaramDeFuncionar =>
+      [for (final l in _emVerTv('nao_funciona')) if (_verTvNoInicio.contains(chave(l.conta))) l];
+
+  /// As listas de Ver TV que esta rotina viu funcionar, a mais recente primeiro.
+  List<Lista> get acabadas {
+    if (_acabadas.isEmpty) return const [];
+    final porChave = {for (final l in biblioteca.listas) chave(l.conta): l};
+    return [for (final k in _acabadas) if (porChave[k] case final l? when l.ultima?.estado == 'funciona') l];
+  }
+
+  void _aoMudarListas() {
+    if (_fase != FaseRotina.parada) notifyListeners();
+  }
+
+  bool _fechada = false;
+
+  @override
+  void notifyListeners() {
+    if (!_fechada) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _fechada = true;
+    _corrida++;
+    _temporizador?.cancel();
+    servico.aoConcluir.remove(_concluiu);
+    servico.removeListener(_aoMudarServico);
+    biblioteca.removeListener(_aoMudarListas);
+    super.dispose();
+  }
+}

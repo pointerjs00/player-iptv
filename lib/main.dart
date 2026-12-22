@@ -19,6 +19,7 @@ import 'desporto/indice_canais.dart';
 import 'desporto/preferencias_jogos.dart';
 import 'desporto/servico_jogos.dart';
 import 'direto/sessao_direto.dart';
+import 'gestor/rotina.dart';
 import 'edicao.dart';
 import 'janelas/janela_player.dart';
 import 'janelas/sinal_player.dart';
@@ -207,6 +208,8 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   late final _servicoPlayer = ServicoVerificacao(widget.biblioteca, ritmo: _ritmo);
   // ver um canal faz pausa na verificação do Gestor (a de uma lista, pedida em Ver TV, segue)
   late final PausaDuranteOPlayer _pausa;
+  // «Atualizar tudo» do Gestor: continua a correr ao sair do ecrã
+  late final _rotina = Rotina(biblioteca: widget.biblioteca, area: widget.area, servico: _servico);
   // trabalho longo fora dos ecrãs; os ecrãs só observam
   final _tarefas = ServicoTarefas();
   final _pedidoGestor = ValueNotifier<EcraGestor?>(null);
@@ -230,6 +233,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   void dispose() {
     idiomaApp.removeListener(_mudouIdioma);
     _pausa.dispose();
+    _rotina.dispose();
     _servico.parar();
     _servicoPlayer.parar();
     _tarefas.dispose();

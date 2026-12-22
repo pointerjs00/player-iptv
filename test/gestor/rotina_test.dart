@@ -1,0 +1,299 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:player_iptv/dados/area_gestor.dart';
+import 'package:player_iptv/dados/biblioteca.dart';
+import 'package:player_iptv/dados/preferencias.dart';
+import 'package:player_iptv/gestor/rotina.dart';
+import 'package:player_iptv/importar/importar.dart';
+import 'package:player_iptv/importar/pesquisa_fontes.dart';
+import 'package:player_iptv/modelo/canal.dart';
+import 'package:player_iptv/modelo/conta.dart';
+import 'package:player_iptv/protocolos/protocolo.dart';
+import 'package:player_iptv/rede/http.dart';
+import 'package:player_iptv/verificar/estado.dart';
+import 'package:player_iptv/verificar/servico.dart';
+import 'package:player_iptv/verificar/verificador.dart';
+
+const _sa = 'https://a.pt/', _sb = 'https://b.pt/';
+
+Conta _conta(String host) => contaDeLinha('http://$host.tv/get.php?username=u&password=p&type=m3u')!;
+String _host(Lista l) => Uri.parse(l.conta.endereco).host.replaceAll('.tv', '');
+
+/// Fontes falsas: o que cada uma dá (null = falha). Com [porta], espera por ela.
+class _Fontes extends PesquisaFontes {
+  _Fontes(this.dao);
+  final Map<String, List<String>?> dao;
+  Completer<void>? porta;
+  final lidas = <(String, DateTime, DateTime)>[];
+
+  @override
+  Future<ResultadoFonte> ler(Fonte f, DateTime inicio, DateTime fim,
+      {void Function(int encontradas)? aoProgresso, bool Function()? cancelado}) async {
+    lidas.add((f.valor, inicio, fim));
+    await porta?.future;
+    if (cancelado?.call() ?? false) throw Cancelado();
+    final l = dao[f.valor];
+    if (l == null) return ResultadoFonte(f, aviso: 'sem rede', falhou: true);
+    return ResultadoFonte(f, listas: [for (final h in l) Importada(_conta(h), null, f.origem)]);
+  }
+}
+
+/// O nome do servidor diz o resultado: «boa…», «inc…» (também na 2.ª volta), «presa…» só acaba com a
+/// porta; o resto não funciona.
+class _Falso extends Verificador {
+  _Falso() : super(pausaReteste: Duration.zero);
+  final comecadas = <String>[];
+  final porta = Completer<void>();
+
+  @override
+  Future<ResultadoVerificacao> verificarUmaVez(Conta conta, List<String> canaisTeste,
+      {Duration timeout = const Duration(seconds: 8), Cancelamento? cancelamento, Aviso? aviso}) async {
+    final h = Uri.parse(conta.endereco).host;
+    comecadas.add(h);
+    if (h.startsWith('presa')) {
+      while (!porta.isCompleted) {
+        cancelamento?.verificar();
+        await Future<void>.delayed(const Duration(milliseconds: 3));
+      }
+      return const ResultadoVerificacao(EstadoV.funciona, 'ok');
+    }
+    if (h.startsWith('boa')) return const ResultadoVerificacao(EstadoV.funciona, 'ok');
+    if (h.startsWith('inc')) return const ResultadoVerificacao(EstadoV.inconclusivo, 'demorou');
+    return const ResultadoVerificacao(EstadoV.naoFunciona, 'acesso recusado');
+  }
+}
+
+Future<void> _ate(bool Function() f) async {
+  final fim = DateTime.now().add(const Duration(seconds: 5));
+  while (!f() && DateTime.now().isBefore(fim)) {
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+  }
+  expect(f(), isTrue, reason: 'esperou 5 s');
+}
+
+void main() {
+  late Directory pasta;
+  late Biblioteca bib;
+  late AreaGestor area;
+  late Preferencias prefs;
+  late _Falso falso;
+  late ServicoVerificacao servico;
+  late _Fontes fontes;
+  late Rotina r;
+
+  Rotina criar(Map<String, List<String>?> dao, {Duration espera = const Duration(milliseconds: 5)}) {
+    fontes = _Fontes(dao);
+    falso = _Falso();
+    servico = ServicoVerificacao(bib,
+        colecao: area,
+        verificador: falso,
+        ritmo: RitmoHost(intervalo: Duration.zero),
+        preferencias: prefs,
+        aoLerCanais: area.guardarCanais);
+    r = Rotina(
+        biblioteca: bib,
+        area: area,
+        servico: servico,
+        pesquisa: fontes,
+        preferencias: prefs,
+        espera: espera,
+        agora: () => DateTime(2026, 3, 10, 20));
+    addTearDown(r.dispose);
+    return r;
+  }
+
+  setUp(() async {
+    pasta = Directory.systemTemp.createTempSync('rotina');
+    bib = await Biblioteca.abrir(pasta);
+    area = await AreaGestor.abrir(pasta);
+    prefs = Preferencias.omissao();
+    for (final s in prefs.sitesListas) {
+      prefs.removerSiteListas(s);
+    }
+    prefs
+      ..juntarSiteListas(_sa)
+      ..juntarSiteListas(_sb)
+      ..escolherFontes(sites: {_sa, _sb}, canais: {}, verTv: true);
+  });
+  tearDown(() {
+    try {
+      pasta.deleteSync(recursive: true);
+    } on FileSystemException {/* Windows */}
+  });
+
+  List<String> verTv() => [for (final l in bib.listas) _host(l)];
+
+  test('procura, verifica só o que encontrou e as de Ver TV, e envia as boas', () async {
+    await bib.adicionar([Importada(_conta('boa0'), null), Importada(_conta('ma0'), null)]);
+    await area.adicionar([Importada(_conta('boa9'), null)]);
+    criar({_sa: ['boa1', 'ma1'], _sb: ['boa1', 'inc1']});
+    expect(r.fase, FaseRotina.parada);
+    await r.atualizarTudo();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(falso.comecadas, isNot(contains('boa9.tv')), reason: 'as que já estavam no Gestor não se tocam');
+    expect(verTv(), ['boa0', 'ma0', 'boa1', 'inc1'], reason: 'nunca tira nenhuma e não envia as que falham');
+    expect(bib.listas[1].ultima!.estado, 'nao_funciona', reason: 'as que já lá estavam ficam com o resultado');
+    expect((r.total, r.feitas, r.funcionam, r.inconclusivas, r.falharam), (5, 5, 2, 1, 2));
+    expect((r.boasEmVerTv, r.inconclusivasEmVerTv, r.novas), (2, 1, 2));
+    expect([for (final l in r.deixaramDeFuncionar) _host(l)], ['ma0']);
+    expect({for (final l in r.acabadas) _host(l)}, {'boa0', 'boa1'});
+    expect({for (final l in fontes.lidas) (l.$2, l.$3)}, {(DateTime(2026, 3, 10), DateTime(2026, 3, 10))});
+  });
+
+  test('as boas ficam em Ver TV sem esperar pelo fim; as inconclusivas só depois da 2.ª volta', () async {
+    criar({_sa: ['boa1', 'presa1', 'inc1'], _sb: []});
+    unawaited(r.atualizarTudo());
+    await _ate(() => verTv().contains('boa1'));
+    expect(r.fase, FaseRotina.aVerificar);
+    expect(verTv(), isNot(contains('presa1')));
+    falso.porta.complete();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(verTv().toSet(), {'boa1', 'inc1', 'presa1'});
+    expect(falso.comecadas.where((h) => h == 'inc1.tv').length, 2);
+  });
+
+  test('com «enviar também as inconclusivas» desligado, ficam no Gestor', () async {
+    prefs.enviarInconclusivas = false;
+    criar({_sa: ['boa1', 'inc1'], _sb: []});
+    await r.atualizarTudo();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(verTv(), ['boa1']);
+    expect(area.listas, hasLength(2));
+  });
+
+  test('uma fonte que falha não pára as outras; «Tentar outra vez» junta o que ela dá', () async {
+    criar({_sa: null, _sb: ['boa1']});
+    await r.atualizarTudo();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect([for (final f in r.fontesFalhadas) (f.fonte.valor, f.aviso)], [(_sa, 'sem rede')]);
+    fontes.dao[_sa] = ['boa2', 'boa1'];
+    await r.repetirFalhadas();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(r.fontesFalhadas, isEmpty);
+    expect(verTv(), ['boa1', 'boa2']);
+    expect((r.total, r.novas), (2, 2));
+  });
+
+  test('parar a procurar volta ao princípio e não junta nada', () async {
+    criar({_sa: ['boa1'], _sb: []});
+    fontes.porta = Completer();
+    final f = r.atualizarTudo();
+    expect(r.fase, FaseRotina.aProcurar);
+    r.parar();
+    fontes.porta!.complete();
+    await f;
+    expect(r.fase, FaseRotina.parada);
+    expect(area.listas, isEmpty);
+  });
+
+  test('parar a verificar envia as boas que já havia; continuar verifica só as que faltavam', () async {
+    criar({_sa: ['boa1', 'presa1', 'presa2'], _sb: []}, espera: const Duration(minutes: 1));
+    unawaited(r.atualizarTudo());
+    await _ate(() => r.feitas == 1);
+    r.parar();
+    await _ate(() => verTv().isNotEmpty);
+    expect((r.fase, r.porVerificar), (FaseRotina.interrompida, 2));
+    falso.comecadas.clear();
+    unawaited(r.continuar());
+    falso.porta.complete();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(falso.comecadas.toSet(), {'presa1.tv', 'presa2.tv'});
+    expect(verTv().toSet(), {'boa1', 'presa1', 'presa2'});
+  });
+
+  test('parar noutro sítio (o serviço) também pára a rotina', () async {
+    criar({_sa: ['presa1'], _sb: []});
+    unawaited(r.atualizarTudo());
+    await _ate(() => falso.comecadas.isNotEmpty);
+    servico.parar();
+    expect(r.fase, FaseRotina.interrompida);
+  });
+
+  test('ao fazer pausa envia logo o que já há', () async {
+    criar({_sa: ['boa1', 'presa1'], _sb: []}, espera: const Duration(minutes: 1));
+    unawaited(r.atualizarTudo());
+    await _ate(() => r.feitas == 1);
+    expect(verTv(), isEmpty);
+    servico.pausar();
+    await _ate(() => verTv().contains('boa1'));
+    servico.retomar();
+    falso.porta.complete();
+    await _ate(() => r.fase == FaseRotina.fim);
+  });
+
+  test('cancelar uma lista: sai das contas e a rotina acaba na mesma', () async {
+    criar({_sa: ['boa1', 'presa1'], _sb: []});
+    unawaited(r.atualizarTudo());
+    await _ate(() => r.feitas == 1);
+    servico.cancelar(area.listas.firstWhere((l) => _host(l) == 'presa1').id);
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect((r.total, r.feitas), (1, 1));
+  });
+
+  test('uma lista tirada de Ver TV a meio não volta a entrar', () async {
+    await bib.adicionar([Importada(_conta('presa1'), null)]);
+    criar({_sa: [], _sb: []});
+    unawaited(r.atualizarTudo());
+    await _ate(() => falso.comecadas.isNotEmpty);
+    await bib.remover(bib.listas.single.id);
+    falso.porta.complete();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(verTv(), isEmpty);
+  });
+
+  test('uma verificação à mão a decorrer não é enviada', () async {
+    await area.adicionar([Importada(_conta('presa9'), null)]);
+    criar({_sa: ['boa1'], _sb: []});
+    unawaited(servico.verificar(area.listas.single));
+    await r.atualizarTudo();
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(servico.ocupado, isTrue, reason: 'a rotina acaba sem esperar pela outra');
+    falso.porta.complete();
+    await _ate(() => !servico.ocupado);
+    expect(verTv(), ['boa1']);
+  });
+
+  test('sem fontes não faz nada; só uma de cada vez', () async {
+    prefs.escolherFontes(sites: {}, canais: {}, verTv: true);
+    criar({});
+    expect(r.semFontes, isTrue, reason: 'Ver TV está vazio');
+    await r.atualizarTudo();
+    expect(r.fase, FaseRotina.parada);
+    await bib.adicionar([Importada(_conta('boa1'), null)]);
+    expect(r.semFontes, isFalse);
+    final a = r.atualizarTudo(), b = r.atualizarTudo();
+    await Future.wait([a, b]);
+    await _ate(() => r.fase == FaseRotina.fim);
+    expect(falso.comecadas, ['boa1.tv']);
+  });
+
+  test('um intervalo dado vale só para essa vez', () async {
+    criar({_sa: [], _sb: []});
+    r.soDestaVez = (DateTime(2026, 2, 1), DateTime(2026, 2, 5));
+    await r.atualizarTudo();
+    expect(fontes.lidas.first, (_sa, DateTime(2026, 2, 1), DateTime(2026, 2, 5)));
+    expect(r.soDestaVez, isNull);
+  });
+
+  test('tirar as que falharam e desfazer repõe tudo', () async {
+    await bib.adicionar([Importada(_conta('boa1'), null), Importada(_conta('ma1'), null), Importada(_conta('boa2'), null)]);
+    final ma = bib.listas[1];
+    await bib.alternarFavorito(ma.id, 'c1');
+    await bib.guardarCanais(ma.id, ConteudoLista(const ['G'], const []));
+    criar({_sa: [], _sb: []});
+    await r.atualizarTudo();
+    await _ate(() => r.fase == FaseRotina.fim);
+    final desfazer = await bib.tirar([for (final l in r.deixaramDeFuncionar) l.id]);
+    expect(verTv(), ['boa1', 'boa2']);
+    expect(r.deixaramDeFuncionar, isEmpty);
+    expect(await bib.canaisEmCache(ma.id), isNull);
+    await desfazer();
+    expect(verTv(), ['boa1', 'ma1', 'boa2']);
+    expect(bib.listas[1].favoritos, {'c1'});
+    expect((await bib.canaisEmCache(ma.id))!.grupos, ['G']);
+    final outra = await Biblioteca.abrir(pasta);
+    expect(outra.listas, hasLength(3));
+  });
+}
