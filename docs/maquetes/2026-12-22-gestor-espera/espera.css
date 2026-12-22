@@ -22,11 +22,12 @@ main{flex:1;padding:18px var(--px) 0;overflow:hidden;display:flex;flex-direction
 main>h2{font:600 22px/1.2 "Space Grotesk";margin:0}.tv main>h2{font-size:26px}
 .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:22px 24px;flex:none;position:relative}.phone .card{padding:16px}
 .cima{display:flex;gap:24px;align-items:center}.phone .cima{display:block}
-.gr{display:grid;grid-template-columns:auto auto;gap:0 56px;flex:1;justify-content:start}.phone .gr{grid-template-columns:1fr 1fr;gap:0 12px}
+.gr{display:grid;grid-template-columns:repeat(3,auto);gap:0 44px;flex:1;justify-content:start;align-items:end}.phone .gr{grid-template-columns:1.35fr 1fr 1.05fr;gap:0 10px}
 .g{display:block;font:600 92px/.95 "Space Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.035em;white-space:nowrap;transform-origin:0 70%}.phone .g{font-size:66px}.tv .g{font-size:104px}
-#n{color:var(--ok);min-width:1.2em}.tp em{font:600 .4em/1 "Space Grotesk";letter-spacing:0;margin-left:.2em;color:var(--t2)}
-.gr p{margin:8px 0 0;font-weight:500;color:var(--t2);font-variant-numeric:tabular-nums}
-.phone .tp:not(:has(em)){font-size:44px;line-height:63px}.tp:not(:has(em)){font-size:68px;line-height:87px}.tv .tp:not(:has(em)){font-size:78px;line-height:99px}
+#dev .g.m{font-size:54px;line-height:1.05}#dev.phone .g.m{font-size:36px}#dev.tv .g.m{font-size:62px}
+#n{color:var(--ok);min-width:1.2em}#nv,#nf{min-width:1.7em}#nf{color:var(--soft)}
+.gr p{margin:6px 0 0;font-weight:500;color:var(--t2);white-space:nowrap}.phone .gr p{font-size:14px}
+#tp{grid-column:1/-1;margin-top:12px;color:var(--t2);font-variant-numeric:tabular-nums}#tp b{color:var(--t);font-weight:600}
 #meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}#meta[hidden]{display:none}#meta span{color:var(--t2);margin-right:6px}.phone #meta span{width:100%}
 #dev #meta button{min-height:44px;padding:0 16px;border-radius:99px;background:rgba(255,255,255,.07);font-weight:500}.phone #meta button{padding:0 13px!important}#dev #meta [aria-pressed=true]{background:#1c4aa6}
 .leg .rst::before{display:none}#dev .mais{font-weight:600;color:var(--soft);text-align:center}
@@ -75,3 +76,4 @@ main>h2{font:600 22px/1.2 "Space Grotesk";margin:0}.tv main>h2{font-size:26px}
 #pill{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(16,32,74,.95);border-radius:99px;padding:10px 18px;display:flex;gap:10px;align-items:center;white-space:nowrap;font-size:14px;animation:desce 420ms var(--spring)}.tv #pill{font-size:17px}.phone #pill{top:58px}
 #pill::before{content:"";width:9px;height:9px;border-radius:9px;background:var(--ok)}@keyframes desce{from{opacity:0;transform:translate(-50%,-30px)}}
 @media(prefers-reduced-motion:reduce){#dev *,#pl{animation:none!important;transition:none!important}}
+.tv main{gap:12px}.tv #frase{margin-top:10px;padding-top:8px;min-height:40px}.tv #meta{margin-top:12px}.tv #tp{margin-top:8px}

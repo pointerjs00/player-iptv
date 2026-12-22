@@ -42,7 +42,7 @@ function mount(){
  dev.className=S.dev;S.pl=null;last={};
  dev.innerHTML=(S.dev=='win'?'<div class="tit"><span>TVIntel</span><i>–</i><i>□</i><i>✕</i></div>':phone()?'<div class="stat"><span>21:46</span><span>88%</span></div>':'')
  +`<div class="app">${phone()?'':`<div class="rail">${nav}</div>`}<main><h2>Gestor</h2>
- <div class="card"><div class="cima"><div class="gr"><div><span class="g" id="n">0</span><p id="ti"></p></div><div><span class="g tp" id="tp"></span><p id="tq"></p></div></div><div class="acts" id="ac"></div></div>
+ <div class="card"><div class="cima"><div class="gr"><div><span class="g" id="n">0</span><p id="ti"></p></div><div><span class="g m" id="nv"></span><p>verificadas</p></div><div><span class="g m" id="nf"></span><p>por verificar</p></div><div id="tp"></div></div><div class="acts" id="ac"></div></div>
  <div id="meta" hidden></div><div id="pts" role="img"></div><div class="leg" id="leg"></div><div id="frase">${ic('info')}<span aria-live="polite"></span></div></div>
  <div class="vja"><div class="vj"><h3>Ver já</h3><span id="vs"></span></div><div id="fila"></div></div>
  <div class="lst"><div class="fl" id="fl"></div><div id="ls" style="display:flex;flex-direction:column;gap:8px"></div></div></main>${phone()?`<div class="nav">${nav}</div>`:''}</div>`;
@@ -62,11 +62,11 @@ function render(seco){
  set('n',ct.ok,(v,o)=>{const e=$('#n');e.textContent=v;if(!seco&&v>o){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}});
  set('ti',ct.ok==1?'lista a funcionar':'listas a funcionar',v=>$('#ti').textContent=v);
  const[a,u]=S.parado?['Parada','']:mt||pr?['Pronto','']:falta(t);
- set('tp',a+u,()=>$('#tp').innerHTML=a+(u?`<em>${u}</em>`:''));
- set('tq',S.parado?`${feitas} de ${N} verificadas`:fim?`${N} listas em ${G?'35 min':'7 min 36 s'}`:mt?`${N-feitas} por verificar`:pr?`${N-feitas==1?'falta 1 difícil':`faltam ${N-feitas} difíceis`}`:a=='quase'?'está a acabar':G&&S.meta&&!S.cont?`para chegar às ${S.meta}`:'para ficar pronto',v=>$('#tq').textContent=v);
+ set('nv',feitas,v=>$('#nv').textContent=v);set('nf',N-feitas,v=>$('#nf').textContent=v);
+ set('tp',S.parado?'<b>Parada</b>':fim?`<b>Pronto</b>, ${N} listas em ${G?'35 min':'7 min 36 s'}`:mt?'<b>Pronto</b>, as outras ficam guardadas':pr?`<b>Pronto</b>, só ${N-feitas==1?'falta 1 difícil':'faltam as difíceis'}`:a=='quase'?'Está quase':`Cerca de ${a} ${u} para ${G&&S.meta&&!S.cont?`chegar às ${S.meta}`:'ficar pronto'}`,v=>$('#tp').innerHTML=v);
  set('me',G?`${S.meta}|${S.cont}`:'',v=>{const e=$('#meta');e.hidden=!v;if(v){const tem=foco&&foco.dataset?.m;e.innerHTML='<span>Parar quando houver</span>'+[50,100,200,0].map(m=>`<button data-m="${m}" aria-pressed="${(S.cont?0:S.meta)==m}">${m||'Verificar todas'}</button>`).join('');if(tem&&tv())focar($(`[data-m="${tem}"]`))}});
  $('#pts').setAttribute('aria-label',`${feitas} de ${N} verificadas`);
- set('leg',`${ct.ok}|${ct.inc}|${ct.mau}|${N}`,()=>$('#leg').innerHTML=`<span class="ok">${ct.ok} ${ct.ok==1?'funciona':'funcionam'}</span><span class="inc">${ct.inc} ${ct.inc==1?'inconclusiva':'inconclusivas'}</span><span class="mau">${ct.mau} não ${ct.mau==1?'funciona':'funcionam'}</span><span class="rst">${feitas} de ${N} verificadas</span>${G?'<span class="rst">Cada ponto são 9 listas</span>':''}`);
+ set('leg',`${ct.ok}|${ct.inc}|${ct.mau}|${N}`,()=>$('#leg').innerHTML=`<span class="ok">${ct.ok} ${ct.ok==1?'funciona':'funcionam'}</span><span class="inc">${ct.inc} ${ct.inc==1?'inconclusiva':'inconclusivas'}</span><span class="mau">${ct.mau} não ${ct.mau==1?'funciona':'funcionam'}</span>${G?'<span class="rst">Cada ponto são 9 listas</span>':''}`);
  set('ac',S.parado?'p':mt?'m':fim?'f':pr?'r':'v',v=>{const tinha=foco&&foco.closest?.('#ac');$('#ac').innerHTML=v=='p'?`<button class="b p" data-a="cont">${ic('play')}Continuar</button>`:v=='m'?`<button class="b" data-a="resto">${ic('play')}Verificar o resto</button><button class="b p" data-a="vertv">${ic('tv')}Ver TV</button>`:v=='f'?`<button class="b" data-a="ini">${ic('roda')}Atualizar tudo</button><button class="b p" data-a="vertv">${ic('tv')}Ver TV</button>`:v=='r'?`<button class="b" data-a="det">${ic('det')}Detalhes</button><button class="b p" data-a="vertv">${ic('tv')}Ver TV</button>`:`<button class="b" data-a="parar">${ic('parar')}Parar</button><button class="b" data-a="det">${ic('det')}Detalhes</button>`;if(tinha&&tv())focar($('#ac button:last-child'))});
  let f=FR[0];for(const x of FR)if(t>=x[0])f=x;
  if(mt)f=[0,`Já tens ${S.meta} a funcionar. As outras ${N-feitas} ficam guardadas para quando quiseres.`];
