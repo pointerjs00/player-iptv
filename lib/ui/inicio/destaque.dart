@@ -60,7 +60,7 @@ class Destaque extends StatelessWidget {
   final Widget? imagem;
 
   /// Onde está a imagem (o player cresce a partir daqui).
-  final Key? chaveImagem;
+  final GlobalKey? chaveImagem;
 
   /// A altura mínima: metade do ecrã na TV e no computador; no telemóvel, a imagem 16:9 e o texto.
   static double alturaMinima(BuildContext context) {
@@ -102,13 +102,13 @@ class Destaque extends StatelessWidget {
                 alfas: const [0, .38, 1],
                 paragens: telemovel ? const [0, .22, .6] : const [.02, .3, .65],
                 child: telemovel
-                    ? KeyedSubtree(key: chaveImagem, child: figura)
+                    ? RepaintBoundary(key: chaveImagem, child: figura)
                     : _Esbater(
                         inicio: Alignment.centerLeft,
                         fim: Alignment.centerRight,
                         alfas: const [0, .5, 1],
                         paragens: const [0, .28, .58],
-                        child: KeyedSubtree(key: chaveImagem, child: figura),
+                        child: RepaintBoundary(key: chaveImagem, child: figura),
                       ),
               ),
             ),

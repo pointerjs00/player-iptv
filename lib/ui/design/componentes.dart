@@ -23,6 +23,9 @@ class FundoCinema extends SingleChildRenderObjectWidget {
   /// build (pinta-se de novo no mesmo frame).
   static final videoPorBaixo = ValueNotifier<int>(0);
 
+  /// O player está a abrir ou a fechar por cima da página: o fundo dela pinta-se na mesma.
+  static final emTransicao = ValueNotifier<int>(0);
+
   static const decoracao = BoxDecoration(
     color: Tokens.fundo,
     gradient: LinearGradient(
@@ -114,11 +117,13 @@ class _RenderFundoCinema extends RenderProxyBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     FundoCinema.videoPorBaixo.addListener(markNeedsPaint);
+    FundoCinema.emTransicao.addListener(markNeedsPaint);
   }
 
   @override
   void detach() {
     FundoCinema.videoPorBaixo.removeListener(markNeedsPaint);
+    FundoCinema.emTransicao.removeListener(markNeedsPaint);
     _pintor?.dispose();
     _pintor = null;
     super.detach();
@@ -126,7 +131,7 @@ class _RenderFundoCinema extends RenderProxyBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (FundoCinema.videoPorBaixo.value <= 0) {
+    if (FundoCinema.videoPorBaixo.value <= 0 || FundoCinema.emTransicao.value > 0) {
       _pintor ??= FundoCinema.decoracao.createBoxPainter(markNeedsPaint);
       _pintor!.paint(context.canvas, offset, configuracao.copyWith(size: size));
       FundoCinema.pintarFaixas(context.canvas, offset & size);

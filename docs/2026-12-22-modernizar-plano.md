@@ -68,5 +68,9 @@ origem. O vídeo no destaque fica ligado de origem.
   (`abrirCanal`/`abrirFontes` esperam ≤1,5 s que o destaque largue a ligação), `ConfiguracaoMpv.destaque` (sem áudio, 12 MB),
   `Preferencias.videoNoDestaque`, `fraco` no Kotlin (<1,6 GB). Decidido por mim: pára ao fim de 3 min parado no mesmo canal; com dados
   móveis nunca dá, mesmo com «Poupar dados móveis» desligado. Falta vê-lo com o mpv a sério (tarefa 9).
-- Próximo: tarefa 6, player (`abrir_canal.dart` `_PaginaPlayer`, `player_canais.dart`, `controlos_player.dart`, `ReprodutorExo.kt`).
+  Visto no Windows com o mpv a sério (22/12): dá, larga a ligação no mesmo segundo em que «Ver» abre e volta ao fechar o player.
+- Tarefa 6 feita: `player/lista_canais.dart` (`ListaCanais`, `PainelCanais`, `PorBaixoDoVideo`), `VistaPlayer.canais` (tecla L ou
+  «guia»), `ControlosPlayer.aoAlto/aoRodar`, `_LugarVideo` + método nativo `caixa` no ExoPlayer, `player/rota_player.dart`
+  (`OrigemPlayer`, `RotaPlayer`). No modo «Jogo» a lista por cima do vídeo continua a ser «Outras fontes». Falta ver no emulador.
+- Próximo: tarefa 7, Gestor (`gestor/tela_gestor.dart` `_barra`, `inicio/acoes_lista.dart`, `design/janela.dart` `escolherAcao`).
 - A versão 1.0.40 (novidades, push, publicar) só com confirmação do João.

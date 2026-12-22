@@ -136,6 +136,9 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   /// O foco de cada cartão (pelo id da lista): depois de eliminar, o foco passa ao cartão ao lado.
   final _focos = <String, FocusNode>{};
 
+  /// A imagem do destaque: o player cresce daí.
+  final _chaveImagem = GlobalKey();
+
   /// «Ver» do destaque.
   final _focoVer = FocusNode(debugLabel: 'Ver do destaque');
   final _focoChipFavoritas = FocusNode(debugLabel: 'Filtro Favoritas');
@@ -521,6 +524,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   /// Abre o player por cima de Ver TV, no canal [canal] e com os canais do grupo dele (Voltar volta
   /// aqui). Sem os canais guardados, ou sem o canal neles, abre a lista, que os vai buscar.
   Future<void> _verCanal(Lista l, String canal) async {
+    final doDestaque = _emDestaque()?.canal == canal && _emDestaque()?.lista.id == l.id;
     if (_aAbrirCanal) return;
     _aAbrirCanal = true;
     try {
@@ -542,7 +546,8 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       await abrirCanal(context, l, canais, i,
           aoVer: (x) => unawaited(widget.biblioteca.registarVisto(l.id, x).catchError((Object _) {})),
           programasDe: _guiaDoPlayer?.programasAgora,
-          programaGuardado: (x) => _guiaDoPlayer?.agoraESeguinteDe(x).$1);
+          programaGuardado: (x) => _guiaDoPlayer?.agoraESeguinteDe(x).$1,
+          imagem: doDestaque ? _chaveImagem : null);
       // o canal que se acabou de ver passa a ser o do destaque
       _voltarAoVisto();
     } finally {
@@ -577,6 +582,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       favorito: c.lista.favoritos.contains(c.canal),
       autofocus: true,
       focoVer: _focoVer,
+      chaveImagem: _chaveImagem,
       imagem: VideoDestaque(
           chave: c.chave,
           fonte: () => _fonteDestaque(c),

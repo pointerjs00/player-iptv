@@ -15,6 +15,7 @@ import '../../modelo/canal.dart';
 import '../../modelo/conta.dart';
 import '../../protocolos/protocolo.dart';
 import 'player_canais.dart';
+import 'rota_player.dart';
 import 'tempo_visto.dart';
 import '../design/ecra.dart';
 import '../design/mensagens.dart';
@@ -22,11 +23,15 @@ import 'lista_canais.dart';
 
 /// Abre o canal: no Windows numa janela separada; no Android em ecrã inteiro. No Android
 /// devolve, ao sair do player, o índice do canal que estava a tocar (pode ter mudado).
+/// Com `imagem` (um [RepaintBoundary] à vista), o player cresce a partir dela e volta lá ao sair.
 /// `aoVer` é chamado com cada canal que dá imagem (o primeiro e os do zapping); com
 /// `programasDe` (o guia da lista), a barra do player mostra o programa a dar e o seguinte.
 Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, int i,
-    {ValueChanged<Canal>? aoVer, ProgramasDoCanal? programasDe, ProgramaGuardado? programaGuardado}) async {
+    {ValueChanged<Canal>? aoVer, ProgramasDoCanal? programasDe, ProgramaGuardado? programaGuardado,
+    GlobalKey? imagem}) async {
   if (canais[i].separador) return null; // um título no meio dos canais não se abre
+  // a fotografia tira-se antes de o vídeo do destaque sair
+  final origem = imagem == null || Platform.isWindows ? null : await OrigemPlayer.de(context, imagem);
   await LigacaoDestaque.instancia.largar();
   if (!context.mounted) return null;
   if (Platform.isWindows) {
@@ -40,6 +45,7 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
     return null;
   }
   final atual = ValueNotifier(i);
+  origem?.vale = () => atual.value == i;
   // o tempo visto (as estatísticas), por esta lista
   final tempoVisto = contadorDeTempo(lista.id, lista.nomeMostrado);
   final conta = lista.conta;
@@ -60,7 +66,9 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
       criarSessao: criarSessaoDireto,
       aoTempoVisto: tempoVisto,
       programasDe: programasDe,
+      imagemInicial: origem?.imagem,
     ),
+    origem: origem,
   );
   return atual.value;
 }
@@ -137,18 +145,13 @@ void Function(Canal canal, Duration tempo) tempoVistoDasFontes(List<FonteCanal> 
 /// `aoRodar` é null na TV (sempre deitada).
 typedef _FazerPlayer = Widget Function(VoidCallback aoSair, ValueChanged<bool>? aoRodar);
 
-Future<void> _mostrarPagina(BuildContext context, _FazerPlayer player) async {
+Future<void> _mostrarPagina(BuildContext context, _FazerPlayer player, {OrigemPlayer? origem}) async {
   // o sinal dá-se aqui e não no initState/dispose da página: quem o ouve faz setState, e aí
   // estaria a meio de uma construção
   final dono = Object();
   SinalPlayer.instancia.abrir(dono);
   try {
-    await Navigator.of(context).push(PageRouteBuilder(
-      pageBuilder: (_, _, _) => _PaginaPlayer(player: player),
-      transitionDuration: Duration.zero,
-      // sem animação ao sair: durante ela a rota de baixo via-se pelo vídeo transparente do ExoPlayer
-      reverseTransitionDuration: Duration.zero,
-    ));
+    await Navigator.of(context).push(RotaPlayer(pagina: _PaginaPlayer(player: player), origem: origem));
   } finally {
     SinalPlayer.instancia.fechar(dono);
   }

@@ -100,7 +100,10 @@ class PlayerCanais extends StatefulWidget {
       this.criarMotor = criarMotorMpv, this.criarMotorExo = novoMotorExo, this.criarSessao,
       @visibleForTesting this.plataforma, @visibleForTesting this.agora, this.aoTempoVisto,
       this.listaDe, this.trocaAutomatica = false, this.aoFuncionar, this.programasDe, this.aviso,
-      this.programaGuardado, this.aoRodar});
+      this.programaGuardado, this.aoRodar, this.imagemInicial});
+
+  /// A imagem com que o player abriu (a do destaque): fica por baixo do indicador até o canal dar.
+  final ui.Image? imagemInicial;
 
   /// O programa a dar em cada canal da lista do player (só do guia já lido).
   final ProgramaGuardado? programaGuardado;
@@ -2356,6 +2359,8 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
           video,
           // ao reabrir depois de um corte: a última imagem por baixo do "A carregar…"
           if (_aRetomar) ?_ultima.sobreposicao(),
+          if (_aAbrir && _i == widget.indice && widget.imagemInicial != null)
+            Opacity(opacity: .6, child: RawImage(image: widget.imagemInicial, fit: BoxFit.cover)),
           if (_aAbrir && !_aRetomar) const Center(child: CircularProgressIndicator()),
           // a TV vai mudar de modo (ou está a mudar): a imagem só aparece quando já não corta
           if (_tapadoAteModo && !_aAbrir && !_aRetomar && _erro == null)
