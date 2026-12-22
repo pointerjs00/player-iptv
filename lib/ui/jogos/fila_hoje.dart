@@ -90,7 +90,7 @@ class _FilaHojeHaJogoState extends State<FilaHojeHaJogo> {
     final tv = ecraTv(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(Tokens.e24, Tokens.e16, Tokens.e24, Tokens.e8),
+        padding: EdgeInsets.fromLTRB(margemFila(context), Tokens.e24, margemFila(context), Tokens.e8),
         child: Text(tr('Hoje há jogo · {0}', [jogos.length]),
             style: TextStyle(
                 fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600)),
@@ -100,7 +100,7 @@ class _FilaHojeHaJogoState extends State<FilaHojeHaJogo> {
         height: (tv ? 104 : 92) * fatorTexto(context) + 16,
         child: FilaEsbatida(child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.e24, vertical: Tokens.e8),
+          padding: EdgeInsets.symmetric(horizontal: margemFila(context), vertical: Tokens.e8),
           itemCount: jogos.length,
           separatorBuilder: (_, _) => const SizedBox(width: Tokens.e12),
           itemBuilder: (_, i) {

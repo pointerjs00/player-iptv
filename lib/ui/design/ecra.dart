@@ -25,6 +25,9 @@ const larguraTelemovel = 600.0;
 bool ecraTelemovel(BuildContext context) =>
     !ecraTv(context) && MediaQuery.sizeOf(context).width < larguraTelemovel;
 
+/// A margem dos lados das filas e dos títulos de Ver TV.
+double margemFila(BuildContext context) => ecraTelemovel(context) ? 16 : 24;
+
 /// O que o fundo do ecrã tem por cima do conteúdo (a barra das secções no telemóvel): o que rola
 /// deixa esta margem no fim, para nada ficar tapado. Zero onde não há nada por cima.
 double margemFundo(BuildContext context) => MediaQuery.paddingOf(context).bottom;

@@ -75,7 +75,7 @@ void main() {
       await t.pumpAndSettle();
       final cartao = find.byKey(const Key('continuar-a-ver'));
       expect(cartao, findsOneWidget);
-      expect(find.descendant(of: cartao, matching: find.textContaining('CONTINUAR A VER')), findsOneWidget);
+      expect(find.descendant(of: cartao, matching: find.text('Continuar a ver')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('Sport TV 1')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.textContaining(l.nomeMostrado)), findsOneWidget);
       final focado = FocusManager.instance.primaryFocus!.context!;
@@ -83,14 +83,12 @@ void main() {
           reason: 'o "Continuar a ver" tem o foco inicial');
 
       // a cache é lida do disco: IO real
-      await t.runAsync(() async {
-        await t.sendKeyEvent(LogicalKeyboardKey.select);
+      await t.sendKeyEvent(LogicalKeyboardKey.select);
+      for (var i = 0; i < 50 && aberto == null; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await t.pump();
-        await t.pump(const Duration(milliseconds: 400));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      });
-      await t.pumpAndSettle();
-      expect(find.byType(TelaConteudo), findsOneWidget);
+      }
+      expect(find.byType(TelaConteudo), findsNothing, reason: 'o player abre por cima de Ver TV');
       expect(aberto, isNotNull);
       expect(aberto!.$1[aberto!.$2].id, '3');
     });

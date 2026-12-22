@@ -119,7 +119,7 @@ void main() {
   });
 
   noTelemovel(
-    '«Continuar a ver»: rótulo curto, o canal numa linha própria e só o ▶',
+    'destaque: o rótulo, o canal inteiro em grande, a lista por baixo e «Ver»',
     (t, ecra) async {
       final sem = t.ensureSemantics();
       await abrir(t);
@@ -130,10 +130,6 @@ void main() {
         matching: find.text('Continuar a ver'),
       );
       expect(rotulo, findsOneWidget);
-      expect(
-        find.descendant(of: cartao, matching: find.textContaining('CONTINUAR')),
-        findsNothing,
-      );
       final nome = find.descendant(
         of: cartao,
         matching: find.text(_longo.nome),
@@ -159,19 +155,11 @@ void main() {
         reason: 'lista · grupo em baixo',
       );
       inteiro(t, detalhe);
-      // o botão é só um ▶, lido como «Ver»
-      expect(
-        find.descendant(of: cartao, matching: find.text('Ver')),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: cartao,
-          matching: find.byIcon(Icons.play_arrow_rounded),
-        ),
-        findsOneWidget,
-      );
-      expect(find.bySemanticsLabel('Ver'), findsOneWidget);
+      // «Ver» diz o que abre a quem ouve o ecrã
+      expect(find.descendant(of: cartao, matching: find.text('Ver')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Continuar a ver .*SPORT TV 1 FHD')), findsOneWidget);
+      alvo48(t, find.byKey(const Key('destaque-ver')));
+      alvo48(t, find.byKey(const Key('destaque-favorito')));
       noEcra(t, cartao, ecra);
       sem.dispose();
     },

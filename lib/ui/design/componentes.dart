@@ -189,7 +189,10 @@ const duracaoOkMantido = Duration(milliseconds: 500);
 class CartaoModerno extends StatefulWidget {
   const CartaoModerno({super.key, required this.child, this.onTap, this.onLongPress, this.autofocus = false,
       this.focusNode, this.padding = const EdgeInsets.all(Tokens.e16), this.raio = Tokens.raioCartao,
-      this.escalaFoco = 1.04, this.destaque = false});
+      this.escalaFoco = 1.04, this.destaque = false, this.aoFocar});
+
+  /// O foco chegou ao cartão.
+  final VoidCallback? aoFocar;
 
   final Widget child;
   final VoidCallback? onTap;
@@ -256,6 +259,7 @@ class _CartaoModernoState extends State<CartaoModerno> {
   void _mudouFoco() {
     final f = _no.hasPrimaryFocus, d = _no.hasFocus;
     if (!f) _largarOk();
+    if (f && !_focado) widget.aoFocar?.call();
     if (mounted && (f != _focado || d != _dentro)) {
       setState(() {
         _focado = f;
@@ -335,14 +339,14 @@ class _CartaoModernoState extends State<CartaoModerno> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Tokens.aviso.withValues(alpha: verFoco || _rato ? .16 : .11),
+                      Tokens.aviso.withValues(alpha: verFoco || _rato ? .1 : .05),
                       verFoco || _rato ? Tokens.cartaoFoco : Tokens.cartao,
                     ],
                   )
                 : null,
             borderRadius: r,
             border: widget.destaque
-                ? Border.all(color: Tokens.aviso.withValues(alpha: .55), width: 1.5)
+                ? Border.all(color: Tokens.aviso.withValues(alpha: .4))
                 : Border.all(color: Tokens.bordaCartao),
           ),
           child: Material(

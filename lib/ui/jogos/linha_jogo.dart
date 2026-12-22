@@ -218,7 +218,7 @@ class EtiquetaCanal extends StatelessWidget {
 }
 
 /// A partir desta largura, um jogo cabe numa linha só (casa, resultado, fora, canais).
-const larguraEmLinha = 760.0;
+const larguraEmLinha = 680.0;
 
 /// Um jogo na lista: uma só paragem do foco. ←/→ escolhem a etiqueta de canal, OK abre o «Onde
 /// ver» dela e OK mantido faz «▶ Ver» (todas as fontes do jogo). No telemóvel, tocar abre o
@@ -340,6 +340,10 @@ class LinhaJogoState extends State<LinhaJogo> {
             final canais = _canais.isEmpty
                 ? Text(tr('Ainda sem canal anunciado'), style: const TextStyle(fontSize: 12.5, color: Tokens.texto2))
                 : etiquetas;
+            final lado = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              canais,
+              if (textoLegenda.isNotEmpty) ...[const SizedBox(height: 4), legenda],
+            ]);
             final hora = SizedBox(width: tv ? 84 : 76, child: HoraJogo(j));
             const espaco = SizedBox(width: Tokens.e12);
             // com largura, o jogo em linha: a casa à esquerda do resultado e a fora à direita
@@ -363,21 +367,16 @@ class LinhaJogoState extends State<LinhaJogo> {
                 espaco,
                 Expanded(
                   flex: 5,
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    canais,
-                    if (textoLegenda.isNotEmpty) ...[const SizedBox(height: 4), legenda],
-                  ]),
+                  child: lado,
                 ),
               ]);
             }
             return Row(children: [
               hora,
               espaco,
-              Expanded(flex: 5, child: equipas),
+              Expanded(flex: 6, child: equipas),
               espaco,
-              // sem nada a dizer, o espaço é dos nomes das equipas
-              if (textoLegenda.isNotEmpty) ...[Expanded(flex: 3, child: legenda), espaco],
-              Expanded(flex: 5, child: canais),
+              Expanded(flex: 5, child: lado),
             ]);
           });
     return Focus(

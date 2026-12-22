@@ -57,5 +57,10 @@ origem. O vídeo no destaque fica ligado de origem.
 
 - Tarefas 1 e 2 feitas: `Premir`, `DestaqueDeslizante`/`FiltrosDeslizantes`, `FilaEsbatida`, `SeloDireto`, pesos de letra um degrau
   abaixo (700 só nos números grandes, nos golos e no nome do canal), maiúsculas fora.
-- Próximo: tarefa 3 (Jogos): `linha_jogo.dart`, `tela_jogos.dart`, `painel_jogo.dart`, `preferencias_jogos.dart`.
+- Tarefa 3 feita: resultado grande (em linha a partir de 680 px), dias com sentido, deslizar para mudar de dia, esqueleto, «Esconder
+  resultados».
+- Tarefa 4 feita: `inicio/destaque.dart` (substitui `cartao_continuar.dart`); `_verCanal` abre o player por cima de Ver TV com
+  `canaisDoGrupoDe`; na TV segue o favorito em foco; CIMA nos favoritos vai a «Ver».
+- `test_fotos/fotos_test.dart` (fora do git) escreve imagens dos ecrãs com as letras a sério.
+- Próximo: tarefa 5, vídeo do destaque: passar um widget em `Destaque(imagem:)`; motor em `player/motor_mpv.dart`.
 - A versão 1.0.40 (novidades, push, publicar) só com confirmação do João.

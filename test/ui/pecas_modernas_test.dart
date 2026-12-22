@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,6 +115,25 @@ void main() {
       await t.pump();
       expect(t.getRect(find.byKey(destaque)), rectMoreOrLessEquals(t.getRect(material(2)), epsilon: 1));
     });
+  });
+
+  testWidgets('o fundo azul do filtro escolhido vê-se por baixo do chip', (t) async {
+    final chave = GlobalKey();
+    await t.pumpWidget(_app(RepaintBoundary(
+      key: chave,
+      child: FiltrosDeslizantes(escolhido: 0, chips: [
+        ChoiceChip(label: const Text('     '), selected: true, onSelected: (_) {}),
+        ChoiceChip(label: const Text('     '), selected: false, onSelected: (_) {}),
+      ]),
+    )));
+    await t.pumpAndSettle();
+    final cor = await t.runAsync(() async {
+      final i = await (chave.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+      final d = (await i.toByteData())!;
+      final p = ((i.height ~/ 2) * i.width + 6) * 4;
+      return Color.fromARGB(255, d.getUint8(p), d.getUint8(p + 1), d.getUint8(p + 2));
+    });
+    expect(cor, Tokens.filtroEscolhido);
   });
 
   group('fila esbatida', () {

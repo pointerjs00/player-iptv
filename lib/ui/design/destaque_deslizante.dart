@@ -128,7 +128,10 @@ class FiltrosDeslizantes extends StatelessWidget {
   static Widget _partidos(List<Widget> c) => Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: c);
 
   @override
-  Widget build(BuildContext context) => ChipTheme(
+  Widget build(BuildContext context) => Theme(
+        // o Material dos chips pinta por baixo a cor da tela: tapava o destaque
+        data: Theme.of(context).copyWith(canvasColor: Colors.transparent),
+        child: ChipTheme(
         // o fundo do escolhido é o destaque que desliza; o visto mudava-lhes a largura
         data: ChipTheme.of(context).copyWith(selectedColor: Colors.transparent, showCheckmark: false),
         child: DestaqueDeslizante(
@@ -138,5 +141,5 @@ class FiltrosDeslizantes extends StatelessWidget {
           dispor: dispor,
           decoracao: decoracaoFiltroEscolhido,
         ),
-      );
+      ));
 }

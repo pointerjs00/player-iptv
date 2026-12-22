@@ -10,13 +10,14 @@ import '../../dados/pesquisa_canais.dart';
 import '../../gestor/rotina.dart';
 import '../../guia/armazem.dart';
 import '../../guia/programa.dart';
-import '../../guia/servico_guia.dart' show chaveGuia;
+import '../../guia/servico_guia.dart';
 import '../../verificar/servico.dart';
 import '../../protocolos/protocolo.dart';
 import '../../rede/http.dart';
 import '../../modelo/conta.dart';
 import '../../modelo/canal.dart';
 import '../campo_tv.dart';
+import '../conteudo/canais_do_grupo.dart';
 import '../conteudo/painel_canal.dart' show LogoCanal;
 import '../conteudo/tela_conteudo.dart';
 import '../design/atalhos.dart';
@@ -24,9 +25,9 @@ import '../design/barra_teclas.dart';
 import '../design/design.dart';
 import '../principal/tela_principal.dart';
 import 'acoes_lista.dart';
-import 'cartao_continuar.dart';
 import 'cartao_lista.dart';
 import 'cartao_semana.dart';
+import 'destaque.dart';
 import 'tela_estatisticas.dart';
 import '../avanca_com_o_tempo.dart';
 import 'favoritos_inicio.dart';
@@ -34,6 +35,7 @@ import 'rotina_inicio.dart';
 import 'sem_salto.dart';
 import '../design/mensagens.dart';
 import '../../idioma/idioma.dart';
+import '../player/abrir_canal.dart';
 import '../poupanca_dados.dart';
 
 /// Ver TV, o Início: "Continuar a ver" (o último canal visto), os favoritos de todas as listas e
@@ -104,8 +106,21 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   Estatisticas get _estatisticas => widget.estatisticas ?? Estatisticas.atual;
   DateTime _agora() => (widget.agora ?? DateTime.now)();
 
-  /// O programa a dar no canal do «Continuar a ver» (do guia guardado; null = sem guia).
-  Programa? _programaVisto;
+  /// O favorito em foco na TV, em destaque em vez do último visto (null = o último visto).
+  FavoritoInicio? _favoritoEmDestaque;
+
+  /// O comando passa pelos favoritos sem o destaque andar atrás de cada um.
+  Timer? _atrasoDestaque;
+  static const atrasoDestaque = Duration(milliseconds: 350);
+
+  /// O programa a dar no canal em destaque (do guia guardado; null = sem guia) e de que canal é.
+  (String, Programa?)? _programaDestaque;
+
+  /// O último guia lido do disco (o da lista em destaque): andar pelos favoritos não o relê.
+  (String, Future<GuiaLista?>)? _guiaLido;
+
+  /// O guia do canal que se abriu daqui (o player pede-lhe os programas).
+  ServicoGuia? _guiaDoPlayer;
   late ResumosInicio _resumidor = ResumosInicio(widget.biblioteca);
   int _geracao = 0;
 
@@ -117,6 +132,8 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   /// O foco de cada cartão (pelo id da lista): depois de eliminar, o foco passa ao cartão ao lado.
   final _focos = <String, FocusNode>{};
 
+  /// «Ver» do destaque.
+  final _focoVer = FocusNode(debugLabel: 'Ver do destaque');
   final _focoChipFavoritas = FocusNode(debugLabel: 'Filtro Favoritas');
   FocusNode _focoCartao(String id) => _focos.putIfAbsent(id, () => FocusNode(debugLabel: 'Cartão $id'));
 
@@ -244,11 +261,14 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     _estatisticas.removeListener(_mudouEstatisticas);
     _largarVoltar();
     _atraso?.cancel();
+    _atrasoDestaque?.cancel();
+    _guiaDoPlayer?.dispose();
     _pesquisaCanais.largar();
     _pesquisa.dispose();
     _focoPesquisa.dispose();
     _scroll.dispose();
     _focoChipFavoritas.dispose();
+    _focoVer.dispose();
     for (final f in _focos.values) {
       f.dispose();
     }
@@ -266,26 +286,49 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     setState(() => _resumos = resumos);
     // no Windows o player (outra janela) escreveu o tempo visto: relê-se
     unawaited(_estatisticas.recarregar());
-    final programa = await _programaDoVisto();
-    if (!mounted || minha != _geracao) return;
-    if (programa != _programaVisto) setState(() => _programaVisto = programa);
+    _guiaLido = null; // pode haver um mais novo
+    await _lerPrograma();
   }
 
-  /// O programa a dar agora no canal do «Continuar a ver», do guia guardado dessa lista (sem
-  /// rede: se não houver guia guardado, não há programa).
-  Future<Programa?> _programaDoVisto() async {
+  /// O canal em destaque: o favorito em foco (na TV) ou o último visto.
+  CanalDestaque? _emDestaque() {
     final b = widget.biblioteca;
+    final f = _favoritoEmDestaque;
+    if (f != null) {
+      if (b.porId(f.lista.id) case final l?) return CanalDestaque.favorito(f, lista: l);
+    }
     final visto = b.ultimoVisto;
     final lista = visto == null ? null : b.porId(visto.lista);
     if (visto == null || lista == null) return null;
+    return CanalDestaque.visto(visto, lista, numero: _resumos[lista.id]?.numeroVisto);
+  }
+
+  /// O programa a dar agora no canal em destaque, do guia guardado dessa lista (sem rede: se não
+  /// houver guia guardado, não há programa).
+  Future<void> _lerPrograma() async {
+    final c = _emDestaque();
+    if (c == null) return;
+    Programa? programa;
     try {
-      final guia = await (widget.guiaGuardado ?? _guiaDoAparelho)(lista);
-      final ps = guia?.porCanal[visto.canal];
-      if (ps == null) return null;
-      return agoraESeguinte(ps, _agora().millisecondsSinceEpoch ~/ 1000).$1;
-    } catch (_) {
-      return null;
-    }
+      final lido = _guiaLido?.$1 == c.lista.id
+          ? _guiaLido!.$2
+          : (_guiaLido = (c.lista.id, (widget.guiaGuardado ?? _guiaDoAparelho)(c.lista))).$2;
+      final ps = (await lido)?.porCanal[c.canal];
+      if (ps != null) programa = agoraESeguinte(ps, _agora().millisecondsSinceEpoch ~/ 1000).$1;
+    } catch (_) {/* sem guia */}
+    if (!mounted || !c.mesmo(_emDestaque())) return;
+    if (_programaDestaque != (c.chave, programa)) setState(() => _programaDestaque = (c.chave, programa));
+  }
+
+  /// Na TV, o destaque muda para o favorito onde o comando pára.
+  void _focouFavorito(FavoritoInicio f) {
+    if (!ecraTv(context)) return;
+    _atrasoDestaque?.cancel();
+    _atrasoDestaque = Timer(atrasoDestaque, () {
+      if (!mounted || (_emDestaque()?.mesmo(CanalDestaque.favorito(f)) ?? true)) return;
+      setState(() => _favoritoEmDestaque = f);
+      unawaited(_lerPrograma());
+    });
   }
 
   static Future<GuiaLista?> _guiaDoAparelho(Lista l) async => (await ArmazemGuia.doAparelho())?.ler(chaveGuia(l));
@@ -464,8 +507,41 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
             abrir: widget.abrirCanal, continuar: continuar),
       ));
 
+  /// Abre o player por cima de Ver TV, no canal [canal] e com os canais do grupo dele (Voltar volta
+  /// aqui). Sem os canais guardados, ou sem o canal neles, abre a lista, que os vai buscar.
+  Future<void> _verCanal(Lista l, String canal) async {
+    if (_aAbrirCanal) return;
+    _aAbrirCanal = true;
+    try {
+      final c = await widget.biblioteca.canaisEmCache(l.id);
+      if (!mounted) return;
+      final achado = c == null ? null : canaisDoGrupoDe(c, l, canal);
+      if (achado == null) return _abrir(l, continuar: canal);
+      final (canais, i) = achado;
+      if (widget.abrirCanal case final abrir?) {
+        await abrir(canais, i);
+        if (mounted) setState(() => _favoritoEmDestaque = null);
+        return;
+      }
+      _guiaDoPlayer?.dispose();
+      _guiaDoPlayer = guiaDaLista(l, manter: {for (final x in widget.biblioteca.listas) chaveGuia(x)})
+        ?..autorizarTodos =
+            () async => mounted && await PoupancaDados.atual.autorizar(context, AcaoDados.guia, automatico: true);
+      unawaited(_guiaDoPlayer?.usarCanais(c!.canais));
+      await abrirCanal(context, l, canais, i,
+          aoVer: (x) => unawaited(widget.biblioteca.registarVisto(l.id, x).catchError((Object _) {})),
+          programasDe: _guiaDoPlayer?.programasAgora);
+      // o canal que se acabou de ver passa a ser o do destaque
+      if (mounted && _favoritoEmDestaque != null) setState(() => _favoritoEmDestaque = null);
+    } finally {
+      _aAbrirCanal = false;
+    }
+  }
+
+  bool _aAbrirCanal = false;
+
   Widget _titulo(String texto, bool tv) => Padding(
-        padding: const EdgeInsets.fromLTRB(Tokens.e24, Tokens.e16, Tokens.e24, Tokens.e8),
+        padding: EdgeInsets.fromLTRB(margemFila(context), Tokens.e24, margemFila(context), Tokens.e8),
         child: Text(texto,
             style: TextStyle(
                 fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600)),
@@ -479,37 +555,28 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     return todas.where((l) => (l.ultima?.estado ?? 'por_verificar') == filtro).length;
   }
 
-  Widget _continuar(bool tv) {
-    final visto = widget.biblioteca.ultimoVisto;
-    final lista = visto == null ? null : widget.biblioteca.porId(visto.lista);
-    if (visto == null || lista == null) return const SizedBox.shrink();
-    final cartao = CartaoContinuar(
-      visto: visto,
-      lista: lista,
-      numero: _resumos[lista.id]?.numeroVisto,
-      programa: _programaVisto,
+  Widget _destaque() {
+    final c = _emDestaque();
+    if (c == null) return const SizedBox.shrink();
+    return Destaque(
+      canal: c,
+      programa: _programaDestaque?.$1 == c.chave ? _programaDestaque!.$2 : null,
       agora: _agora(),
+      favorito: c.lista.favoritos.contains(c.canal),
       autofocus: true,
-      aoAbrir: () => _abrir(lista, continuar: visto.canal),
+      focoVer: _focoVer,
+      aoVer: () => unawaited(_verCanal(c.lista, c.canal)),
+      aoFavorito: () => unawaited(widget.biblioteca.alternarFavorito(c.lista.id, c.canal)),
     );
-    // no telemóvel o cartão tem a altura do que mostra, e a largura toda
-    if (ecraTelemovel(context)) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, Tokens.e4),
-        child: entradaEmCascata(0, cartao),
-      );
+  }
+
+  /// CIMA num favorito vai a «Ver» (o destaque mostra esse canal), e não ao botão que calhar por cima.
+  KeyEventResult _teclaFavoritos(KeyEvent e) {
+    if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.arrowUp || _focoVer.context == null) {
+      return KeyEventResult.ignored;
     }
-    return Padding(
-      // margem para o cartão focado crescer e brilhar sem ser cortado
-      padding: const EdgeInsets.fromLTRB(Tokens.e24, Tokens.e16, Tokens.e24, Tokens.e4),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: SizedBox(
-          height: CartaoContinuar.altura(tv, fatorTexto(context)),
-          child: entradaEmCascata(0, cartao),
-        ),
-      ),
-    );
+    FocusTraversalPolicy.defaultTraversalRequestFocusCallback(_focoVer);
+    return KeyEventResult.handled;
   }
 
   Widget _filaFavoritos(bool tv) {
@@ -520,15 +587,21 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       SizedBox(
         // com margem para o cartão focado crescer; cresce com a letra do sistema
         height: (tv ? 96 : 80) * fatorTexto(context) + 16,
-        child: FilaEsbatida(child: ListView.separated(
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onKeyEvent: (_, e) => _teclaFavoritos(e),
+          child: FilaEsbatida(child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.e24, vertical: Tokens.e8),
+          padding: EdgeInsets.symmetric(horizontal: margemFila(context), vertical: Tokens.e8),
           itemCount: f.length,
           separatorBuilder: (_, _) => const SizedBox(width: Tokens.e12),
           itemBuilder: (_, i) => SizedBox(
             width: tv ? 340 : 300,
             child: letraPresa(CartaoModerno(
-              onTap: () => _abrir(f[i].lista, continuar: f[i].canal.id),
+              onTap: () => unawaited(_verCanal(f[i].lista, f[i].canal.id)),
+              aoFocar: () => _focouFavorito(f[i]),
               padding: EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: tv ? 14 : 10),
               // o logótipo do canal e, ao lado, o nome e a lista
               child: Row(children: [
@@ -552,7 +625,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
               ]),
             )),
           ),
-        )),
+        ))),
       ),
     ]);
   }
@@ -680,7 +753,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                 agora: _agora(),
                 resumo: _resumos[vis[i].id],
                 emGrelha: emGrelha,
-                // com "Continuar a ver" o foco começa nele
+                // com o destaque o foco começa nele
                 autofocus: i == 0 && widget.biblioteca.ultimoVisto == null,
                 aoAbrir: () => _abrir(vis[i]),
                 focusNode: _focoCartao(vis[i].id),
@@ -689,11 +762,11 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
           final aPesquisarCanais = _q.trim().length >= 2;
           return CustomScrollView(controller: _scroll, slivers: [
             if (widget.rotina case final r?) SliverSemSalto(child: PastilhaRotina(r)),
-            SliverToBoxAdapter(child: _continuar(tv)),
+            SliverToBoxAdapter(child: _destaque()),
+            SliverToBoxAdapter(child: _filaFavoritos(tv)),
             if (widget.rotina case final r?)
               SliverSemSalto(child: FilaAcabadas(rotina: r, titulo: (s) => _titulo(s, tv), aoAbrir: _abrir)),
             if (widget.filaJogos != null) SliverToBoxAdapter(child: widget.filaJogos!),
-            SliverToBoxAdapter(child: _filaFavoritos(tv)),
             SliverToBoxAdapter(child: _semana(tv)),
             SliverToBoxAdapter(child: _titulo(tr('Listas · {0}', [todas.length]), tv)),
             SliverToBoxAdapter(
@@ -780,7 +853,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
             final c = achados[i];
             return letraPresa(CartaoModerno(
               key: ValueKey('achado-${c.lista.id}-${c.id}'),
-              onTap: () => _abrir(c.lista, continuar: c.id),
+              onTap: () => unawaited(_verCanal(c.lista, c.id)),
               padding: const EdgeInsets.symmetric(horizontal: Tokens.e16, vertical: Tokens.e8),
               child: Row(children: [
                 Icon(Icons.live_tv_rounded, size: tv ? 24 : 20, color: estadoDe(c.lista).cor),

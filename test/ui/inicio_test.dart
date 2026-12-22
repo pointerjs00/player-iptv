@@ -12,6 +12,7 @@ import 'package:player_iptv/ui/design/design.dart';
 import 'package:player_iptv/ui/design/escala_interface.dart';
 import 'package:player_iptv/ui/inicio/favoritos_inicio.dart';
 import 'package:player_iptv/ui/inicio/cartao_lista.dart';
+import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/realce_foco.dart';
@@ -126,9 +127,9 @@ void main() {
       final cartao = find.byKey(const Key('continuar-a-ver'));
       expect(cartao, findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('B Sport TV')), findsOneWidget);
-      expect(find.descendant(of: cartao, matching: find.textContaining('CONTINUAR A VER')), findsOneWidget);
+      expect(find.descendant(of: cartao, matching: find.text('Continuar a ver')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.textContaining(b.nomeMostrado)), findsOneWidget);
-      expect(find.descendant(of: cartao, matching: find.text('Canal 3')), findsOneWidget);
+      expect(find.descendant(of: cartao, matching: find.textContaining('Canal 3')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('Ver')), findsOneWidget);
     });
 
@@ -179,12 +180,11 @@ void main() {
       await preparar(t);
       final abertos = await abrir(t);
       await t.tap(find.text('B Sport TV'));
-      await t.runAsync(() async {
+      for (var i = 0; i < 50 && abertos.isEmpty; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await t.pump();
-        await t.pump(const Duration(milliseconds: 400));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      });
-      await t.pumpAndSettle();
+      }
+      expect(find.byType(TelaConteudo), findsNothing, reason: 'por cima de Ver TV, sem passar pela lista');
       expect(abertos, hasLength(1));
       expect(abertos.single.$1.every((c) => c.id.startsWith('B')), isTrue, reason: 'canais da lista B');
       expect(abertos.single.$1[abertos.single.$2].id, 'B3');
@@ -213,8 +213,8 @@ void main() {
       // um "visto" na lista B não relê a A
       bib.leiturasCache.clear();
       await t.runAsync(() => bib.registarVisto(b.id, _conteudo('B').canais[1]));
-      await assentar(t, () => find.text('Canal 2').evaluate().isNotEmpty);
-      expect(find.text('Canal 2'), findsOneWidget);
+      await assentar(t, () => find.textContaining('Canal 2').evaluate().isNotEmpty);
+      expect(find.textContaining('Canal 2'), findsOneWidget);
       expect(bib.leiturasCache[a.id] ?? 0, 0);
       expect(bib.leiturasCache[b.id] ?? 0, lessThanOrEqualTo(1));
     });
@@ -241,10 +241,10 @@ void main() {
       nav.pop();
       await t.pumpAndSettle();
       await assentar(t, () =>
-          find.text('Favoritos · 4').evaluate().isNotEmpty && find.text('Canal 3').evaluate().isNotEmpty);
+          find.text('Favoritos · 4').evaluate().isNotEmpty && find.textContaining('Canal 3').evaluate().isNotEmpty);
       await t.pumpAndSettle();
       expect(find.text('Favoritos · 4'), findsOneWidget, reason: 'ao voltar fica em dia');
-      expect(find.text('Canal 3'), findsOneWidget);
+      expect(find.textContaining('Canal 3'), findsOneWidget);
       expect(bib.leiturasCache[a.id] ?? 0, lessThanOrEqualTo(1));
       expect(bib.leiturasCache[b.id] ?? 0, lessThanOrEqualTo(1));
     });
@@ -320,7 +320,7 @@ void main() {
       home: TelaPrincipal(verTv: TelaInicio(biblioteca: bib), gestor: const SizedBox(), definicoes: const SizedBox()));
 
   group('compacto na TV (960×540, a 80 %, na casca)', () {
-    testWidgets('«Continuar a ver» baixo, pesquisa e filtros numa linha e pelo menos 3 cartões por linha',
+    testWidgets('o destaque grande com os favoritos à vista, pesquisa e filtros numa linha e pelo menos 3 cartões por linha',
         (t) async {
       ecraTvTeste(t);
       await povoarCompacto(t);
@@ -328,12 +328,23 @@ void main() {
       await esperarResumos(t);
       expect(t.takeException(), isNull);
 
-      // «Continuar a ver»: uma faixa baixa (≤ 72 lógicos), com o canal, a lista e o botão Ver
-      final continuar = find.byKey(const Key('continuar-a-ver'));
-      expect(t.getRect(continuar).height, lessThanOrEqualTo(72 * escalaCompacto));
-      for (final s in ['A Sport TV', 'Canal 3', 'Ver', 'CONTINUAR A VER']) {
-        expect(find.descendant(of: continuar, matching: find.textContaining(s)), findsOneWidget, reason: s);
+      // o destaque: metade do ecrã, com o canal, a lista e o botão Ver; por baixo ainda se vêem os
+      // favoritos inteiros
+      final destaque = find.byKey(const Key('continuar-a-ver'));
+      expect(t.getRect(destaque).height, inInclusiveRange(200, 540 * .56));
+      for (final s in ['A Sport TV', 'Canal 3', 'Ver', 'Continuar a ver']) {
+        expect(find.descendant(of: destaque, matching: find.textContaining(s)), findsAtLeastNWidgets(1), reason: s);
       }
+      expect(t.getRect(find.byKey(const Key('logo-favorito')).first).bottom, lessThan(500));
+
+      await t.scrollUntilVisible(find.byType(TextField), 120,
+          scrollable: find
+              .descendant(
+                  of: find.byType(TelaInicio),
+                  matching: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down))
+              .first);
+      await t.drag(find.byType(TelaInicio), const Offset(0, -200));
+      await t.pumpAndSettle();
 
       // a pesquisa e os filtros na mesma linha
       final pesquisa = t.getCenter(find.byType(TextField));

@@ -2298,4 +2298,8 @@ const textosIngles = <String, String>{
       'Show score',
   'Esconder resultado':
       'Hide score',
+  'Ver {0}, {1}':
+      'Watch {0}, {1}',
+  'Favorito':
+      'Favourite',
 };
