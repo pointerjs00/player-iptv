@@ -198,7 +198,7 @@ class MedidasLista {
   na 1.0.40. 1.0.42 publicada a pedido do João
   (`v1.0.42`, latest, e `partilha-v1.0.42`, SHA-256 confirmados), a partir de `b4a9085`, com push. Com a app aberta em `build/.../Release`,
   empacota-se numa cópia do projeto (`preparar_pasta_neutra`), porque o `.exe` está em uso.
-- 22/12, a pedido do João («melhora os popups, toasts e mensagens»), **por publicar**: avisos refeitos em `lib/ui/design/mensagens.dart` (dois
+- 22/12, a pedido do João («melhora os popups, toasts e mensagens»), publicado na 1.0.43: avisos refeitos em `lib/ui/design/mensagens.dart` (dois
   lugares: um «Guardado» já não leva o «Desfazer»; tempo conforme o texto; rato em cima pára o tempo; animados; no telemóvel atiram-se para
   cima) e todas as janelas passadas para a `Janela` (`confirmar` e `abrirPergunta` em `janela.dart`). Remover uma lista de Ver TV tem agora
   «Desfazer». Medido em profile no computador (240 Hz), nos três formatos: pior imagem 4,2 ms. Suite 2129 de 2129, `analyze` limpo. Não
@@ -209,5 +209,7 @@ class MedidasLista {
   botão ao lado; entram com mola, o visto desenha-se, seguem o dedo no telemóvel, e «A verificar…» passa ao resultado na mesma pílula
   (`Mensagem.lugar`). Sem contagem decrescente desenhada: obrigava a redesenhar o ecrã durante 8 s. Medido em profile no computador: pior
   imagem 5,5 ms, nenhuma acima de 8,3. Suite 2131 de 2131. Visto só sobre Ver TV; por ver sobre a lista aberta e o player.
-- Próximo passo: perguntar ao João se publica isto como 1.0.43 (novidades, versão, empacotar, push). Sugestões por aprovar: listas mais acima
-  em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.
+- 22/12: 1.0.43 publicada a pedido do João (`v1.0.43`, latest, e `partilha-v1.0.43`, SHA-256 confirmados), a partir de `4461b69`, com push.
+  O João preferiu publicar sem a verificação nos emuladores: os avisos e as janelas novos não foram vistos em Android.
+- Próximo passo: o João experimenta a 1.0.43 no telemóvel e na box; ver em especial os avisos por cima da lista aberta e do player. Sugestões
+  por aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.
