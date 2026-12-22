@@ -11,6 +11,7 @@ import '../../desporto/preferencias_jogos.dart';
 import '../../desporto/servico_jogos.dart';
 import '../../idioma/idioma.dart';
 import '../campo_tv.dart';
+import '../design/atalhos.dart';
 import '../design/design.dart';
 import '../design/mensagens.dart';
 import '../player/abrir_canal.dart';
@@ -694,6 +695,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
             ]);
     }
 
+    final pc = mostrarDicasComando(context) && !ecraTv(context);
     // na TV, o foco não abre o teclado (só OK) e as setas saem do campo
     final campoPesquisa = CampoTv(
       controller: _pesquisa,
@@ -702,14 +704,21 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
       decoration: InputDecoration(
         isDense: true,
         prefixIcon: const Icon(Icons.search_rounded),
-        hintText: tr('Pesquisar equipa'),
+        hintText: pc ? tr('Pesquisar equipa (Ctrl+F)') : tr('Pesquisar equipa'),
         suffixIcon: pesquisa.isEmpty
             ? null
             : IconButton(tooltip: tr('Limpar a pesquisa'), onPressed: _pesquisa.clear, icon: const Icon(Icons.close_rounded)),
       ),
     );
 
-    return Focus(
+    return Atalhos(
+      teclas: {
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): _focoPesquisa.requestFocus,
+        const SingleActivator(LogicalKeyboardKey.f5): () {
+          if (!aCarregar) unawaited(_atualizar());
+        },
+      },
+      child: Focus(
       focusNode: _focoEcra,
       includeSemantics: false,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -730,7 +739,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
               icon: const Icon(Icons.emoji_events_outlined),
             ),
             IconButton(
-              tooltip: tr('Atualizar'),
+              tooltip: pc ? tr('Atualizar (F5)') : tr('Atualizar'),
               // sempre ligado (desligado perdia o foco do comando); a carregar não faz nada
               onPressed: () {
                 if (!aCarregar) unawaited(_atualizar());
@@ -750,6 +759,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
       ),
       Expanded(child: corpo),
       ]),
+      ),
     );
   }
 }

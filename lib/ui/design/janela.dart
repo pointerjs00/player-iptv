@@ -204,13 +204,20 @@ class OpcaoJanela extends StatelessWidget {
               focusNode: focusNode,
               onFocusChange: aoMudarFoco,
               contentPadding: const EdgeInsets.symmetric(horizontal: Tokens.e8),
+              minLeadingWidth: 0,
               horizontalTitleGap: Tokens.e8,
               leading: interruptor
                   ? icone
-                  : ExcludeFocus(child: IgnorePointer(child: Checkbox(value: valor, onChanged: (_) {}))),
+                  : ExcludeFocus(
+                      child: IgnorePointer(
+                        // (o toque é da linha toda: a caixa não precisa do espaço dela à volta)
+                        child: Checkbox(
+                            value: valor, onChanged: (_) {}, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      ),
+                    ),
               title: Row(children: [
                 if (!interruptor && icone != null) ...[icone!, const SizedBox(width: Tokens.e8)],
-                Flexible(child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w500))),
+                Flexible(child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w500, letterSpacing: 0))),
               ]),
               subtitle:
                   explicacao == null ? null : Text(explicacao!, style: const TextStyle(color: Tokens.texto2, fontSize: 13)),

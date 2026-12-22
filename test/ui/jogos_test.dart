@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/desporto/onde_ver.dart';
@@ -45,6 +46,19 @@ void main() {
     expect(find.text('Onde dá'), findsOneWidget);
     expect(find.text('Marítimo'), findsNWidgets(3), reason: 'na linha, na coluna e no ★');
     expect(m.servico.cargas, isEmpty, reason: 'o dia já estava carregado');
+  });
+
+  testWidgets('no computador, Ctrl+F vai para a pesquisa e F5 atualiza', (t) async {
+    await montar(t);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await t.pump();
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'Pesquisar equipa');
+    expect(m.servico.cargas, isEmpty);
+    await t.sendKeyEvent(LogicalKeyboardKey.f5);
+    await t.pump();
+    expect(m.servico.cargas, hasLength(1));
   });
 
   testWidgets('a coluna abre no jogo que está a dar, segue o rato e dá ★ às equipas', (t) async {

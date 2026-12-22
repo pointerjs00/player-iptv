@@ -35,7 +35,7 @@ void main() {
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
       expect(a.emVerTv, ['boa0', 'boa1', 'inc1']);
       expect(find.text('Pronto: 2 listas a funcionar em Ver TV'), findsOneWidget);
-      expect(find.text('2 são novas. Há mais 1 inconclusiva.'), findsOneWidget);
+      expect(find.text('1 é nova. Há mais 1 inconclusiva.'), findsOneWidget);
     });
 
     testWidgets('sem fontes: só «Escolher fontes»', (t) async {

@@ -372,8 +372,8 @@ class Rotina extends ChangeNotifier {
   int get boasEmVerTv => _emVerTv('funciona').length;
   int get inconclusivasEmVerTv => _emVerTv('inconclusivo').length;
 
-  /// Quantas entraram em Ver TV com esta rotina.
-  int get novas => _novas.length;
+  /// Quantas das [boasEmVerTv] entraram com esta rotina (as inconclusivas contam-se à parte).
+  int get novas => _emVerTv('funciona').where((l) => _novas.contains(chave(l.conta))).length;
 
   /// As que já estavam em Ver TV quando começou e deixaram de funcionar.
   List<Lista> get deixaramDeFuncionar =>

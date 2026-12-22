@@ -136,7 +136,7 @@ void main() {
     expect(verTv(), ['boa0', 'ma0', 'boa1', 'inc1'], reason: 'nunca tira nenhuma e não envia as que falham');
     expect(bib.listas[1].ultima!.estado, 'nao_funciona', reason: 'as que já lá estavam ficam com o resultado');
     expect((r.total, r.feitas, r.funcionam, r.inconclusivas, r.falharam), (5, 5, 2, 1, 2));
-    expect((r.boasEmVerTv, r.inconclusivasEmVerTv, r.novas), (2, 1, 2));
+    expect((r.boasEmVerTv, r.inconclusivasEmVerTv, r.novas), (2, 1, 1), reason: 'a nova inconclusiva conta-se à parte');
     expect([for (final l in r.deixaramDeFuncionar) _host(l)], ['ma0']);
     expect({for (final l in r.acabadas) _host(l)}, {'boa0', 'boa1'});
     expect({for (final l in fontes.lidas) (l.$2, l.$3)}, {(DateTime(2026, 3, 10), DateTime(2026, 3, 10))});

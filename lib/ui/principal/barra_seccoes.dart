@@ -58,7 +58,7 @@ class BarraSeccoes extends StatelessWidget {
                 const Center(child: MarcaApp()),
                 const SizedBox(height: 28),
               ],
-              for (final s in seccoes)
+              for (final (i, s) in seccoes.indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: _ItemSeccao(
@@ -66,6 +66,7 @@ class BarraSeccoes extends StatelessWidget {
                     icone: rotulosSeccoes[s]!.$2,
                     ativa: s == atual,
                     soIcone: soIcones,
+                    atalho: mostrarDicasComando(context) && !ecraTv(context) ? 'Ctrl+${i + 1}' : null,
                     focusNode: focos?[s.index],
                     aoEscolher: () => aoEscolher(s),
                   ),
@@ -81,11 +82,14 @@ class BarraSeccoes extends StatelessWidget {
 /// escuro (a mudança de secção anima a cor); o foco do comando tem a mira, como o resto da app.
 class _ItemSeccao extends StatelessWidget {
   const _ItemSeccao({required this.rotulo, required this.icone, required this.ativa, required this.aoEscolher,
-      this.focusNode, this.soIcone = false});
+      this.focusNode, this.soIcone = false, this.atalho});
 
   final String rotulo;
   final IconData icone;
   final bool ativa, soIcone;
+
+  /// As teclas que a abrem (só no computador).
+  final String? atalho;
   final VoidCallback aoEscolher;
   final FocusNode? focusNode;
 
@@ -132,7 +136,12 @@ class _ItemSeccao extends StatelessWidget {
       ),
     );
     // a dica do rato é também o nome para os leitores de ecrã
-    return soIcone ? Tooltip(message: rotulo, child: item) : item;
+    if (!soIcone && atalho == null) return item;
+    return Tooltip(
+      message: atalho == null ? rotulo : '$rotulo ($atalho)',
+      excludeFromSemantics: !soIcone,
+      child: item,
+    );
   }
 }
 

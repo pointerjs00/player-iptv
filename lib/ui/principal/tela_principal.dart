@@ -11,6 +11,7 @@ import '../../modelo/conta.dart';
 import '../../tarefas/servico_tarefas.dart';
 import '../../verificar/servico.dart';
 import '../atualizar/fluxo_atualizar.dart';
+import '../design/atalhos.dart';
 import '../design/mensagens.dart';
 import '../design/design.dart' show EstadoLista, Tokens, duracaoAnimada, ecraTv, estadoDe;
 import '../gestor/painel_atividade.dart';
@@ -162,6 +163,11 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
   late final _opacidade = CurvedAnimation(parent: _entrada, curve: Tokens.curva);
 
   late Seccao _atual = widget.inicial;
+
+  /// Ctrl+1 a Ctrl+4: as secções, pela ordem da barra.
+  static const _digitos = [
+    LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2, LogicalKeyboardKey.digit3, LogicalKeyboardKey.digit4,
+  ];
 
   /// As secções à vista, pela ordem da barra.
   List<Seccao> get _seccoes => [for (final s in Seccao.values) if (s != Seccao.jogos || widget.jogos != null) s];
@@ -568,15 +574,21 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
     return SeccaoAtual(
       seccao: _atual,
       irPara: (s) => _mudar(s, focar: true),
-      child: _daApp != null
-          ? _casca(context, largo, conteudo)
-          : MensagensHost(
-              controlador: _proprias,
-              child: Stack(children: [
-                Positioned.fill(child: _casca(context, largo, conteudo)),
-                SobreposicaoMensagens(controlador: _proprias),
-              ]),
-            ),
+      child: Atalhos(
+        teclas: {
+          for (final (i, s) in seccoes.indexed)
+            SingleActivator(_digitos[i], control: true): () => _mudar(s, focar: true),
+        },
+        child: _daApp != null
+            ? _casca(context, largo, conteudo)
+            : MensagensHost(
+                controlador: _proprias,
+                child: Stack(children: [
+                  Positioned.fill(child: _casca(context, largo, conteudo)),
+                  SobreposicaoMensagens(controlador: _proprias),
+                ]),
+              ),
+      ),
     );
   }
 

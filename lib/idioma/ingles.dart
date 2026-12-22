@@ -2275,6 +2275,10 @@ const textosIngles = <String, String>{
       'channel',
   'grupo':
       'group',
+  'Pesquisar equipa (Ctrl+F)':
+      'Search team (Ctrl+F)',
+  'Atualizar (F5)':
+      'Refresh (F5)',
   if (!edicaoPartilha) ...{
     'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
         'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',

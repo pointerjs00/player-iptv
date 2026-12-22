@@ -44,6 +44,34 @@ void main() {
     expect(find.text('Só texto'), findsNothing);
   });
 
+  testWidgets('na casca, Ctrl+1, 2, 3 abrem as secções pela ordem da barra', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(app(TelaPrincipal(
+      verTv: ecra('ECRÃ VER TV'),
+      gestor: ecra('ECRÃ GESTOR'),
+      definicoes: ecra('ECRÃ DEFINIÇÕES'),
+      sair: () {},
+    )));
+    await t.pumpAndSettle();
+    Future<void> ctrl(LogicalKeyboardKey k) async {
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(k);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await t.pumpAndSettle();
+    }
+
+    await ctrl(LogicalKeyboardKey.digit2);
+    expect(find.text('ECRÃ GESTOR').hitTestable(), findsOneWidget);
+    await ctrl(LogicalKeyboardKey.digit3);
+    expect(find.text('ECRÃ DEFINIÇÕES').hitTestable(), findsOneWidget);
+    await ctrl(LogicalKeyboardKey.digit4);
+    expect(find.text('ECRÃ DEFINIÇÕES').hitTestable(), findsOneWidget, reason: 'não há 4.ª secção');
+    await ctrl(LogicalKeyboardKey.digit1);
+    expect(find.text('ECRÃ VER TV').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('na casca, Esc numa secção faz o Voltar dela e depois vai para Ver TV', (t) async {
     t.view.physicalSize = const Size(1280, 800);
     t.view.devicePixelRatio = 1;
