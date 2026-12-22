@@ -786,6 +786,8 @@ const textosIngles = <String, String>{
       'Sort the lists',
   'As favoritas ficam sempre à frente.':
       'Favourites always stay in front.',
+  'Às {0}':
+    'At {0}',
   'Canal {0}':
       'Channel {0}',
   'Continuar a ver {0}, {1}':
