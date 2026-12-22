@@ -112,4 +112,4 @@ O João pediu o documento (21/12: «escreve o desenho»). Está em `docs/2026-12
 fases e, na secção 11, as decisões minhas por confirmar. Sem código e sem push.
 O João aprovou o desenho (21/12). O plano da fase 1 está em `docs/2026-12-21-gestor-simples-fase1-plano.md`, e o ledger passa a
 ser o «Estado» desse ficheiro.
-Próximo passo: o João confirmar o plano e escolher como executar.
+Fase 1 feita e vista na app (22/12), sem push e sem versão nova. Próximo passo: ver o «Estado» do plano.

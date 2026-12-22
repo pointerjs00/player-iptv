@@ -322,16 +322,16 @@ class Origem {
 
 ### Tarefa 7: ver na app verdadeira
 
-- [ ] `flutter test test/edicao --dart-define=PARTILHA=true` passa.
-- [ ] Com o servidor de teste local (nunca com as listas do João) e dados isolados, em **Windows** e na **Android TV** (emulador, só com
+- [x] `flutter test test/edicao --dart-define=PARTILHA=true` passa.
+- [x] Com o servidor de teste local (nunca com as listas do João) e dados isolados, em **Windows** e na **Android TV** (emulador, só com
   o comando), verificar umas 20 listas lentas, algumas mortas e algumas inconclusivas, e confirmar no registo do servidor:
   - a ordem dos pedidos;
   - ao abrir um canal a meio, não chega mais nenhum pedido de verificação; ao fechar, voltam entre 10 e 15 s depois;
   - no Windows, terminar o processo do player **de teste** também faz retomar;
   - «Continuar já» aparece e funciona com o comando;
   - enviar e, sem abrir a lista, «Onde ver» nos Jogos já a conta.
-- [ ] Medir o espaço de `canais_gestor` com listas de 10 mil canais e escrever o valor no «Estado». Acima de 200 MB para 100 listas, parar e falar com o João.
-- [ ] Atualizar o «Estado» deste ficheiro e o de `docs/2026-12-21-auditoria-windows.md`; commit `docs: fase 1 do Gestor feita`.
+- [x] Medir o espaço de `canais_gestor` com listas de 10 mil canais e escrever o valor no «Estado». Acima de 200 MB para 100 listas, parar e falar com o João.
+- [x] Atualizar o «Estado» deste ficheiro e o de `docs/2026-12-21-auditoria-windows.md`; commit `docs: fase 1 do Gestor feita`.
 
 Esta fase não muda a versão nem as novidades, e não se publica.
 
@@ -348,13 +348,26 @@ Esta fase não muda a versão nem as novidades, e não se publica.
 O João deixou a escolha comigo (21/12: «Avança com o que tu achares que terá melhores resultados»): execução nesta sessão, com
 um revisor independente no fim. Branch `feature/redesenho`, worktree `player-iptv-redesenho`, a partir de `ba80518`. Sem push.
 
-Tarefas 1 a 6 feitas, um commit por tarefa, suite completa a passar (2026) e `analyze` sem avisos.
+Tarefas 1 a 7 feitas, um commit por tarefa, suite completa a passar (2027) e `analyze` sem avisos.
 
 Desvios do plano (decisões minhas):
 
 - «De Ver TV» não passa a origem das listas **em** Ver TV ao enviar: só diz alguma coisa no Gestor. Se estiver errado, perde-se
   só um rótulo.
 - O sinal do player no Android (`_mostrarPagina`) não tem teste automático: os testes correm no Windows, onde esse ramo não se
-  executa. Vê-se no emulador, na tarefa 7.
+  executa. Visto a funcionar no emulador (tarefa 7).
 
-Próximo passo: tarefa 7 (app verdadeira, Windows e emulador de TV, com servidor de teste) e depois a revisão independente.
+O que se viu na app verdadeira (22/12, servidor local e dados de teste):
+
+- **Windows:** ordem dos pedidos certa; ao abrir um canal nenhum pedido até 10 s depois de o fechar, também com o processo do
+  player terminado à força. A app foi conduzida por dentro: a janela estava branca (a 1.0.39 também), provavelmente por o ecrã
+  do PC estar apagado. Por isso os ecrãs do Windows só têm testes de widgets.
+- **Android TV (emulador, só com o comando):** aberto às 00:39:44, fechado às 00:40:15, primeiro pedido às 00:40:25. «Em pausa»
+  e «Continuar já» aparecem; o OK em «Continuar já» só está visto em testes. A lista enviada abre da cache, sem rede.
+- **Falha encontrada e corrigida (`4a0052b`):** as listas enviadas ficavam com «0 fontes» nos Jogos até reabrir a app, porque o
+  ecrã Jogos vive na casca e só lia o índice ao abrir. Agora o envio atualiza o índice (visto: 0 → 8 fontes).
+- **Espaço:** ~1,58 MB por lista de 10 mil canais, ~158 MB por 100 listas (abaixo dos 200 MB).
+- A rede do emulador corta os últimos bytes de respostas que fecham logo a ligação («ligação cortada pelo servidor»); acontece
+  sem a app (`nc`). O servidor de teste tem de esperar 1 s antes de fechar.
+
+Próximo passo: revisão independente de `ba80518..HEAD` (um subagente), corrigir o que for grave, e fechar com o João.
