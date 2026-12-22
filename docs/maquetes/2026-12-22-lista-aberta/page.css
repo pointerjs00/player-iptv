@@ -1,0 +1,26 @@
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#1b1e21);--ink:light-dark(#14181b,#eef1f3);--dim:light-dark(#47525b,#a9b3bb);--pn:light-dark(#fff,#2a2f34);--ln:light-dark(#b3bdc5,#3b4249)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px 20px}
+h1{font:500 22px/1.1 "Space Grotesk",Inter,sans-serif;margin:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;background:var(--pn);border-radius:12px;padding:3px}
+.seg button,.tog{border:0;background:none;min-height:40px;padding:0 14px;border-radius:9px;font-size:14px}
+.tog{background:var(--pn);border-radius:12px;min-height:46px}
+.seg [aria-pressed=true],.tog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+header button:focus-visible,#try button:focus-visible,#remote button:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
+#stage{padding:4px 16px 12px;display:flex;justify-content:center}
+#fit{position:relative;flex:none}
+#remote{display:flex;align-items:center;justify-content:center;gap:20px;padding:4px 16px 12px}#remote[hidden]{display:none}
+#remote p{margin:0;font-size:14px;color:var(--dim);max-width:20ch}
+#remote button{background:var(--pn);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-size:14px}
+.pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px}
+.pad button{padding:0!important}.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1}.pad button:nth-child(5){grid-column:2}
+#try{max-width:1240px;margin:0 auto;padding:8px 20px 40px}
+#try h2{font:500 18px/1.2 "Space Grotesk",Inter,sans-serif;margin:8px 0 12px}
+#tries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}
+#tries button{text-align:left;background:var(--pn);border:0;border-radius:14px;padding:12px 16px;min-height:76px;display:flex;flex-direction:column;justify-content:flex-start}
+#tries b{display:block;font-weight:600}#tries span{font-size:14px;color:var(--dim);line-height:1.4;display:block}
+.note{font-size:14px;color:var(--dim);margin:16px 0 0}

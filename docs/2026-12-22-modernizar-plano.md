@@ -88,3 +88,10 @@ origem. O vídeo no destaque fica ligado de origem.
   `dist/TVIntel-1.0.40/`), a partir de `8319181`; `feature/redesenho` com push feito. O `main` ficou em `ac8bcdb` (1.0.38): não foi pedido.
 - Próximo: o João experimenta a atualização no Windows, no telemóvel e numa box a sério (vídeo do destaque, tecla do guia, fluidez) e
   diz se o `main` avança também (fast-forward).
+- 22/12, depois da 1.0.40: o João pediu mais alterações de design e aprovou começar pela maquete da lista aberta. Feita em
+  `docs/maquetes/2026-12-22-lista-aberta/` (abrir `index.html`; `#tv-cima`, `#phone-player`, `#win-lado-menu`… abrem logo nesse sítio).
+  Proposto por mim: destaque ao lado (7 canais à vista na TV; em cima só 4), sem botões no destaque (com o rato, ir até eles trocava o
+  canal), no telemóvel o destaque é o próprio player, grupos sem caixa, cor fixa por canal tirada do nome, opções num só menu ⋮.
+- Próximo: o João escolhe «ao lado» ou «em cima» e diz o que muda; depois plano e app (`lib/ui/conteudo/tela_conteudo.dart`,
+  `painel_canal.dart`). A seguir, também por aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral
+  (curvas do fundo, «1» dos títulos, nomes das listas); a grelha do guia fica para depois, com desenho próprio.
