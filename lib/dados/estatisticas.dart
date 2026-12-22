@@ -41,7 +41,8 @@ class ResumoSemana {
   final List<Duration> porDia;
   final List<CanalVisto> maisVistos;
 
-  bool get vazia => total == Duration.zero && anterior == Duration.zero;
+  /// Menos de um minuto ainda não é nada para mostrar («0 min»).
+  bool get vazia => total.inMinutes == 0 && anterior.inMinutes == 0;
 }
 
 /// "2026-11-26" (o dia local).

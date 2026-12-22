@@ -259,7 +259,8 @@ class LinhaJogoState extends State<LinhaJogo> {
       const SizedBox(height: 2),
       EquipaJogo(nome: j.fora, emblema: j.emblemaFora, golos: gf, tamanho: tam),
     ]);
-    final legenda = Text(legendaJogo(widget.item, comCompeticao: widget.mostrarCompeticao),
+    final textoLegenda = legendaJogo(widget.item, comCompeticao: widget.mostrarCompeticao);
+    final legenda = Text(textoLegenda,
         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Tokens.texto2));
     final etiquetas = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 6, runSpacing: 4, children: [
@@ -275,8 +276,7 @@ class LinhaJogoState extends State<LinhaJogo> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 equipas,
-                const SizedBox(height: 4),
-                legenda,
+                if (textoLegenda.isNotEmpty) ...[const SizedBox(height: 4), legenda],
                 if (_canais.isNotEmpty) ...[const SizedBox(height: 6), etiquetas],
               ]),
             ),
@@ -286,8 +286,11 @@ class LinhaJogoState extends State<LinhaJogo> {
             const SizedBox(width: Tokens.e12),
             Expanded(flex: 5, child: equipas),
             const SizedBox(width: Tokens.e12),
-            Expanded(flex: 3, child: legenda),
-            const SizedBox(width: Tokens.e12),
+            // sem nada a dizer, o espaço é dos nomes das equipas
+            if (textoLegenda.isNotEmpty) ...[
+              Expanded(flex: 3, child: legenda),
+              const SizedBox(width: Tokens.e12),
+            ],
             Expanded(flex: 5, child: _canais.isEmpty
                 ? Text(tr('Ainda sem canal anunciado'), style: const TextStyle(fontSize: 12.5, color: Tokens.texto2))
                 : etiquetas),

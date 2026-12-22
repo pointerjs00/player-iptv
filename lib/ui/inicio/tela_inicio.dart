@@ -796,28 +796,39 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     ];
   }
 
-  Widget _passo(int n, String titulo, String texto, bool tv) => Container(
-        width: tv ? 250 : 220,
+  Widget _passo(int n, String titulo, String texto, bool tv) {
+    final numero = Container(
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Tokens.gradienteAcento),
+      child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+    );
+    final textos = [
+      Text(titulo, style: TextStyle(fontSize: tv ? 19 : 16, fontWeight: FontWeight.w700)),
+      const SizedBox(height: Tokens.e4),
+      Text(texto, style: TextStyle(color: Tokens.texto2, fontSize: tv ? 15 : 13.5)),
+    ];
+    // no telemóvel, uma linha por passo (a largura toda), para o botão caber no ecrã
+    final telemovel = ecraTelemovel(context);
+    return Container(
+        width: telemovel ? double.infinity : (tv ? 250 : 220),
         padding: const EdgeInsets.all(Tokens.e16),
         decoration: BoxDecoration(
           color: Tokens.superficie2,
           borderRadius: BorderRadius.circular(Tokens.raioCartao),
           border: Border.all(color: Tokens.bordaVidro),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Tokens.gradienteAcento),
-            child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-          ),
-          const SizedBox(height: Tokens.e12),
-          Text(titulo, style: TextStyle(fontSize: tv ? 19 : 16, fontWeight: FontWeight.w700)),
-          const SizedBox(height: Tokens.e4),
-          Text(texto, style: TextStyle(color: Tokens.texto2, fontSize: tv ? 15 : 13.5)),
-        ]),
+        child: telemovel
+            ? Row(children: [
+                numero,
+                const SizedBox(width: Tokens.e16),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: textos)),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.start,
+                children: [numero, const SizedBox(height: Tokens.e12), ...textos]),
       );
+  }
 
   /// A primeira vez (sem listas): para onde ir e o que acontece lá.
   Widget _vazio(BuildContext context) {

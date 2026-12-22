@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
@@ -99,6 +100,12 @@ Future<void> main(List<String> args) async {
     return;
   }
   await configurarRealceFoco(); // Android TV: o realce do foco sempre visível
+  if (Platform.isAndroid && !EcraTv.nativo) {
+    // telemóvel: a app vai até às margens do ecrã, sem a faixa preta por baixo da barra das secções
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+        systemNavigationBarColor: Color(0x00000000), systemNavigationBarContrastEnforced: false));
+  }
   instalarRevelarTopo(); // o topo de uma página com scroll nunca fica cortado
   // o player: desentrelaçamento, formato, descodificação, volume, taxa do ecrã
   Preferencias.atual = await Preferencias.abrir(pasta, tv: EcraTv.nativo);
