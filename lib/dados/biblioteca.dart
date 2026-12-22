@@ -492,6 +492,9 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     return mesma;
   }
 
+  /// Chamado depois de um envio do Gestor com canais (o índice dos Jogos lê-os logo).
+  void Function()? aoReceberCanais;
+
   /// Recebe as listas enviadas pelo Gestor. Ao substituir, as listas do Player que não foram
   /// enviadas e não pertencem a nenhum dos filtros de [manter] saem (com os favoritos e a cache
   /// de canais). As enviadas que já existiam (pela chave) ficam com o resultado do Gestor e
@@ -552,6 +555,7 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
       for (final MapEntry(key: k, value: g) in enviadas.entries) {
         if (ids[k] case final id?) await _receberCanais(id, () => canaisDe(g.id));
       }
+      aoReceberCanais?.call();
     }
     return ResumoEnvio(adicionadas: adicionadas, atualizadas: atualizadas, removidas: sair.length);
   }

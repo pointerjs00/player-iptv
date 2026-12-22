@@ -64,6 +64,26 @@ void main() {
     expect(i.fontes('dazn1').map((f) => f.canal.id), ['a4']);
   });
 
+  test('o envio do Gestor entra logo nos Jogos, sem reabrir a app (e um segundo envio a seguir também)', () async {
+    final i = indice();
+    await i.atualizar(); // a app abriu sem listas: o ecrã Jogos só pede isto uma vez
+    var n = 0;
+    Future<void> enviar(String host) async {
+      final f = File('${pasta.path}/gestor$n.json')
+        ..writeAsStringSync(await textoCanais(
+            ConteudoLista(['PT'], [Canal(id: 'x${n++}', nome: 'PT: SPORT TV 1', grupo: 'PT')])));
+      await bib.receber([Lista(id: 'g', ordem: 1, conta: contaDeLinha('http://$host/l.m3u')!)], ModoEnvio.adicionar,
+          canaisDe: (_) async => f);
+    }
+
+    await enviar('a.com');
+    await enviar('b.com'); // o índice ainda está a ler a primeira
+    for (var k = 0; k < 100 && i.fontes('sporttv1').length < 2; k++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(i.fontes('sporttv1').map((f) => f.canal.id), unorderedEquals(['x0', 'x1']));
+  });
+
   test('a ordem: a que funcionou da última vez, as que funcionam (verificação mais recente), e as que não', () async {
     final (a, b, c) = await tres();
     final i = indice();

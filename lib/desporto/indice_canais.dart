@@ -44,7 +44,10 @@ Map<String, List<(int, int, double)>> _reconhecer(List<(String, String)> nomes) 
 
 class IndiceCanais extends ChangeNotifier implements FontesDosCanais {
   IndiceCanais(this.biblioteca, Directory pasta, this.preferencias)
-      : _ficheiro = File('${pasta.path}${Platform.pathSeparator}indice.json');
+      : _ficheiro = File('${pasta.path}${Platform.pathSeparator}indice.json') {
+    // o ecrã Jogos vive na casca desde que a app abre: as listas enviadas a meio entram por aqui
+    biblioteca.aoReceberCanais = () => unawaited(_chegaramCanais());
+  }
 
   final Biblioteca biblioteca;
   final PreferenciasJogos preferencias;
@@ -61,6 +64,20 @@ class IndiceCanais extends ChangeNotifier implements FontesDosCanais {
   /// Relê as listas cuja cache de canais mudou (só uma atualização de cada vez).
   @override
   Future<void> atualizar() => _aAtualizar ??= _atualizar().whenComplete(() => _aAtualizar = null);
+
+  /// Uma atualização em curso pode já ter passado pelas listas novas: só conta uma começada agora.
+  Future<void> _chegaramCanais() async {
+    try {
+      await _aAtualizar;
+    } catch (_) {
+      // a que falhou não impede a nova
+    }
+    try {
+      await atualizar();
+    } catch (e) {
+      debugPrint('jogos: o índice não atualizou (${e.runtimeType})');
+    }
+  }
 
   Future<void> _atualizar() async {
     final indice = _porLista ??= await _lerDoDisco();
