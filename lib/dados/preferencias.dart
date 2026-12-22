@@ -133,6 +133,23 @@ enum RecuoDireto {
   static RecuoDireto deNome(String? n) => values.firstWhere((r) => r.nome == n, orElse: () => armazenamento);
 }
 
+/// As datas em que a rotina do Gestor procura listas: uma regra, que vale para o dia em que corre.
+enum PeriodoFontes {
+  hoje('Hoje', 0),
+  ontemEHoje('Ontem e hoje', 1),
+  seteDias('Últimos 7 dias', 6);
+
+  const PeriodoFontes(this._rotulo, this._diasAntes);
+  final String _rotulo;
+  final int _diasAntes;
+  String get rotulo => tr(_rotulo);
+
+  (DateTime, DateTime) datas(DateTime agora) =>
+      (DateTime(agora.year, agora.month, agora.day - _diasAntes), DateTime(agora.year, agora.month, agora.day));
+
+  static PeriodoFontes deNome(String? n) => values.asNameMap()[n] ?? hoje;
+}
+
 /// As preferências da app (`preferencias.json`), partilhadas pelo player (aqui), pela
 /// verificação e pelo ecrã de Definições. Valem para todos os canais, no Android e no Windows.
 ///
@@ -193,6 +210,13 @@ class Preferencias extends ChangeNotifier {
   Set<String> _favoritosTelegram = {};
   List<String> _sitesListas = List.of(sitesListasOmissao);
   Set<String> _favoritosSites = {};
+  Set<String>? _fontesSites, _fontesTelegram; // null = ainda não se escolheu
+  bool _fontesVerTv = true;
+  bool _enviarInconclusivas = true;
+  PeriodoFontes _periodoFontes = PeriodoFontes.hoje;
+  bool _pausarAoVer = true;
+  bool _comecarPelasBoas = true;
+  bool _retestarInconclusivas = true;
   int _timeoutVerificacao = padraoTimeoutVerificacao;
   int _listasEmSimultaneo = padraoListasEmSimultaneo;
   int _tempoLimiteLista = padraoTempoLimiteLista;
@@ -310,6 +334,9 @@ class Preferencias extends ChangeNotifier {
     _mudar('sitesListas', true, () => _sitesListas = [for (final s in _sitesListas) s == antigo ? novo : s]);
     _mudar('favoritosSites', _favoritosSites.contains(antigo),
         () => _favoritosSites = {for (final s in _favoritosSites) s == antigo ? novo : s});
+    final fontes = _fontesSites;
+    _mudar('fontesSites', fontes != null && fontes.contains(antigo),
+        () => _fontesSites = {for (final s in fontes!) s == antigo ? novo : s});
     return true;
   }
 
@@ -326,6 +353,51 @@ class Preferencias extends ChangeNotifier {
         if (!f.remove(site)) f.add(site);
         _favoritosSites = f;
       });
+
+  bool get _semFavoritos => _favoritosSites.isEmpty && _favoritosTelegram.isEmpty;
+
+  /// Os sites onde «Atualizar tudo» procura: os escolhidos em «Mudar fontes»; antes de escolher, os
+  /// favoritos (ou todos os guardados, se não há favoritos nenhuns).
+  List<String> get sitesDaRotina => _daRotina(_sitesListas, _fontesSites, _favoritosSites);
+
+  /// Os canais do Telegram onde «Atualizar tudo» procura (ver [sitesDaRotina]).
+  List<String> get canaisDaRotina => _daRotina(_canaisTelegram, _fontesTelegram, _favoritosTelegram);
+
+  List<String> _daRotina(List<String> guardados, Set<String>? escolhidos, Set<String> favoritos) {
+    if (escolhidos == null && _semFavoritos) return List.unmodifiable(guardados);
+    return [for (final x in guardados) if ((escolhidos ?? favoritos).contains(x)) x];
+  }
+
+  /// «Atualizar tudo» verifica também as listas que já estão em Ver TV.
+  bool get fontesVerTv => _fontesVerTv;
+
+  void escolherFontes({required Set<String> sites, required Set<String> canais, required bool verTv}) {
+    _mudar('fontesSites', true, () => _fontesSites = {...sites});
+    _mudar('fontesTelegram', true, () => _fontesTelegram = {...canais});
+    _mudar('fontesVerTv', _fontesVerTv != verTv, () => _fontesVerTv = verTv);
+  }
+
+  /// «Atualizar tudo» envia para Ver TV também as listas inconclusivas.
+  bool get enviarInconclusivas => _enviarInconclusivas;
+  set enviarInconclusivas(bool v) =>
+      _mudar('enviarInconclusivas', _enviarInconclusivas != v, () => _enviarInconclusivas = v);
+
+  /// As datas em que «Atualizar tudo» procura.
+  PeriodoFontes get periodoFontes => _periodoFontes;
+  set periodoFontes(PeriodoFontes v) => _mudar('periodoFontes', _periodoFontes != v, () => _periodoFontes = v);
+
+  /// A verificação faz pausa enquanto se vê um canal.
+  bool get pausarAoVer => _pausarAoVer;
+  set pausarAoVer(bool v) => _mudar('pausarAoVer', _pausarAoVer != v, () => _pausarAoVer = v);
+
+  /// A verificação começa pelas listas que funcionaram da última vez.
+  bool get comecarPelasBoas => _comecarPelasBoas;
+  set comecarPelasBoas(bool v) => _mudar('comecarPelasBoas', _comecarPelasBoas != v, () => _comecarPelasBoas = v);
+
+  /// As inconclusivas são testadas uma segunda vez, com mais tempo.
+  bool get retestarInconclusivas => _retestarInconclusivas;
+  set retestarInconclusivas(bool v) =>
+      _mudar('retestarInconclusivas', _retestarInconclusivas != v, () => _retestarInconclusivas = v);
 
   /// Contar o tempo de visualização (as estatísticas do Início; ficam só no aparelho).
   bool get contarTempo => _contarTempo;
@@ -478,6 +550,20 @@ class Preferencias extends ChangeNotifier {
     if (favSites != null) _favoritosSites = {for (final x in favSites) if (x is String) x};
     final favTg = campo<List>('favoritosTelegram');
     if (favTg != null) _favoritosTelegram = {for (final c in favTg) if (c is String) c};
+    Set<String>? textos(String chave) {
+      final v = campo<List>(chave);
+      return v == null ? null : {for (final x in v) if (x is String) x};
+    }
+
+    _fontesSites = textos('fontesSites') ?? _fontesSites;
+    _fontesTelegram = textos('fontesTelegram') ?? _fontesTelegram;
+    _fontesVerTv = campo<bool>('fontesVerTv') ?? _fontesVerTv;
+    _enviarInconclusivas = campo<bool>('enviarInconclusivas') ?? _enviarInconclusivas;
+    final periodo = campo<String>('periodoFontes');
+    if (periodo != null) _periodoFontes = PeriodoFontes.deNome(periodo);
+    _pausarAoVer = campo<bool>('pausarAoVer') ?? _pausarAoVer;
+    _comecarPelasBoas = campo<bool>('comecarPelasBoas') ?? _comecarPelasBoas;
+    _retestarInconclusivas = campo<bool>('retestarInconclusivas') ?? _retestarInconclusivas;
     final tempo = campo<num>('timeoutVerificacao');
     if (tempo != null) {
       _timeoutVerificacao = tempo.toInt().clamp(minTimeoutVerificacao, maxTimeoutVerificacao);
@@ -520,6 +606,14 @@ class Preferencias extends ChangeNotifier {
         'favoritosTelegram': _favoritosTelegram.toList(),
         'sitesListas': _sitesListas,
         'favoritosSites': _favoritosSites.toList(),
+        'fontesSites': ?_fontesSites?.toList(),
+        'fontesTelegram': ?_fontesTelegram?.toList(),
+        'fontesVerTv': _fontesVerTv,
+        'enviarInconclusivas': _enviarInconclusivas,
+        'periodoFontes': _periodoFontes.name,
+        'pausarAoVer': _pausarAoVer,
+        'comecarPelasBoas': _comecarPelasBoas,
+        'retestarInconclusivas': _retestarInconclusivas,
         'timeoutVerificacao': _timeoutVerificacao,
         'listasEmSimultaneo': _listasEmSimultaneo,
         'tempoLimiteLista': _tempoLimiteLista,
@@ -560,6 +654,23 @@ class Preferencias extends ChangeNotifier {
     if (lidas.contains('favoritosTelegram')) {
       _mudar('favoritosTelegram', true, () => _favoritosTelegram = {...outro._favoritosTelegram});
     }
+    if (lidas.contains('favoritosSites')) {
+      _mudar('favoritosSites', true, () => _favoritosSites = {...outro._favoritosSites});
+    }
+    if (lidas.contains('fontesSites')) {
+      _mudar('fontesSites', true, () => _fontesSites = {...?outro._fontesSites});
+    }
+    if (lidas.contains('fontesTelegram')) {
+      _mudar('fontesTelegram', true, () => _fontesTelegram = {...?outro._fontesTelegram});
+    }
+    if (lidas.contains('fontesVerTv')) {
+      _mudar('fontesVerTv', _fontesVerTv != outro._fontesVerTv, () => _fontesVerTv = outro._fontesVerTv);
+    }
+    if (lidas.contains('enviarInconclusivas')) enviarInconclusivas = outro._enviarInconclusivas;
+    if (lidas.contains('periodoFontes')) periodoFontes = outro._periodoFontes;
+    if (lidas.contains('pausarAoVer')) pausarAoVer = outro._pausarAoVer;
+    if (lidas.contains('comecarPelasBoas')) comecarPelasBoas = outro._comecarPelasBoas;
+    if (lidas.contains('retestarInconclusivas')) retestarInconclusivas = outro._retestarInconclusivas;
     if (lidas.contains('timeoutVerificacao')) timeoutVerificacao = outro._timeoutVerificacao;
     if (lidas.contains('listasEmSimultaneo')) listasEmSimultaneo = outro._listasEmSimultaneo;
     if (lidas.contains('tempoLimiteLista')) tempoLimiteLista = outro._tempoLimiteLista;

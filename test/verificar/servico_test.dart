@@ -120,6 +120,47 @@ void main() {
     await todas.timeout(const Duration(seconds: 5));
   });
 
+  test('sem «começar pelas que funcionaram», a ordem é a dada', () async {
+    final ls = await juntar(3);
+    await bib.registarVerificacao(ls[2].id, UltimaVerificacao(estado: 'funciona', data: DateTime(2026)));
+    Future<List<String>> ordem(bool pelasBoas) async {
+      final f = _Falso();
+      for (final l in ls) {
+        f.soltar(l.conta.endereco);
+      }
+      final s = ServicoVerificacao(bib,
+          verificador: f,
+          workers: 1,
+          ritmo: RitmoHost(intervalo: Duration.zero),
+          preferencias: Preferencias.omissao()..comecarPelasBoas = pelasBoas);
+      await s.verificarVarias(ls).timeout(const Duration(seconds: 5));
+      await bib.registarVerificacao(ls[0].id, UltimaVerificacao(estado: 'nao_funciona', data: DateTime(2026)));
+      await bib.registarVerificacao(ls[1].id, UltimaVerificacao(estado: 'nao_funciona', data: DateTime(2026)));
+      return f.comecadas;
+    }
+
+    expect((await ordem(true)).first, ls[2].conta.endereco);
+    expect(await ordem(false), [for (final l in ls) l.conta.endereco]);
+  });
+
+  test('aoConcluir diz cada lista que chegou ao fim (não as paradas nem as canceladas)', () async {
+    final ls = await juntar(3);
+    final f = _Falso();
+    final s = servico(f, workers: 3);
+    final fim = <String>[];
+    s.aoConcluir.add(fim.add);
+    unawaited(s.verificarVarias(ls));
+    await _ate(() => f.comecadas.length == 3);
+    f.soltar(ls[0].conta.endereco);
+    await _ate(() => fim.isNotEmpty);
+    expect(fim, [ls[0].id]);
+    expect(daBib(ls[0])!.ultima!.estado, 'funciona', reason: 'o resultado já está gravado');
+    s.cancelar(ls[1].id);
+    s.parar();
+    await _ate(() => !s.ocupado);
+    expect(fim, [ls[0].id]);
+  });
+
   test('baixar as listas em simultâneo não cancela as que correm', () async {
     final ls = await juntar(6);
     final f = _Falso();
@@ -495,6 +536,19 @@ void main() {
       expect(await entregues(ConteudoLista(canais.grupos, canais.canais, completa: false), [ok]), isEmpty);
       expect(await entregues(ConteudoLista(const [], const []), [ok]), isEmpty);
       expect(await entregues(null, [ok]), isEmpty);
+    });
+    test('sem «testar outra vez», uma inconclusiva acaba na 1.ª volta', () async {
+      final l = (await juntar(1)).single;
+      var voltas = 0;
+      final s = ServicoVerificacao(bib,
+          verificador: _Funcao((c, volta, can) async {
+            voltas++;
+            return inc;
+          }),
+          ritmo: RitmoHost(intervalo: Duration.zero),
+          preferencias: Preferencias.omissao()..retestarInconclusivas = false);
+      await s.verificar(l).timeout(const Duration(seconds: 5));
+      expect((voltas, daBib(l)!.ultima!.estado), (1, 'inconclusivo'));
     });
     test('à espera da 2.ª volta não fica a lista inteira em memória, só os canais a testar', () async {
       final l = (await juntar(1)).single;

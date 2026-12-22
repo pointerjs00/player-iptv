@@ -46,7 +46,7 @@ class ServicoVerificacao extends ChangeNotifier {
 
   /// Quantas listas correm ao mesmo tempo: o valor dado ou o das Definições (lido a cada
   /// `_servir`: baixá-lo não cancela as que correm, só atrasa as novas).
-  int get workers => _workers ?? (preferencias ?? Preferencias.atual).listasEmSimultaneo;
+  int get workers => _workers ?? _opcoes.listasEmSimultaneo;
 
   /// Um pedido de cada vez por servidor, partilhado por todas as verificações.
   final RitmoHost ritmo;
@@ -57,11 +57,13 @@ class ServicoVerificacao extends ChangeNotifier {
   /// O relógio da estimativa (trocável nos testes).
   final DateTime Function() _agora;
 
+  Preferencias get _opcoes => preferencias ?? Preferencias.atual;
+
   /// O tempo limite de cada canal, das Definições (lido a cada volta: mudar vale logo).
-  Duration get _timeout => Duration(seconds: (preferencias ?? Preferencias.atual).timeoutVerificacao);
+  Duration get _timeout => Duration(seconds: _opcoes.timeoutVerificacao);
 
   /// O tempo limite de cada lista (todos os canais de teste), das Definições.
-  Duration get _limiteLista => Duration(seconds: (preferencias ?? Preferencias.atual).tempoLimiteLista);
+  Duration get _limiteLista => Duration(seconds: _opcoes.tempoLimiteLista);
 
   /// id da lista -> o passo em curso ("a pedir os canais", "na fila"...).
   final passos = <String, String>{};
@@ -78,6 +80,13 @@ class ServicoVerificacao extends ChangeNotifier {
   /// verificação mostra o resultado de cada uma). Fica depois de a ronda acabar e só se esvazia
   /// quando começa outra.
   final concluidas = <String>[];
+
+  /// Chamados com o id de cada lista que chegou ao fim, com o resultado definitivo já gravado (a
+  /// 2.ª volta feita, se era precisa). As paradas e as canceladas não contam.
+  final aoConcluir = <void Function(String id)>[];
+
+  /// Quantas vezes se carregou em Parar.
+  int paragens = 0;
 
   /// Quando a última ronda acabou (null enquanto decorre ou antes da primeira).
   DateTime? fimRonda;
@@ -112,7 +121,7 @@ class ServicoVerificacao extends ChangeNotifier {
 
   Future<void> verificar(Lista l) {
     if (passos.containsKey(l.id)) return Future.value();
-    final t = _Tarefa(l);
+    final t = _Tarefa(l, _opcoes.comecarPelasBoas ? _prioridade(l) : 0);
     if (passos.isEmpty) {
       _inicioRonda = _agora();
       concluidas.clear();
@@ -136,8 +145,11 @@ class ServicoVerificacao extends ChangeNotifier {
   Future<void> verificarVarias(Iterable<Lista> ls) {
     final todas = ls.toList();
     return Future.wait([
-      for (var p = 0; p < _nPrioridades; p++)
-        for (final l in todas.where((l) => _prioridade(l) == p)) verificar(l),
+      if (!_opcoes.comecarPelasBoas)
+        for (final l in todas) verificar(l)
+      else
+        for (var p = 0; p < _nPrioridades; p++)
+          for (final l in todas.where((l) => _prioridade(l) == p)) verificar(l),
     ]);
   }
 
@@ -200,6 +212,7 @@ class ServicoVerificacao extends ChangeNotifier {
   /// 2.ª volta ficam com o da 1.ª, que já está guardado, e contam no relatório da ronda).
   void parar() {
     parada = true;
+    paragens++;
     _cancelamento.cancelar();
     _cancelamento = Cancelamento();
     for (final t in _emCurso) {
@@ -360,6 +373,7 @@ class ServicoVerificacao extends ChangeNotifier {
         } else if (r != null &&
             r.estado == EstadoV.inconclusivo &&
             r.repeticao != Repeticao.inutil &&
+            _opcoes.retestarInconclusivas &&
             !t.cancelamento!.cancelado) {
           passos[t.id] = _passoReteste;
           t.r1 = r;
@@ -379,6 +393,11 @@ class ServicoVerificacao extends ChangeNotifier {
     feitas++;
     concluidas.add(t.id);
     if (passos.isEmpty) _recomecarContas();
+    if (!t.cancelamento!.cancelado) {
+      for (final f in List.of(aoConcluir)) {
+        f(t.id);
+      }
+    }
     t.acabar();
   }
 
@@ -477,9 +496,8 @@ class ServicoVerificacao extends ChangeNotifier {
 
 /// Uma lista pedida ao serviço, da fila até acabar.
 class _Tarefa {
-  _Tarefa(this.lista)
-      : prioridade = ServicoVerificacao._prioridade(lista),
-        lenta = lista.ultima?.estado == EstadoV.inconclusivo.valor;
+  _Tarefa(this.lista, this.prioridade)
+      : lenta = lista.ultima?.estado == EstadoV.inconclusivo.valor;
   final Lista lista;
   final acabou = Completer<void>();
 

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
+import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/janelas/sinal_player.dart';
 import 'package:player_iptv/verificar/pausa_player.dart';
 import 'package:player_iptv/verificar/servico.dart';
@@ -64,6 +65,21 @@ void main() {
     sinal.fechar(dono);
     await t.pump(const Duration(seconds: 11));
     sinal.abrir(dono);
+    expect(s.emPausa, isTrue);
+  });
+
+  testWidgets('desligada em «Como verificar» não pausa; desligar a meio retoma logo e ligar pausa', (t) async {
+    final prefs = Preferencias.omissao()..pausarAoVer = false;
+    final p = PausaDuranteOPlayer(s, sinal, preferencias: prefs);
+    addTearDown(p.dispose);
+    sinal.abrir(dono);
+    expect(s.emPausa, isFalse);
+    prefs.pausarAoVer = true;
+    expect(s.emPausa, isTrue);
+    prefs.pausarAoVer = false;
+    expect(s.emPausa, isFalse);
+    s.pausar();
+    prefs.volume = 10; // outra preferência não mexe na pausa
     expect(s.emPausa, isTrue);
   });
 

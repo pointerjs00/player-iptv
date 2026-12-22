@@ -2218,6 +2218,12 @@ const textosIngles = <String, String>{
       'In English, the update screens, the sites screens and other texts that showed in Portuguese are now translated.',
   'Não é possível atualizar nesta pasta (a app não pode escrever lá). Instala a versão nova à mão.':
       "The app can't update itself in this folder (it can't write there). Install the new version by hand.",
+  'Ontem e hoje':
+      'Yesterday and today',
+  'Últimos 7 dias':
+      'Last 7 days',
+  'Não foi possível ler: {0}':
+      'Could not read: {0}',
   if (!edicaoPartilha) ...{
     'Jogos: os jogos de futebol voltam a aparecer. A fonte antiga deixou de responder e passaram a vir de outra. Ficam sem jogos a Liga Portugal 2, a Taça da Liga e as taças da Turquia e da Bélgica, que a fonte nova não tem.':
         'Games: football games appear again. The old source stopped responding and they now come from another one. Liga Portugal 2, the Taça da Liga and the Turkish and Belgian cups have no games, because the new source does not cover them.',
