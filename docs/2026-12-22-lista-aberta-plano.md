@@ -240,5 +240,10 @@ class MedidasLista {
 - Proposta (por aprovar, nada na app): (1) meta «Parar quando houver 50/100/200», o resto fica por verificar; (2) mais recentes primeiro e uma
   de cada servidor antes de repetir; (3) não repetir as que falharam há pouco; (4) mais em simultâneo no PC com muitas; (5) no ecrã, pontos
   por grupos e «Ver já» com 20.
+- 22/12: o João pediu também os Detalhes e a lista das listas do Gestor mais bonitos. Na mesma maquete (nada na app): listas agrupadas por
+  servidor (as que têm boas primeiro, motivo dito uma vez, marcar o servidor inteiro, abre em 3/2/1 colunas) ou «Uma a uma»; no telemóvel a
+  barra de ações só aparece com listas marcadas; Detalhes com Agora, Porque não deram (escolher um motivo filtra as listas), Servidores,
+  Fontes e o que acabou antes. A hora de cada verificação passa para o menu da lista.
+- Falta apagar à mão `C:/TVIntel-completa` (remoção bloqueada pelo sistema).
 - Próximo passo: resposta do João à maquete e à proposta. Falta ele experimentar no telemóvel e na box. Sugestões
   por aprovar: listas mais acima em Ver TV, Gestor do telemóvel mais compacto, limpeza geral, guia em grelha.
