@@ -2350,4 +2350,6 @@ const textosIngles = <String, String>{
       'The highlight video waits while the list is moving and carries on when it stops.',
   'Android: a app já não abre com um clarão branco.':
       'Android: the app no longer opens with a white flash.',
+  'Ver TV: o vídeo do destaque volta a tentar quando o servidor falha à primeira. Em alguns canais ficava só o logótipo.':
+      'Watch TV: the highlight video tries again when the server fails the first time. On some channels only the logo was shown.',
 };

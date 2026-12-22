@@ -19,6 +19,9 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.42', '2026-12-22', [
+    'Ver TV: o vídeo do destaque volta a tentar quando o servidor falha à primeira. Em alguns canais ficava só o logótipo.',
+  ]),
   Novidades('1.0.41', '2026-12-22', [
     'Lista aberta: ecrã novo, com um destaque em cima (o canal, o programa e a hora) que encolhe ao descer e deixa ver mais canais.',
     'Lista aberta: «Atualizar canais» passou para o menu ⋮ (no computador, também F5) e «Programação» está no menu de cada canal. Na TV, a ordem da lista também está no ⋮.',
