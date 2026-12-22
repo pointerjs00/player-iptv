@@ -227,6 +227,38 @@ class _TelaConteudoState extends State<TelaConteudo> {
     _iniciar();
   }
 
+  /// O ecrã já acabou de entrar. Até lá não se constroem os canais nem o esqueleto: a primeira
+  /// construção é pesada e fazia saltar a animação de abrir.
+  bool _entrou = false;
+
+  /// O que ficou à espera de o ecrã entrar (mostrar os canais, ou pedi-los ao servidor).
+  VoidCallback? _depoisDeEntrar;
+  Animation<double>? _animacaoEntrada;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_entrou || _animacaoEntrada != null) return;
+    final rota = ModalRoute.of(context);
+    final a = rota?.animation;
+    // «Continuar a ver» vai logo para o canal: não espera. (Na primeira imagem de uma rota, medida às
+    // escondidas, a animação diz-se acabada sem ter começado.)
+    if (a == null || a.isCompleted && !rota!.offstage || widget.continuar != null) {
+      _entrou = true;
+      return;
+    }
+    _animacaoEntrada = a..addStatusListener(_aoEntrar);
+  }
+
+  void _aoEntrar(AnimationStatus s) {
+    if (!s.isCompleted || _entrou || (ModalRoute.of(context)?.offstage ?? false)) return;
+    _animacaoEntrada?.removeStatusListener(_aoEntrar);
+    if (!mounted) return;
+    setState(() => _entrou = true);
+    _depoisDeEntrar?.call();
+    _depoisDeEntrar = null;
+  }
+
   void _aoMudarGuia() {
     if (mounted) setState(() {});
   }
@@ -238,6 +270,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
 
   @override
   void dispose() {
+    _animacaoEntrada?.removeStatusListener(_aoEntrar);
     _cancelamento?.cancelar();
     _atrasoPesquisa?.cancel();
     _atrasoFiltro?.cancel();
@@ -267,13 +300,17 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final cache = await widget.biblioteca.canaisEmCache(widget.lista.id);
     final data = cache == null ? null : await widget.biblioteca.dataCache(widget.lista.id);
     if (!mounted) return;
-    if (cache != null && cache.canais.isNotEmpty) {
-      _daCache = data ?? DateTime.now();
-      _mostrar(cache);
-      if (widget.atualizar) await _carregar();
-    } else {
-      await _carregar();
+    void seguir() {
+      if (cache != null && cache.canais.isNotEmpty) {
+        _daCache = data ?? DateTime.now();
+        _mostrar(cache);
+        if (widget.atualizar) unawaited(_carregar());
+      } else {
+        unawaited(_carregar());
+      }
     }
+
+    _entrou ? seguir() : _depoisDeEntrar = seguir;
   }
 
   void _mostrar(ConteudoLista c) {
@@ -1303,7 +1340,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
         );
       }
       // a ler a cache ou a carregar do servidor: o esqueleto a brilhar
-      return _esqueleto(largo, tv);
+      return _entrou ? _esqueleto(largo, tv) : const SizedBox.expand();
     }
     final canais = _canaisVisiveis();
     final lista = _listaCanais(canais);

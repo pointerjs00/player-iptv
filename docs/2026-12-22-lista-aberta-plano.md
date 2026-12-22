@@ -167,3 +167,11 @@ class MedidasLista {
   passo 19 px, altura da lista constante, foco à vista no fim da descida. Mede a maquete, não a app.
 - O João aprovou o plano e alargou-o: verificar todas as animações da app e corrigir as que não são fluidas, em todas as plataformas.
 - Medidor feito (`ferramentas/fluidez/`: `servidor.py` e `main.dart`, corre a app verdadeira sozinha). Ordem: A, 1, 2, 4, 5, 6, B, 7.
+- **A feita** (`e52fd28`): roda e foco com mola em toda a app. BAIXO preso, na construção (99%): 5,0 → 1,6 ms; imagens fora do tempo 55 a 62 → 1 a 3.
+- **1 feita** (`b5efcf5`): mudar de canal já não refaz o ecrã. Falta tirar o `setState` de `_focarLinha`/`_saltarSeparadores` (tarefa 5).
+- **B feita.** Ver TV a rolar (240 Hz): o peso eram os cartões, não o destaque. Um gradiente no ícone de cada um custava 1,4 ms por imagem, e a sombra
+  preta parada mais 0,3. Imagens fora do tempo a descer: 191 em 202 → 58 em 247. O que sobra é a soma dos textos; a 60 e 120 Hz está dentro do tempo.
+  Abrir uma lista: 34 a 43 fora → 5; voltar: 32 a 40 → 2. Os canais só se constroem depois de o ecrã entrar, e quem sai anima-se como fotografia
+  (`_Fotografia`, em `movimento.dart`). Defeito encontrado e corrigido: Ver TV nunca se esbatia ao abrir uma lista (rotas de espécies diferentes não
+  se ligam) e ficavam os dois ecrãs sobrepostos; `rotaSuave` é agora uma `MaterialPageRoute`.
+- Próximo passo: tarefa 2 (`lib/ui/conteudo/medidas_lista.dart`), depois 4, 5, 6 e 7.

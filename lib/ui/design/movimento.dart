@@ -126,24 +126,83 @@ Widget transicaoSuave(BuildContext context, Animation<double> entrada, Animation
       opacity: aparecer,
       child: SlideTransition(
         position: aparecer.drive(Tween(begin: const Offset(0, .02), end: Offset.zero)),
-        child: ScaleTransition(scale: aparecer.drive(Tween(begin: .97, end: 1.0)), child: filho),
+        child: ScaleTransition(
+          scale: aparecer.drive(Tween(begin: .97, end: 1.0)),
+          child: _Fotografia(entrada: entrada, saida: saida, child: filho),
+        ),
       ),
     ),
   );
+}
+
+/// Durante a transição, um ecrã que já está feito (o que sai, e os dois ao voltar) anima-se como uma
+/// imagem: desenhado uma vez, em vez de cartão a cartão em cada imagem do ecrã. O que entra pela
+/// primeira vez fica vivo, porque o conteúdo dele ainda pode estar a chegar.
+class _Fotografia extends StatefulWidget {
+  const _Fotografia({required this.entrada, required this.saida, required this.child});
+  final Animation<double> entrada, saida;
+  final Widget child;
+
+  @override
+  State<_Fotografia> createState() => _FotografiaState();
+}
+
+class _FotografiaState extends State<_Fotografia> {
+  final _foto = SnapshotController();
+
+  @override
+  void initState() {
+    super.initState();
+    _ouvir(widget);
+  }
+
+  void _ouvir(_Fotografia w) {
+    w.entrada.addStatusListener(_mudou);
+    w.saida.addStatusListener(_mudou);
+    _mudou();
+  }
+
+  void _largar(_Fotografia w) {
+    w.entrada.removeStatusListener(_mudou);
+    w.saida.removeStatusListener(_mudou);
+  }
+
+  @override
+  void didUpdateWidget(_Fotografia antigo) {
+    super.didUpdateWidget(antigo);
+    if (antigo.entrada == widget.entrada && antigo.saida == widget.saida) return;
+    _largar(antigo);
+    _ouvir(widget);
+  }
+
+  void _mudou([AnimationStatus? _]) =>
+      _foto.allowSnapshotting = widget.saida.isAnimating || widget.entrada.status == AnimationStatus.reverse;
+
+  @override
+  void dispose() {
+    _largar(widget);
+    _foto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      SnapshotWidget(controller: _foto, mode: SnapshotMode.permissive, autoresize: true, child: widget.child);
 }
 
 /// A rota de todos os ecrãs da app: transição suave (fade-through); com "reduzir movimento"
 /// dura zero (abrir e voltar).
 PageRoute<T> rotaSuave<T>(Widget pagina) => _RotaSuave<T>(pagina);
 
-class _RotaSuave<T> extends PageRouteBuilder<T> {
-  _RotaSuave(Widget pagina)
-      : super(
-          transitionDuration: Tokens.duracaoLenta,
-          reverseTransitionDuration: Tokens.duracaoMedia,
-          pageBuilder: (_, _, _) => pagina,
-          transitionsBuilder: (c, a, s, filho) => transicaoSuave(c, a, s, filho),
-        );
+/// É uma [MaterialPageRoute] para o ecrã de baixo (o `home`, também uma) saber que tem de sair: com
+/// outra espécie de rota não se ligavam, e ficavam os dois à vista, um por cima do outro, até ao fim.
+class _RotaSuave<T> extends MaterialPageRoute<T> {
+  _RotaSuave(Widget pagina) : super(builder: (_) => pagina);
+
+  @override
+  Widget buildTransitions(
+          BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
+      transicaoSuave(context, animation, secondaryAnimation, child);
 
   // lido ao criar o controlador (já com o navigator) e em cada push/pop
   bool get _semAnimacoes {
@@ -152,10 +211,10 @@ class _RotaSuave<T> extends PageRouteBuilder<T> {
   }
 
   @override
-  Duration get transitionDuration => _semAnimacoes ? Duration.zero : super.transitionDuration;
+  Duration get transitionDuration => _semAnimacoes ? Duration.zero : Tokens.duracaoLenta;
 
   @override
-  Duration get reverseTransitionDuration => _semAnimacoes ? Duration.zero : super.reverseTransitionDuration;
+  Duration get reverseTransitionDuration => _semAnimacoes ? Duration.zero : Tokens.duracaoMedia;
 }
 
 /// Para o `pageTransitionsTheme`: as MaterialPageRoute (por exemplo o ecrã inicial) com a

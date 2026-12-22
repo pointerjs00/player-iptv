@@ -77,6 +77,11 @@ void main() {
           builder: (_) => TelaConteudo(biblioteca: bib, lista: l, abrir: (c, i) => null,
               guia: comGuia ? criarGuia : (_) => null)));
       await t.pump();
+      // o ecrã acaba de entrar (só então mostra os canais) e o guia vai buscar os programas
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await t.pump();
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await t.pumpAndSettle();
