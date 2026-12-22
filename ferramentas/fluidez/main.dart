@@ -238,7 +238,8 @@ Future<void> _presa(LogicalKeyboardKey k, int ms, {int passo = 50}) async {
   await _tecla(k, repetir: true);
 }
 
-Element? _acha(bool Function(Widget w) f, {Element? em}) {
+/// O primeiro à vista (abaixo de [desde], que tapa o que rola por baixo dele).
+Element? _acha(bool Function(Widget w) f, {Element? em, double desde = 0}) {
   Element? r;
   void ver(Element e) {
     if (r != null || e.widget is Offstage && (e.widget as Offstage).offstage) return;
@@ -248,7 +249,7 @@ Element? _acha(bool Function(Widget w) f, {Element? em}) {
       if (b is RenderBox && b.hasSize && b.size.width > 0) {
         final c = b.localToGlobal(b.size.center(Offset.zero));
         final v = ui.PlatformDispatcher.instance.views.first;
-        if ((Offset.zero & v.physicalSize / v.devicePixelRatio).contains(c)) {
+        if (c.dy >= desde && (Offset.zero & v.physicalSize / v.devicePixelRatio).contains(c)) {
           r = e;
           return;
         }
@@ -411,7 +412,8 @@ Future<void> _guiao(Biblioteca bib) async {
   // a lista aberta
   await _medir('lista: abrir', () => _tocar(_chave('destaque-lista')), depois: 900);
   await _ms(2500);
-  Element? linha() => _acha((w) => w is ListTile && w.leading != null);
+  // a primeira linha construída pode estar tapada pelo cabeçalho
+  Element? linha() => _acha((w) => w is ListTile && w.leading != null, desde: meio.dy);
   await _medir('lista: descer', () => _rolar(meio));
   await _medir('lista: subir', () => _rolar(meio, cima: true));
   if (!movel) {
