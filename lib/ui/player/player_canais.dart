@@ -49,6 +49,7 @@ import '../../idioma/idioma.dart';
 
 /// A mensagem do leitor sem links: nas contas Xtream o link leva o utilizador e a password.
 String mensagemErroPlayer(String e) {
+  if (e.toLowerCase().contains('open codec')) return tr('este aparelho não conseguiu descodificar o vídeo');
   final limpo = semSegredos(e);
   final semPontuacao = limpo.replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
   return semPontuacao.isEmpty ? tr('o canal não abriu') : tr('o canal não abriu ({0})', [limpo]);

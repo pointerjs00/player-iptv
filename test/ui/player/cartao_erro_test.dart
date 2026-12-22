@@ -16,10 +16,10 @@ class _Ensaio {
   StateSetter? reconstruir;
 }
 
-Future<_Ensaio> _montar(WidgetTester t, {bool comAnterior = true}) async {
+Future<_Ensaio> _montar(WidgetTester t, {bool comAnterior = true, Size ecra = const Size(1920, 1080)}) async {
   FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
   addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
-  t.view.physicalSize = const Size(1920, 1080);
+  t.view.physicalSize = ecra;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final e = _Ensaio();
@@ -156,5 +156,17 @@ void main() {
     expect(_focado(), 'Voltar à lista');
     await _tecla(t, LogicalKeyboardKey.select);
     expect(s.voltas, 1);
+  });
+
+  testWidgets('telemóvel deitado: a barra à vista não tapa o cartão nem os botões dele', (t) async {
+    final e = await _montar(t, ecra: const Size(915, 411));
+    await t.tapAt(const Offset(40, 390)); // mostra a barra
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Definições').hitTestable(), findsOneWidget, reason: 'a barra está à vista');
+    await t.tap(find.text('Voltar à lista'));
+    expect(e.voltas, 1);
+    await t.tap(find.text('Tentar de novo'));
+    expect(e.tentativas, 1);
+    expect(t.getRect(find.byType(Card)).bottom, lessThanOrEqualTo(t.getRect(find.text('RTP 1').last).top));
   });
 }

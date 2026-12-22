@@ -43,13 +43,19 @@ class _CartaoErroCanalState extends State<CartaoErroCanal> {
     super.dispose();
   }
 
+  /// Num ecrã baixo (telemóvel deitado) a barra dos comandos chega ao meio: o cartão fica em cima,
+  /// e mais baixo, para ela não tapar os botões dele.
+  bool get _baixo => MediaQuery.sizeOf(context).height < 560;
+
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => Align(
+        alignment: _baixo ? Alignment.topCenter : Alignment.center,
         child: Card(
+          margin: _baixo ? const EdgeInsets.fromLTRB(80, 8, 80, 0) : null,
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(_baixo ? 12 : 20),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.error_outline, size: 40, color: Colors.redAccent),
+              Icon(Icons.error_outline, size: _baixo ? 28 : 40, color: Colors.redAccent),
               const SizedBox(height: 8),
               Text(widget.texto, textAlign: TextAlign.center),
               const SizedBox(height: 12),

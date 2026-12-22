@@ -272,8 +272,14 @@ class LogoCanal extends StatelessWidget {
   final double tamanho;
   final Key chave;
 
-  /// "PT: RTP 1 HD" → "PR": a 1.ª letra de até duas palavras (uma só palavra: as duas primeiras).
+  /// O país à frente do nome: "PT: ", "|PT| ", "[UK] ", "PT - " (só com duas letras, que três já
+  /// podem ser o canal: "SIC: Notícias").
+  static final _pais = RegExp(r'^\s*[|\[(]?\s*[A-Za-z]{2}\s*[:|\])\-]+\s*(?=[^\s])');
+
+  /// "PT: RTP 1 HD" → "R1": a 1.ª letra de até duas palavras (uma só palavra: as duas primeiras),
+  /// sem o país, que é igual em todos os canais do grupo.
   static String iniciais(String nome) {
+    nome = nome.replaceFirst(_pais, '');
     final alfanum = RegExp(r'[^\p{L}\p{N}]', unicode: true);
     final palavras = [
       for (final p in nome.split(RegExp(r'\s+')))

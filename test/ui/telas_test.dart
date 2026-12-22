@@ -81,6 +81,7 @@ void main() {
   test('a mensagem de erro do player não mostra links (credenciais Xtream)', () {
     expect(mensagemErroPlayer('Failed to open http://h:8080/live/user/pass/1.ts.'), 'o canal não abriu (Failed to open)');
     expect(mensagemErroPlayer('http://h/live/u/p/1.ts'), 'o canal não abriu');
+    expect(mensagemErroPlayer('Could not open codec.'), 'este aparelho não conseguiu descodificar o vídeo');
   });
 
   testWidgets('Ver TV vazio: explica o caminho pelo Gestor e não adiciona', (t) async {

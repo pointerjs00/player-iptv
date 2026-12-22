@@ -119,7 +119,7 @@ class CartaoLista extends StatelessWidget {
                     key: const Key('lista-canais'),
                     icone: Icons.live_tv_rounded,
                     valor: '${resumo!.canais}',
-                    texto: tr('canais')),
+                    texto: resumo!.canais == 1 ? tr('canal') : tr('canais')),
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -127,7 +127,7 @@ class CartaoLista extends StatelessWidget {
                     key: const Key('lista-grupos'),
                     icone: Icons.folder_outlined,
                     valor: '${resumo!.grupos}',
-                    texto: tr('grupos')),
+                    texto: resumo!.grupos == 1 ? tr('grupo') : tr('grupos')),
               ),
             ])
           else if (emGrelha)

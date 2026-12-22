@@ -582,6 +582,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                 },
               ),
       ),
+      textInputAction: TextInputAction.search,
       onChanged: _procurar,
     );
     final telemovel = ecraTelemovel(context);

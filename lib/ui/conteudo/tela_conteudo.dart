@@ -1242,7 +1242,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
         Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.history_rounded, size: tv ? 16 : 14, color: Tokens.texto2),
           const SizedBox(width: 4),
-          Flexible(child: Text(tr('da cache · {0}', [dataRelativa(_daCache!)]), maxLines: 1,
+          Flexible(child: Text(tr('canais de {0}', [dataRelativa(_daCache!)]), maxLines: 1,
               overflow: TextOverflow.ellipsis, style: secundario)),
         ]),
     ]);

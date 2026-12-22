@@ -123,14 +123,14 @@ void main() {
       expect(find.textContaining('da cache'), findsNothing, reason: 'acabados de chegar do servidor');
     });
 
-    testWidgets('com cache: os canais logo, sem loader e sem pedir ao servidor; "da cache · hoje às…"', (t) async {
+    testWidgets('com cache: os canais logo, sem loader e sem pedir ao servidor; "canais de hoje às…"', (t) async {
       final l = await lista(t, comCache: true);
       await abrir(t, l);
       await esperar(t, () => find.text('RTP 1').evaluate().isNotEmpty);
       expect(find.text('RTP 1'), findsOneWidget);
       expect(loader, findsNothing);
       expect(srv.pedidos, isEmpty);
-      expect(find.textContaining(RegExp(r'^da cache · hoje às \d\d:\d\d$')), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^canais de hoje às \d\d:\d\d$')), findsOneWidget);
       expect(find.byTooltip('Atualizar a lista de canais'), findsOneWidget);
     });
 

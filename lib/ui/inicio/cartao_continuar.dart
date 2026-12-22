@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../dados/biblioteca.dart';
 import '../../guia/programa.dart';
+import '../conteudo/painel_canal.dart' show LogoCanal;
 import '../design/design.dart';
 import '../../idioma/idioma.dart';
 
@@ -38,7 +39,7 @@ class CartaoContinuar extends StatelessWidget {
     if (ecraTelemovel(context)) return _telemovel(context);
     final tv = ecraTv(context);
     final logo = tv ? 40.0 : 34.0;
-    final vazio = Text(_iniciais(visto.nome),
+    final vazio = Text(LogoCanal.iniciais(visto.nome),
         style: TextStyle(color: Colors.white, fontSize: logo * .36, fontWeight: FontWeight.w800));
     final p = programa;
     return letraPresa(Semantics(
@@ -205,7 +206,7 @@ class CartaoContinuar extends StatelessWidget {
   /// cartão todo é o toque).
   Widget _telemovel(BuildContext context) {
     const logo = 40.0;
-    final vazio = Text(_iniciais(visto.nome),
+    final vazio = Text(LogoCanal.iniciais(visto.nome),
         style: TextStyle(color: Colors.white, fontSize: logo * .36, fontWeight: FontWeight.w800));
     final detalhe = [
       lista.nomeMostrado,
@@ -282,12 +283,4 @@ class CartaoContinuar extends StatelessWidget {
       ),
     ));
   }
-}
-
-/// As iniciais do canal (até duas letras/dígitos) para o bloco sem logótipo.
-String _iniciais(String nome) {
-  final p = nome.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
-  if (p.isEmpty) return '?';
-  final r = p.length == 1 ? p.first.substring(0, p.first.length.clamp(0, 2)) : '${p[0][0]}${p[1][0]}';
-  return r.toUpperCase();
 }

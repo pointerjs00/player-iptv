@@ -310,8 +310,8 @@ const textosIngles = <String, String>{
       'Not checked yet',
   'Verificada {0}{1}':
       'Checked {0}{1}',
-  'da cache · {0}':
-      'from cache · {0}',
+  'canais de {0}':
+      'channels from {0}',
   'Não foi possível abrir a lista: {0}':
       'Could not open the list: {0}',
   'Tentar de novo':
@@ -2269,6 +2269,12 @@ const textosIngles = <String, String>{
       '{0} of {1} work',
   'Envia para Ver TV as que funcionam e já as podes ver.':
       'Send the working ones to Watch TV and start watching.',
+  'este aparelho não conseguiu descodificar o vídeo':
+      'this device could not decode the video',
+  'canal':
+      'channel',
+  'grupo':
+      'group',
   if (!edicaoPartilha) ...{
     'No stbstalker e nos blogs Blogger ou WordPress lê os posts das datas; noutro site, ou no endereço de um post, lê só essa página.':
         'On stbstalker and on Blogger or WordPress blogs it reads the posts in the dates; on any other site, or a post address, it reads only that page.',
