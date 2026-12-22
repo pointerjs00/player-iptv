@@ -370,4 +370,12 @@ O que se viu na app verdadeira (22/12, servidor local e dados de teste):
 - A rede do emulador corta os últimos bytes de respostas que fecham logo a ligação («ligação cortada pelo servidor»); acontece
   sem a app (`nc`). O servidor de teste tem de esperar 1 s antes de fechar.
 
-Próximo passo: revisão independente de `ba80518..HEAD` (um subagente), corrigir o que for grave, e fechar com o João.
+Revisão independente feita. Corrigido, com teste: a 2.ª volta já não segura as listas inteiras em memória; parar e abrir logo um
+canal não traz as paradas de volta; os canais guardados no Gestor têm um limite de 200 MB (saem primeiro as inconclusivas e
+depois as mais antigas; uma lista de 100 mil canais tem ~17 MB); uma escrita falhada não deixa o `.tmp`. Suite: 2032.
+Menores por fazer: a arrumação ao abrir corre mesmo com o `gestor.json` por ler (perde só a poupança); o índice dos Jogos só
+avisa no fim de todas as listas.
+
+Fase 1 fechada. O João pediu (22/12): «continua até terminares de implementar estes ajustes todos que falámos e altera todos os
+aspetos da navegação, estrutura, design, UX/UI, novas features, etc que recomendares», sem perguntas, e autorizou testar com as
+listas que já tem na app do PC. Não autorizou push nem publicação. Continua em `docs/2026-12-22-gestor-simples-fases2a5-plano.md`.

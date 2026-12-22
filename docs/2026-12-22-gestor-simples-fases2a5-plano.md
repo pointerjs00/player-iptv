@@ -1,0 +1,34 @@
+# Gestor mais simples, fases 2 a 5 — plano e estado
+
+Desenho (manda ele): `2026-12-21-gestor-simples-design.md`. Fase 1 feita: `2026-12-21-gestor-simples-fase1-plano.md`.
+
+Pedido do João (22/12): acabar todos os ajustes falados e tudo o que eu recomendar em navegação, estrutura, design, UX/UI e
+funções novas, sem perguntas. Pode-se testar com uma **cópia** das listas dele na app do PC. **Sem push nem publicação.**
+
+## Regras
+
+TDD; suite inteira e `analyze` antes de cada commit; textos por `tr()` com inglês; a interface diz «Ver TV»; credenciais nunca
+à vista; dados antigos abrem sem conversão; edição de partilha sem sites, canais e Jogos.
+
+## Tarefas
+
+- [ ] **1. Pesquisa fora do ecrã** — `lib/importar/pesquisa_fontes.dart`: `Fonte.site/telegram`, `PesquisaFontes.ler/procurar`
+  (uma que falha não pára as outras; sem repetidas; cancelável).
+- [ ] **2. Preferências** — fontes escolhidas (sem escolha: os favoritos; sem favoritos: todos os guardados), período como regra,
+  inconclusivas, e os três interruptores de «Como verificar» (com efeito no serviço e na pausa).
+- [ ] **3. Rotina** — `lib/gestor/rotina.dart` (`ChangeNotifier`, criada em `main.dart`): procurar, juntar, verificar só essas, envio
+  agrupado (3 s, fim, pausa, parar), continuar, repetir fontes falhadas, tirar as que falharam com Desfazer.
+- [ ] **4. Ecrã único** (TV, Windows e telemóvel de uma vez): cartão, juntar, filtros, lista, barra, janelas.
+- [ ] **5. Sair o antigo**: resumo, passos, ecrã de progresso; testes passados para o ecrã novo.
+- [ ] **6. À volta**: pastilha e «Acabadas de verificar» em Ver TV, Jogos, aviso no player.
+- [ ] **7. Menores da revisão da fase 1** e recomendações da auditoria (`2026-12-21-auditoria-windows.md`, secções 2, 3 e 5).
+- [ ] **8. Ver na app verdadeira** (emulador de TV, tamanho de telemóvel, Windows) e revisão do conjunto.
+
+## Decisões minhas
+
+- O cartão não passa pelo Gestor antigo (o desenho punha-o lá na fase 2): sigo direto para o ecrã único, porque o meio-termo era
+  para deitar fora logo a seguir. As fases 3 e 4 fazem-se juntas. Custo se estiver errado: um commit maior.
+
+## Estado
+
+Por começar a tarefa 1.
