@@ -100,7 +100,7 @@ class _TelaJogosCompeticaoState extends State<TelaJogosCompeticao> {
     final Widget corpo = jogos.isEmpty
         ? Center(
             child: _aCarregar
-                ? const CircularProgressIndicator()
+                ? const SoDepois(child: CircularProgressIndicator())
                 : Padding(
                     padding: const EdgeInsets.all(Tokens.e24),
                     child: Text(tr('Nenhum jogo desta competição nestes dias'),
@@ -122,6 +122,7 @@ class _TelaJogosCompeticaoState extends State<TelaJogosCompeticao> {
                     key: ValueKey(j.jogo.id),
                     item: j,
                     mostrarCompeticao: false,
+                    esconderResultado: widget.preferencias.esconderResultados,
                     autofocus: identical(j, jogos.first),
                     aoOndeVer: widget.aoOndeVer,
                     aoVer: () => widget.aoVer(j),

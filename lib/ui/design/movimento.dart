@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -171,4 +173,78 @@ class TransicaoSuaveBuilder extends PageTransitionsBuilder {
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
           Animation<double> secondaryAnimation, Widget child) =>
       transicaoSuave(context, animation, secondaryAnimation, child);
+}
+
+/// O conteúdo que troca com sentido (o dia seguinte, a secção de baixo): quando [chave] muda, o novo
+/// entra uns píxeis de lado, do lado de [sentido] (1 = da direita, -1 = da esquerda).
+class EntradaDeLado extends StatefulWidget {
+  const EntradaDeLado({super.key, required this.chave, required this.sentido, required this.child});
+  final Object chave;
+  final int sentido;
+  final Widget child;
+
+  static const distancia = 28.0;
+
+  @override
+  State<EntradaDeLado> createState() => _EntradaDeLadoState();
+}
+
+class _EntradaDeLadoState extends State<EntradaDeLado> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 230), value: 1);
+  late final _curva = _c.drive(CurveTween(curve: Curves.easeOutCubic));
+
+  @override
+  void didUpdateWidget(EntradaDeLado antigo) {
+    super.didUpdateWidget(antigo);
+    if (antigo.chave != widget.chave && !semAnimacoes(context)) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: _curva.drive(Tween(begin: .2, end: 1.0)),
+        child: AnimatedBuilder(
+          animation: _curva,
+          builder: (_, filho) => Transform.translate(
+              offset: Offset(widget.sentido.sign * EntradaDeLado.distancia * (1 - _curva.value), 0), child: filho),
+          child: widget.child,
+        ),
+      );
+}
+
+/// Quanto se espera antes de mostrar que se está a carregar: o que chega antes disto não pisca.
+const demoraEsqueleto = Duration(milliseconds: 700);
+
+/// Mostra [child] só passado [demoraEsqueleto].
+class SoDepois extends StatefulWidget {
+  const SoDepois({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<SoDepois> createState() => _SoDepoisState();
+}
+
+class _SoDepoisState extends State<SoDepois> {
+  bool _passou = false;
+  late final Timer _relogio = Timer(demoraEsqueleto, () => setState(() => _passou = true));
+
+  @override
+  void initState() {
+    super.initState();
+    _relogio.isActive;
+  }
+
+  @override
+  void dispose() {
+    _relogio.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _passou ? widget.child : const SizedBox.shrink();
 }

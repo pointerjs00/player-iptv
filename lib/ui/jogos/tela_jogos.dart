@@ -92,6 +92,9 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
 
   /// O dia escolhido, em dias a partir de hoje ([primeiroDia] a [ultimoDia]).
   int _dia = 0;
+
+  /// Para onde foi a última mudança de dia (1 = para a frente): os jogos entram desse lado.
+  int _sentido = 1;
   Desporto? _desporto;
   Set<String> _competicoes = {};
   bool _soDireto = false;
@@ -299,6 +302,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
     d = d.clamp(primeiroDia, ultimoDia);
     if (d == _dia) return;
     setState(() {
+      _sentido = d > _dia ? 1 : -1;
       _dia = d;
       _escolhido = null;
     });
@@ -615,7 +619,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
 
     Widget corpo;
     if (!s.temDia(dia)) {
-      corpo = aCarregar ? const Center(child: CircularProgressIndicator()) : _vazio(tr('Sem dados dos jogos deste dia'));
+      corpo = aCarregar ? const SoDepois(child: EsqueletoJogos()) : _vazio(tr('Sem dados dos jogos deste dia'));
     } else if (doDia.isEmpty) {
       corpo = _vazio(tr('Nenhum jogo das tuas competições neste dia'));
     } else if (jogos.isEmpty) {
@@ -635,6 +639,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
       final emOrdem = porHora ? jogos : [for (final g in grupos) ...g.jogos];
       final escolhido = emOrdem.firstWhere((j) => j.jogo.id == _escolhido, orElse: () => _maisInteressante(emOrdem));
       final lista = ListView.builder(
+        key: ValueKey(dia), // outro dia começa em cima
         padding: EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e16 + margemFundo(context)),
         itemCount: itens.length,
         itemBuilder: (_, i) => switch (itens[i]) {
@@ -645,6 +650,7 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
                 key: ValueKey(j.jogo.id),
                 item: j,
                 listas: _listasBoas(j),
+                esconderResultado: widget.preferencias.esconderResultados,
                 mostrarCompeticao: porHora,
                 aoOndeVer: _ondeVer,
                 aoVer: () => _ver(j),
@@ -692,6 +698,19 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
               ),
               const SizedBox(width: Tokens.e16),
             ]);
+    }
+
+    corpo = EntradaDeLado(chave: dia, sentido: _sentido, child: corpo);
+    if (ecraTelemovel(context)) {
+      // deslizar para o lado muda de dia
+      corpo = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v.abs() > 300) _escolherDia(_dia + (v < 0 ? 1 : -1));
+        },
+        child: corpo,
+      );
     }
 
     final pc = mostrarDicasComando(context) && !ecraTv(context);
@@ -794,4 +813,37 @@ class CabecalhoCompeticao extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Os jogos enquanto carregam: a forma das linhas, com um brilho a passar.
+class EsqueletoJogos extends StatelessWidget {
+  const EsqueletoJogos({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            maxHeight: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Tokens.e16),
+              child: EsqueletoBrilho(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (var i = 0; i < 8; i++) ...[
+                    if (i % 4 == 0)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: Tokens.e12),
+                        child: BlocoEsqueleto(largura: 180, altura: 16),
+                      ),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: Tokens.e8),
+                      child: BlocoEsqueleto(altura: 76, raio: Tokens.raioCartao),
+                    ),
+                  ],
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
 }

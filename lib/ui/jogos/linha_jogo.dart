@@ -107,42 +107,77 @@ class HoraJogo extends StatelessWidget {
   }
 }
 
-/// Uma equipa: o emblema, o nome e os golos.
+/// Uma equipa: o emblema, o nome e os golos (grandes, na coluna da direita). [invertida]: o nome
+/// encostado à direita e o emblema a seguir (a equipa da casa num jogo em linha).
 class EquipaJogo extends StatelessWidget {
-  const EquipaJogo({super.key, required this.nome, this.emblema, this.golos, this.tamanho = 15});
+  const EquipaJogo({super.key, required this.nome, this.emblema, this.golos, this.tamanho = 15, this.perdeu = false,
+      this.invertida = false});
   final String nome;
   final String? emblema;
   final String? golos;
   final double tamanho;
 
+  /// O jogo acabou e esta equipa perdeu: fica mais apagada.
+  final bool perdeu, invertida;
+
   @override
   Widget build(BuildContext context) {
     final e = emblema;
-    final lado = tamanho * 1.25;
+    final lado = tamanho * 1.35;
+    const semEmblema = Icon(Icons.shield_outlined, size: 14, color: Tokens.texto2);
+    final imagem = SizedBox(
+      width: lado,
+      height: lado,
+      child: e == null
+          ? semEmblema
+          : Image.network(e, width: lado, height: lado, errorBuilder: (_, _, _) => semEmblema),
+    );
+    final texto = Expanded(
+      child: Text(nome,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: invertida ? TextAlign.right : null,
+          style: TextStyle(
+              fontSize: tamanho, fontWeight: FontWeight.w500, color: perdeu ? Tokens.texto2 : Tokens.texto)),
+    );
+    const folga = SizedBox(width: Tokens.e8);
+    if (invertida) return Row(children: [texto, folga, imagem]);
     return Row(children: [
-      SizedBox(
-        width: lado,
-        height: lado,
-        child: e == null
-            ? const Icon(Icons.shield_outlined, size: 14, color: Tokens.texto2)
-            : Image.network(e,
-                width: lado,
-                height: lado,
-                errorBuilder: (_, _, _) => const Icon(Icons.shield_outlined, size: 14, color: Tokens.texto2)),
-      ),
-      const SizedBox(width: Tokens.e8),
-      Expanded(
-        child: Text(nome,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: tamanho, fontWeight: FontWeight.w500, color: Tokens.texto)),
-      ),
-      if (golos != null) ...[
-        const SizedBox(width: Tokens.e8),
-        Text(golos!, style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: tamanho, fontWeight: FontWeight.w700)),
-      ],
+      imagem,
+      folga,
+      texto,
+      if (golos case final g?) ...[folga, GolosJogo(g, tamanho: tamanho * 1.5, perdeu: perdeu)],
     ]);
   }
+}
+
+/// Os golos de uma equipa: grandes, com os algarismos todos da mesma largura; um golo novo entra
+/// a subir.
+class GolosJogo extends StatelessWidget {
+  const GolosJogo(this.golos, {super.key, required this.tamanho, this.perdeu = false});
+  final String golos;
+  final double tamanho;
+  final bool perdeu;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: duracaoAnimada(context, Tokens.duracaoLenta),
+        switchInCurve: Tokens.curva,
+        switchOutCurve: const Threshold(1),
+        transitionBuilder: (f, a) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(position: a.drive(Tween(begin: const Offset(0, .5), end: Offset.zero)), child: f),
+        ),
+        child: Text(golos,
+            key: ValueKey(golos),
+            style: TextStyle(
+                fontFamily: Tokens.letraTitulos,
+                fontSize: tamanho,
+                height: 1.05,
+                fontWeight: FontWeight.w700,
+                color: perdeu ? Tokens.texto2 : Tokens.texto,
+                fontFeatures: const [FontFeature.tabularFigures()])),
+      );
 }
 
 /// Os golos de cada lado de «2–1».
@@ -151,6 +186,14 @@ class EquipaJogo extends StatelessWidget {
   if (r == null) return (null, null);
   final p = r.split(RegExp('[–-]'));
   return p.length == 2 ? (p[0].trim(), p[1].trim()) : (null, null);
+}
+
+/// Quem perdeu um jogo que já acabou (a casa, a fora).
+(bool, bool) perdeuDe(Jogo j) {
+  if (j.estado != EstadoJogo.terminado) return (false, false);
+  final (c, f) = golosDe(j);
+  final a = int.tryParse(c ?? ''), b = int.tryParse(f ?? '');
+  return a == null || b == null ? (false, false) : (a < b, b < a);
 }
 
 /// A etiqueta de um canal, com a marca da confiança.
@@ -174,6 +217,9 @@ class EtiquetaCanal extends StatelessWidget {
   }
 }
 
+/// A partir desta largura, um jogo cabe numa linha só (casa, resultado, fora, canais).
+const larguraEmLinha = 760.0;
+
 /// Um jogo na lista: uma só paragem do foco. ←/→ escolhem a etiqueta de canal, OK abre o «Onde
 /// ver» dela e OK mantido faz «▶ Ver» (todas as fontes do jogo). No telemóvel, tocar abre o
 /// detalhe.
@@ -190,7 +236,11 @@ class LinhaJogo extends StatefulWidget {
     this.mostrarCompeticao = true,
     this.autofocus = false,
     this.listas = 0,
+    this.esconderResultado = false,
   });
+
+  /// Sem os golos (preferência «Esconder resultados»).
+  final bool esconderResultado;
 
   /// Em quantas listas a funcionar dá este jogo.
   final int listas;
@@ -256,12 +306,13 @@ class LinhaJogoState extends State<LinhaJogo> {
     final j = widget.item.jogo;
     final tv = ecraTv(context);
     final telemovel = ecraTelemovel(context);
-    final (gc, gf) = golosDe(j);
+    final (gc, gf) = widget.esconderResultado ? (null, null) : golosDe(j);
+    final (pc, pf) = widget.esconderResultado ? (false, false) : perdeuDe(j);
     final tam = tv ? 16.0 : 15.0;
     final equipas = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      EquipaJogo(nome: j.casa, emblema: j.emblemaCasa, golos: gc, tamanho: tam),
+      EquipaJogo(nome: j.casa, emblema: j.emblemaCasa, golos: gc, tamanho: tam, perdeu: pc),
       const SizedBox(height: 2),
-      EquipaJogo(nome: j.fora, emblema: j.emblemaFora, golos: gf, tamanho: tam),
+      EquipaJogo(nome: j.fora, emblema: j.emblemaFora, golos: gf, tamanho: tam, perdeu: pf),
     ]);
     final textoLegenda = legendaJogo(widget.item, comCompeticao: widget.mostrarCompeticao);
     final legenda = Text(textoLegenda,
@@ -285,20 +336,50 @@ class LinhaJogoState extends State<LinhaJogo> {
               ]),
             ),
           ])
-        : Row(children: [
-            SizedBox(width: tv ? 84 : 76, child: HoraJogo(j)),
-            const SizedBox(width: Tokens.e12),
-            Expanded(flex: 5, child: equipas),
-            const SizedBox(width: Tokens.e12),
-            // sem nada a dizer, o espaço é dos nomes das equipas
-            if (textoLegenda.isNotEmpty) ...[
-              Expanded(flex: 3, child: legenda),
-              const SizedBox(width: Tokens.e12),
-            ],
-            Expanded(flex: 5, child: _canais.isEmpty
+        : LayoutBuilder(builder: (_, caixa) {
+            final canais = _canais.isEmpty
                 ? Text(tr('Ainda sem canal anunciado'), style: const TextStyle(fontSize: 12.5, color: Tokens.texto2))
-                : etiquetas),
-          ]);
+                : etiquetas;
+            final hora = SizedBox(width: tv ? 84 : 76, child: HoraJogo(j));
+            const espaco = SizedBox(width: Tokens.e12);
+            // com largura, o jogo em linha: a casa à esquerda do resultado e a fora à direita
+            if (caixa.maxWidth >= larguraEmLinha) {
+              return Row(children: [
+                hora,
+                espaco,
+                Expanded(flex: 5, child: EquipaJogo(nome: j.casa, emblema: j.emblemaCasa, tamanho: tam, perdeu: pc, invertida: true)),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 108),
+                  child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    if (gc != null) GolosJogo(gc, tamanho: 30, perdeu: pc),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: Tokens.e8),
+                      child: Text('–', style: TextStyle(fontSize: 18, color: Tokens.texto2)),
+                    ),
+                    if (gf != null) GolosJogo(gf, tamanho: 30, perdeu: pf),
+                  ]),
+                ),
+                Expanded(flex: 5, child: EquipaJogo(nome: j.fora, emblema: j.emblemaFora, tamanho: tam, perdeu: pf)),
+                espaco,
+                Expanded(
+                  flex: 5,
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    canais,
+                    if (textoLegenda.isNotEmpty) ...[const SizedBox(height: 4), legenda],
+                  ]),
+                ),
+              ]);
+            }
+            return Row(children: [
+              hora,
+              espaco,
+              Expanded(flex: 5, child: equipas),
+              espaco,
+              // sem nada a dizer, o espaço é dos nomes das equipas
+              if (textoLegenda.isNotEmpty) ...[Expanded(flex: 3, child: legenda), espaco],
+              Expanded(flex: 5, child: canais),
+            ]);
+          });
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,

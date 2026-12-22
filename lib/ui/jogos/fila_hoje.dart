@@ -106,6 +106,7 @@ class _FilaHojeHaJogoState extends State<FilaHojeHaJogo> {
           itemBuilder: (_, i) {
             final j = jogos[i];
             final tam = tv ? 15.5 : 14.0;
+            final (gc, gf) = widget.preferencias.esconderResultados ? (null, null) : golosDe(j.jogo);
             return SizedBox(
               width: tv ? 340 : 300,
               child: letraPresa(CartaoModerno(
@@ -117,9 +118,9 @@ class _FilaHojeHaJogoState extends State<FilaHojeHaJogo> {
                   const SizedBox(width: Tokens.e8),
                   Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      EquipaJogo(nome: j.jogo.casa, emblema: j.jogo.emblemaCasa, tamanho: tam),
+                      EquipaJogo(nome: j.jogo.casa, emblema: j.jogo.emblemaCasa, golos: gc, tamanho: tam),
                       const SizedBox(height: 2),
-                      EquipaJogo(nome: j.jogo.fora, emblema: j.jogo.emblemaFora, tamanho: tam),
+                      EquipaJogo(nome: j.jogo.fora, emblema: j.jogo.emblemaFora, golos: gf, tamanho: tam),
                       const SizedBox(height: 4),
                       Row(children: [
                         Icon(Icons.play_arrow_rounded, size: tv ? 18 : 16, color: Tokens.anelFoco),

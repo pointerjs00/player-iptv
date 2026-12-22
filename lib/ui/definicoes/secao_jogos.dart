@@ -75,6 +75,15 @@ class _SecaoJogosState extends State<SecaoJogos> {
         onChanged: (v) => _p.mostrarSemCanal = v,
       ),
       const SeparadorOpcao(),
+      SwitchListTile(
+        contentPadding: paddingLinhaOpcao,
+        title: Text(tr('Esconder resultados'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        subtitle: Text(tr('Para veres o jogo mais tarde sem saberes como acabou. No detalhe do jogo podes mostrá-lo.'),
+            style: const TextStyle(fontSize: 13.5, color: Tokens.texto2)),
+        value: _p.esconderResultados,
+        onChanged: (v) => _p.esconderResultados = v,
+      ),
+      const SeparadorOpcao(),
       LinhaOpcao(
         titulo: tr('Qualidade preferida'),
         explicacao: tr('Entre fontes igualmente fiáveis, experimenta primeiro esta.'),

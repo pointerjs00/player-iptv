@@ -44,6 +44,9 @@ class PreferenciasJogos extends ChangeNotifier {
 
   /// Os Jogos numa só lista pela hora (em vez de por competição).
   bool _ordenarPorHora = false;
+
+  /// Os golos não se mostram (para ver o jogo depois); no detalhe, só a pedido.
+  bool _esconderResultados = false;
   final _ultimas = <String, UltimaFonte>{};
 
   /// listaId → canalId → associação.
@@ -70,6 +73,7 @@ class PreferenciasJogos extends ChangeNotifier {
     if (q is String) _qualidade = Qualidade.values.firstWhere((x) => x.name == q, orElse: () => _qualidade);
     if (j['mostrarSemCanal'] is bool) _mostrarSemCanal = j['mostrarSemCanal'] as bool;
     if (j['ordenarPorHora'] is bool) _ordenarPorHora = j['ordenarPorHora'] as bool;
+    if (j['esconderResultados'] is bool) _esconderResultados = j['esconderResultados'] as bool;
     final u = j['ultimas'];
     if (u is Map) {
       for (final e in u.entries) {
@@ -101,6 +105,7 @@ class PreferenciasJogos extends ChangeNotifier {
     _qualidade = Qualidade.fhd;
     _mostrarSemCanal = true;
     _ordenarPorHora = false;
+    _esconderResultados = false;
     _ultimas.clear();
     _associacoes.clear();
     _ler(j);
@@ -117,6 +122,7 @@ class PreferenciasJogos extends ChangeNotifier {
         'qualidade': _qualidade.name,
         'mostrarSemCanal': _mostrarSemCanal,
         'ordenarPorHora': _ordenarPorHora,
+        'esconderResultados': _esconderResultados,
         'ultimas': {
           for (final e in _ultimas.entries)
             e.key: {'lista': e.value.listaId, 'canal': e.value.canalId, 'data': e.value.data.toIso8601String()},
@@ -194,6 +200,12 @@ class PreferenciasJogos extends ChangeNotifier {
   bool get ordenarPorHora => _ordenarPorHora;
   set ordenarPorHora(bool v) {
     _ordenarPorHora = v;
+    _mudou();
+  }
+
+  bool get esconderResultados => _esconderResultados;
+  set esconderResultados(bool v) {
+    _esconderResultados = v;
     _mudou();
   }
 

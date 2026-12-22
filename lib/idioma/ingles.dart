@@ -2290,4 +2290,12 @@ const textosIngles = <String, String>{
     'Gestor › Importar: novo «Listas do Telegram», que junta as listas publicadas num canal público (por omissão o @michelstv4) entre as datas escolhidas.':
         'Manager › Import: new "Telegram lists", which adds the lists posted on a public channel (@michelstv4 by default) between the chosen dates.',
   },
+  'Esconder resultados':
+      'Hide scores',
+  'Para veres o jogo mais tarde sem saberes como acabou. No detalhe do jogo podes mostrá-lo.':
+      'So you can watch the match later without knowing the outcome. You can reveal the score in the match details.',
+  'Mostrar resultado':
+      'Show score',
+  'Esconder resultado':
+      'Hide score',
 };

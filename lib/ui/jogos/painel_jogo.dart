@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../desporto/modelo.dart';
 import '../../desporto/nomes.dart';
 import '../../desporto/onde_ver.dart';
 import '../../desporto/preferencias_jogos.dart';
@@ -34,7 +35,6 @@ class PainelJogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final j = item.jogo;
-    final (gc, gf) = golosDe(j);
     final boas = listasQueFuncionam([for (final t in item.canais) t.canal], fontes).length;
     final temFontes = item.canais.any((t) => fontes.fontes(t.canal).isNotEmpty);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -42,9 +42,7 @@ class PainelJogo extends StatelessWidget {
       const SizedBox(height: Tokens.e12),
       HoraJogo(j, grande: true),
       const SizedBox(height: Tokens.e12),
-      EquipaJogo(nome: j.casa, emblema: j.emblemaCasa, golos: gc, tamanho: 19),
-      const SizedBox(height: Tokens.e8),
-      EquipaJogo(nome: j.fora, emblema: j.emblemaFora, golos: gf, tamanho: 19),
+      _Resultado(j, key: ValueKey(j.id), escondido: preferencias?.esconderResultados ?? false, focavel: focavel),
       const SizedBox(height: Tokens.e24),
       Text(tr('Onde dá'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.texto)),
       if (boas > 0) ...[const SizedBox(height: 2), DaEmListas(boas, tamanho: 13)],
@@ -85,6 +83,49 @@ class PainelJogo extends StatelessWidget {
           child: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
             for (final e in {j.casa, j.fora}) _equipaFavorita(p, e),
           ]),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// As duas equipas e os golos; com «Esconder resultados», os golos só a pedido.
+class _Resultado extends StatefulWidget {
+  const _Resultado(this.jogo, {super.key, required this.escondido, required this.focavel});
+  final Jogo jogo;
+  final bool escondido, focavel;
+
+  @override
+  State<_Resultado> createState() => _ResultadoState();
+}
+
+class _ResultadoState extends State<_Resultado> {
+  bool _pedido = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final j = widget.jogo;
+    final tem = golosDe(j).$1 != null;
+    final ver = !widget.escondido || _pedido;
+    final (gc, gf) = ver ? golosDe(j) : (null, null);
+    final (pc, pf) = ver ? perdeuDe(j) : (false, false);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      EquipaJogo(nome: j.casa, emblema: j.emblemaCasa, golos: gc, tamanho: 19, perdeu: pc),
+      const SizedBox(height: Tokens.e8),
+      EquipaJogo(nome: j.fora, emblema: j.emblemaFora, golos: gf, tamanho: 19, perdeu: pf),
+      // o botão fica (mudar de nome não tira o foco ao comando)
+      if (widget.escondido && tem) ...[
+        const SizedBox(height: Tokens.e8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ExcludeFocus(
+            excluding: !widget.focavel,
+            child: OutlinedButton.icon(
+              onPressed: () => setState(() => _pedido = !_pedido),
+              icon: Icon(ver ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
+              label: Text(ver ? tr('Esconder resultado') : tr('Mostrar resultado')),
+            ),
+          ),
         ),
       ],
     ]);
