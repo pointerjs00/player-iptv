@@ -9,6 +9,7 @@ import '../../desporto/onde_ver.dart';
 import '../../direto/sessao_direto.dart';
 import '../../guia/programa.dart';
 import '../../janelas/janela_player.dart';
+import '../../janelas/ligacao_destaque.dart';
 import '../../janelas/sinal_player.dart';
 import '../../modelo/canal.dart';
 import '../../modelo/conta.dart';
@@ -24,6 +25,8 @@ import '../design/mensagens.dart';
 Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, int i,
     {ValueChanged<Canal>? aoVer, ProgramasDoCanal? programasDe}) async {
   if (canais[i].separador) return null; // um título no meio dos canais não se abre
+  await LigacaoDestaque.instancia.largar();
+  if (!context.mounted) return null;
   if (Platform.isWindows) {
     final dizer = mensageiroDe(context);
     void avisar(String m) => dizer(m);
@@ -64,6 +67,8 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
 Future<void> abrirFontes(BuildContext context, List<FonteCanal> fontes,
     {bool trocaAutomatica = true, ValueChanged<FonteCanal>? aoFuncionar, ValueChanged<FonteCanal>? aoVer}) async {
   if (fontes.isEmpty) return;
+  await LigacaoDestaque.instancia.largar();
+  if (!context.mounted) return;
   if (Platform.isWindows) {
     final dizer = mensageiroDe(context);
     void avisar(String m) => dizer(m);

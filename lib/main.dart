@@ -277,6 +277,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
               area: widget.area,
               servico: _servicoPlayer,
               rotina: _rotina,
+              verificacoes: [_servico, _servicoPlayer],
               filaJogos: edicaoPartilha ? null : _filaJogos(widget.jogos)),
           // constante: na edição de partilha o compilador deita fora o ecrã e as fontes
           jogos: edicaoPartilha ? null : _telaJogos(widget.jogos),

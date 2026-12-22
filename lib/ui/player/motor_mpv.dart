@@ -187,7 +187,9 @@ class MotorMediaKit implements MotorReproducao {
   Widget video({required BoxFit ajuste, double? proporcao}) => videoMpv(ajuste: ajuste, proporcao: proporcao);
 
   /// O vídeo, com `envolverTextura` à volta da textura (o shader de desentrelaçamento do Android).
-  Widget videoMpv({required BoxFit ajuste, double? proporcao, Widget Function(Widget textura)? envolverTextura}) =>
+  /// `prenderEcra`: o ecrã fica ligado enquanto toca.
+  Widget videoMpv({required BoxFit ajuste, double? proporcao, Widget Function(Widget textura)? envolverTextura,
+          bool prenderEcra = true}) =>
       Video(
         key: ObjectKey(_video),
         controller: _video,
@@ -196,6 +198,7 @@ class MotorMediaKit implements MotorReproducao {
         fit: ajuste,
         aspectRatio: proporcao,
         envolverTextura: envolverTextura,
+        wakelock: prenderEcra,
       );
 
   /// Larga o player: pausa e volume 0 pelo media_kit já (se o mpv estiver preso e o player ficar

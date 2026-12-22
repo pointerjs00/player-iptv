@@ -428,6 +428,11 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
                     (g) => '$g GB',
                     _p.reservaDiretoGb,
                     (g) => _mudou(() => _p.reservaDiretoGb = g, player: true))),
+          InterruptorOpcao(
+              titulo: tr('Vídeo no destaque de Ver TV'),
+              explicacao: tr('O canal em destaque começa a dar sem som. Com dados móveis ou uma verificação a correr, fica só a imagem.'),
+              valor: _p.videoNoDestaque,
+              aoMudar: (v) => _mudou(() => _p.videoNoDestaque = v)),
         ];
       case _Categoria.verificacao:
         return opcoesVerificacao(context, _p, b, (f) => _mudou(f, mensagem: _guardadoListas));

@@ -215,6 +215,7 @@ class Preferencias extends ChangeNotifier {
   bool _enviarInconclusivas = true;
   PeriodoFontes _periodoFontes = PeriodoFontes.hoje;
   bool _pausarAoVer = true;
+  bool _videoNoDestaque = true;
   bool _comecarPelasBoas = true;
   bool _retestarInconclusivas = true;
   int _timeoutVerificacao = padraoTimeoutVerificacao;
@@ -390,6 +391,10 @@ class Preferencias extends ChangeNotifier {
   bool get pausarAoVer => _pausarAoVer;
   set pausarAoVer(bool v) => _mudar('pausarAoVer', _pausarAoVer != v, () => _pausarAoVer = v);
 
+  /// O canal do destaque de Ver TV a dar, sem som (desligado: só a imagem).
+  bool get videoNoDestaque => _videoNoDestaque;
+  set videoNoDestaque(bool v) => _mudar('videoNoDestaque', _videoNoDestaque != v, () => _videoNoDestaque = v);
+
   /// A verificação começa pelas listas que funcionaram da última vez.
   bool get comecarPelasBoas => _comecarPelasBoas;
   set comecarPelasBoas(bool v) => _mudar('comecarPelasBoas', _comecarPelasBoas != v, () => _comecarPelasBoas = v);
@@ -562,6 +567,7 @@ class Preferencias extends ChangeNotifier {
     final periodo = campo<String>('periodoFontes');
     if (periodo != null) _periodoFontes = PeriodoFontes.deNome(periodo);
     _pausarAoVer = campo<bool>('pausarAoVer') ?? _pausarAoVer;
+    _videoNoDestaque = campo<bool>('videoNoDestaque') ?? _videoNoDestaque;
     _comecarPelasBoas = campo<bool>('comecarPelasBoas') ?? _comecarPelasBoas;
     _retestarInconclusivas = campo<bool>('retestarInconclusivas') ?? _retestarInconclusivas;
     final tempo = campo<num>('timeoutVerificacao');
@@ -612,6 +618,7 @@ class Preferencias extends ChangeNotifier {
         'enviarInconclusivas': _enviarInconclusivas,
         'periodoFontes': _periodoFontes.name,
         'pausarAoVer': _pausarAoVer,
+        'videoNoDestaque': _videoNoDestaque,
         'comecarPelasBoas': _comecarPelasBoas,
         'retestarInconclusivas': _retestarInconclusivas,
         'timeoutVerificacao': _timeoutVerificacao,
@@ -669,6 +676,7 @@ class Preferencias extends ChangeNotifier {
     if (lidas.contains('enviarInconclusivas')) enviarInconclusivas = outro._enviarInconclusivas;
     if (lidas.contains('periodoFontes')) periodoFontes = outro._periodoFontes;
     if (lidas.contains('pausarAoVer')) pausarAoVer = outro._pausarAoVer;
+    if (lidas.contains('videoNoDestaque')) videoNoDestaque = outro._videoNoDestaque;
     if (lidas.contains('comecarPelasBoas')) comecarPelasBoas = outro._comecarPelasBoas;
     if (lidas.contains('retestarInconclusivas')) retestarInconclusivas = outro._retestarInconclusivas;
     if (lidas.contains('timeoutVerificacao')) timeoutVerificacao = outro._timeoutVerificacao;

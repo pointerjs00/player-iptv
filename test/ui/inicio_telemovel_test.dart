@@ -160,6 +160,7 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('^Continuar a ver .*SPORT TV 1 FHD')), findsOneWidget);
       alvo48(t, find.byKey(const Key('destaque-ver')));
       alvo48(t, find.byKey(const Key('destaque-favorito')));
+      alvo48(t, find.byKey(const Key('destaque-lista')));
       noEcra(t, cartao, ecra);
       sem.dispose();
     },

@@ -32,6 +32,18 @@ const _canalTv = MethodChannel('player_iptv/tv');
 Future<bool> _eTvAndroid() async =>
     Platform.isAndroid && (await _canalTv.invokeMethod<bool>('eTv') ?? false);
 
+Future<bool>? _fraco;
+
+/// Uma box ou um telemóvel com pouca memória (diz o Android)? Lê-se uma vez.
+Future<bool> aparelhoFraco() => _fraco ??= () async {
+      if (!Platform.isAndroid) return false;
+      try {
+        return await _canalTv.invokeMethod<bool>('fraco') ?? false;
+      } catch (_) {
+        return false;
+      }
+    }();
+
 /// Na TV o realce do foco fica sempre ligado: no modo automático, um toque (por exemplo no
 /// emulador ou num comando com rato) escondia-o e com as setas não voltava.
 /// `computador`: só para os testes (por omissão, Windows/Linux/macOS).

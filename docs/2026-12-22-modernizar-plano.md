@@ -62,5 +62,11 @@ origem. O vídeo no destaque fica ligado de origem.
 - Tarefa 4 feita: `inicio/destaque.dart` (substitui `cartao_continuar.dart`); `_verCanal` abre o player por cima de Ver TV com
   `canaisDoGrupoDe`; na TV segue o favorito em foco; CIMA nos favoritos vai a «Ver».
 - `test_fotos/fotos_test.dart` (fora do git) escreve imagens dos ecrãs com as letras a sério.
-- Próximo: tarefa 5, vídeo do destaque: passar um widget em `Destaque(imagem:)`; motor em `player/motor_mpv.dart`.
+- Pedido do João (22/12): no destaque também se abre a lista do canal, não só o canal. Feito: «Abrir a lista» (`destaque-lista`,
+  `TelaConteudo.mostrar`) abre-a no grupo, com o canal em foco e sem o pôr a dar.
+- Tarefa 5 feita: `inicio/video_destaque.dart`, `inicio/imagens_destaque.dart` (cache, nomes em sha1), `janelas/ligacao_destaque.dart`
+  (`abrirCanal`/`abrirFontes` esperam ≤1,5 s que o destaque largue a ligação), `ConfiguracaoMpv.destaque` (sem áudio, 12 MB),
+  `Preferencias.videoNoDestaque`, `fraco` no Kotlin (<1,6 GB). Decidido por mim: pára ao fim de 3 min parado no mesmo canal; com dados
+  móveis nunca dá, mesmo com «Poupar dados móveis» desligado. Falta vê-lo com o mpv a sério (tarefa 9).
+- Próximo: tarefa 6, player (`abrir_canal.dart` `_PaginaPlayer`, `player_canais.dart`, `controlos_player.dart`, `ReprodutorExo.kt`).
 - A versão 1.0.40 (novidades, push, publicar) só com confirmação do João.

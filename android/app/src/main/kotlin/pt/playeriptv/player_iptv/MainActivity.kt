@@ -3,6 +3,7 @@ package pt.playeriptv.player_iptv
 import android.net.NetworkCapabilities
 import android.net.ConnectivityManager
 import android.Manifest
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.ContentValues
@@ -90,6 +91,11 @@ class MainActivity : FlutterActivity() {
                     pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
                         !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
                 )
+            } else if (call.method == "fraco") {
+                // pouca memória (boxes e sticks de 1 GB): sem vídeo no destaque de Ver TV
+                val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                val m = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+                result.success(am.isLowRamDevice || m.totalMem < 1_600_000_000L)
             } else {
                 result.notImplemented()
             }

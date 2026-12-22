@@ -29,6 +29,7 @@ import 'cartao_lista.dart';
 import 'cartao_semana.dart';
 import 'destaque.dart';
 import 'tela_estatisticas.dart';
+import 'video_destaque.dart';
 import '../avanca_com_o_tempo.dart';
 import 'favoritos_inicio.dart';
 import 'rotina_inicio.dart';
@@ -45,7 +46,10 @@ import '../poupanca_dados.dart';
 /// são da casca ([TelaPrincipal]).
 class TelaInicio extends StatefulWidget {
   const TelaInicio({super.key, required this.biblioteca, this.area, this.servico, this.abrirLista, this.abrirCanal,
-      this.estatisticas, this.guiaGuardado, this.agora, this.filaJogos, this.rotina});
+      this.estatisticas, this.guiaGuardado, this.agora, this.filaJogos, this.rotina, this.verificacoes = const []});
+
+  /// As verificações da app: enquanto uma corre, o destaque fica só com a imagem.
+  final List<ServicoVerificacao> verificacoes;
 
   /// «Atualizar tudo» do Gestor: o progresso e as listas acabadas de verificar.
   final Rotina? rotina;
@@ -509,9 +513,9 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
 
   static Future<ConteudoLista> _abrirPeloProtocolo(Conta conta) => Protocolo.para(conta).abrir(conta);
 
-  void _abrir(Lista l, {bool atualizar = false, String? continuar}) => Navigator.of(context).push(rotaSuave<void>(
+  void _abrir(Lista l, {bool atualizar = false, String? continuar, String? mostrar}) => Navigator.of(context).push(rotaSuave<void>(
         TelaConteudo(biblioteca: widget.biblioteca, lista: l, atualizar: atualizar, abrirLista: widget.abrirLista,
-            abrir: widget.abrirCanal, continuar: continuar),
+            abrir: widget.abrirCanal, continuar: continuar, mostrar: mostrar),
       ));
 
   /// Abre o player por cima de Ver TV, no canal [canal] e com os canais do grupo dele (Voltar volta
@@ -572,9 +576,21 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       favorito: c.lista.favoritos.contains(c.canal),
       autofocus: true,
       focoVer: _focoVer,
+      imagem: VideoDestaque(
+          chave: c.chave,
+          fonte: () => _fonteDestaque(c),
+          semImagem: SemImagemDestaque(c),
+          verificacoes: widget.verificacoes),
       aoVer: () => unawaited(_verCanal(c.lista, c.canal)),
+      aoLista: () => _abrir(c.lista, mostrar: c.canal),
       aoFavorito: () => unawaited(widget.biblioteca.alternarFavorito(c.lista.id, c.canal)),
     );
+  }
+
+  /// O link do canal em destaque (dos canais guardados: sem eles não há vídeo).
+  Future<FonteVideo?> _fonteDestaque(CanalDestaque c) async {
+    final canal = (await widget.biblioteca.canaisEmCache(c.lista.id))?.canais.where((x) => x.id == c.canal).firstOrNull;
+    return canal == null || canal.separador ? null : Protocolo.para(c.lista.conta).fonte(c.lista.conta, canal);
   }
 
   /// CIMA num favorito vai a «Ver» (o destaque mostra esse canal), e não ao botão que calhar por cima.

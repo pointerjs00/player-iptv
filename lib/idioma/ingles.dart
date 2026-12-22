@@ -2302,4 +2302,12 @@ const textosIngles = <String, String>{
       'Watch {0}, {1}',
   'Favorito':
       'Favourite',
+  'Vídeo no destaque de Ver TV':
+      'Video in the Watch TV highlight',
+  'O canal em destaque começa a dar sem som. Com dados móveis ou uma verificação a correr, fica só a imagem.':
+      'The highlighted channel starts playing without sound. On mobile data or while a check is running, only the picture is shown.',
+  'Abrir a lista {0} neste canal':
+      'Open the list {0} at this channel',
+  'Abrir a lista':
+      'Open list',
 };

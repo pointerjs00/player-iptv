@@ -115,10 +115,31 @@ void main() {
     expect(find.descendant(of: destaque, matching: find.byIcon(Icons.star_rounded)), findsOneWidget);
   });
 
+  testWidgets('«Abrir a lista» abre-a no grupo e no canal, sem o pôr a dar', (t) async {
+    pc(t);
+    await abrir(t);
+    await t.tap(find.byKey(const Key('destaque-lista')));
+    await assentar(t);
+    expect(find.byType(TelaConteudo), findsOneWidget);
+    expect(abertos, isEmpty);
+    expect(find.text('SIC'), findsOneWidget);
+    expect(find.text('Antena 3'), findsNothing, reason: 'só os canais do grupo do canal');
+    // o canal tem o foco: Enter abre-o
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await assentar(t);
+    expect(abertos, ['a de abd']);
+  });
+
   testWidgets('na TV, parar num favorito muda o destaque; «Ver» abre esse canal', (t) async {
     ecraTvTeste(t);
     await abrir(t);
-    await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+    // (com a letra dos testes os botões partem em duas linhas)
+    bool noFavorito() => find.descendant(
+        of: find.byWidget(FocusManager.instance.primaryFocus!.context!.widget),
+        matching: find.byKey(const Key('logo-favorito'))).evaluate().length == 1;
+    for (var i = 0; i < 3 && !noFavorito(); i++) {
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+    }
     expect(no('Telejornal'), findsOneWidget, reason: 'só depois de parar');
     await t.pump(const Duration(milliseconds: 400));
     await assentar(t);

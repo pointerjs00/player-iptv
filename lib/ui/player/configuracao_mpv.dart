@@ -84,6 +84,26 @@ class ConfiguracaoMpv {
   /// ([AmostraMpv.reamostraAtiva]) em vez de confiar neste pedido.
   final bool reamostraRitmo;
 
+  /// O vídeo do destaque de Ver TV: sem som (nem se abre a saída de áudio) e com pouca memória.
+  factory ConfiguracaoMpv.destaque(
+    PlataformaVideo p, {
+    ModoDescodificacao modo = ModoDescodificacao.direto,
+    bool hardware = true,
+  }) {
+    final c = ConfiguracaoMpv.para(p, modo: modo, hardware: hardware);
+    return ConfiguracaoMpv._(vo: c.vo, hwdec: c.hwdec, reamostraRitmo: false, propriedades: {
+      ...c.propriedades,
+      'ao': 'null',
+      'aid': 'no',
+      'sid': 'no',
+      'cache-secs': '10',
+      'demuxer-max-bytes': '${12 * 1024 * 1024}',
+      'demuxer-max-back-bytes': '0',
+      'cache-pause-wait': '1',
+      'video-sync': 'audio',
+    });
+  }
+
   PlayerConfiguration get configuracaoPlayer => const PlayerConfiguration(bufferSize: bufferBytes);
 
   VideoControllerConfiguration get configuracaoVideo => VideoControllerConfiguration(vo: vo, hwdec: hwdec);

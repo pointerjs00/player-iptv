@@ -40,11 +40,13 @@ class CanalDestaque {
 /// O destaque grande de Ver TV: a imagem do canal a toda a largura e, por cima dela, o que está a
 /// dar, quanto falta, «Ver» e «Favorito». Cresce com a letra do sistema (a altura é um mínimo).
 class Destaque extends StatelessWidget {
-  const Destaque({super.key, required this.canal, required this.aoVer, required this.aoFavorito, this.favorito = false,
+  const Destaque({super.key, required this.canal, required this.aoVer, required this.aoLista,
+      required this.aoFavorito, this.favorito = false,
       this.programa, this.agora, this.imagem, this.autofocus = false, this.focoVer, this.chaveImagem});
 
   final CanalDestaque canal;
-  final VoidCallback aoVer, aoFavorito;
+  /// `aoVer` abre o canal; `aoLista`, a lista dele, nesse canal.
+  final VoidCallback aoVer, aoLista, aoFavorito;
   final bool favorito, autofocus;
   final FocusNode? focoVer;
 
@@ -76,7 +78,7 @@ class Destaque extends StatelessWidget {
     final figura = AnimatedSwitcher(
       duration: duracaoAnimada(context, Tokens.duracaoLenta),
       layoutBuilder: (atual, antes) => Stack(fit: StackFit.expand, children: [...antes, ?atual]),
-      child: KeyedSubtree(key: ValueKey(canal.chave), child: imagem ?? _SemImagem(canal)),
+      child: KeyedSubtree(key: ValueKey(canal.chave), child: imagem ?? SemImagemDestaque(canal)),
     );
     return letraPresa(Semantics(
       container: true,
@@ -243,21 +245,47 @@ class Destaque extends StatelessWidget {
         label: Text(tr('Ver'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
       ),
     );
-    final estrela = OutlinedButton.icon(
-      key: const Key('destaque-favorito'),
-      style: const ButtonStyle(
-        minimumSize: _altura,
-        padding: _margem,
-        backgroundColor: WidgetStatePropertyAll(Color(0x1AFFFFFF)),
-        foregroundColor: WidgetStatePropertyAll(Tokens.texto),
-      ),
-      onPressed: aoFavorito,
-      icon: Icon(favorito ? Icons.star_rounded : Icons.star_outline_rounded,
-          size: 22, color: favorito ? Tokens.aviso : Tokens.texto),
-      label: Text(tr('Favorito'), semanticsLabel: favorito ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos')),
+    const vidro = ButtonStyle(
+      minimumSize: _altura,
+      padding: _margem,
+      backgroundColor: WidgetStatePropertyAll(Color(0x1AFFFFFF)),
+      foregroundColor: WidgetStatePropertyAll(Tokens.texto),
     );
+    final lista = Semantics(
+      label: tr('Abrir a lista {0} neste canal', [canal.lista.nomeMostrado]),
+      button: true,
+      onTap: aoLista,
+      excludeSemantics: true,
+      child: OutlinedButton.icon(
+        key: const Key('destaque-lista'),
+        style: vidro,
+        onPressed: aoLista,
+        icon: const Icon(Icons.format_list_bulleted_rounded, size: 22),
+        label: Text(tr('Abrir a lista')),
+      ),
+    );
+    final oFavorito = favorito ? tr('Tirar dos favoritos') : tr('Pôr nos favoritos');
+    final icone = Icon(favorito ? Icons.star_rounded : Icons.star_outline_rounded,
+        size: 22, color: favorito ? Tokens.aviso : Tokens.texto, semanticLabel: telemovel ? oFavorito : null);
+    // no telemóvel só a estrela: os três cabem numa linha
+    final estrela = telemovel
+        ? OutlinedButton(
+            key: const Key('destaque-favorito'),
+            style: vidro.copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(50, 50)),
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero)),
+            onPressed: aoFavorito,
+            child: icone,
+          )
+        : OutlinedButton.icon(
+            key: const Key('destaque-favorito'),
+            style: vidro,
+            onPressed: aoFavorito,
+            icon: icone,
+            label: Text(tr('Favorito'), semanticsLabel: oFavorito),
+          );
     // com a letra grande partem em duas linhas
-    return Wrap(spacing: 10, runSpacing: Tokens.e8, children: [ver, estrela]);
+    return Wrap(spacing: 10, runSpacing: Tokens.e8, children: [ver, lista, estrela]);
   }
 }
 
@@ -283,8 +311,8 @@ class _Esbater extends StatelessWidget {
 }
 
 /// Sem vídeo nem imagem guardada: o logótipo do canal em grande, sobre uma luz azul.
-class _SemImagem extends StatelessWidget {
-  const _SemImagem(this.canal);
+class SemImagemDestaque extends StatelessWidget {
+  const SemImagemDestaque(this.canal, {super.key});
   final CanalDestaque canal;
 
   @override

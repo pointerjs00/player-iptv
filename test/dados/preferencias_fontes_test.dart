@@ -33,6 +33,7 @@ void main() {
       ..periodoFontes = PeriodoFontes.seteDias
       ..enviarInconclusivas = false
       ..pausarAoVer = false
+      ..videoNoDestaque = false
       ..comecarPelasBoas = false
       ..retestarInconclusivas = false
       ..editarSiteListas('https://a.pt/', 'https://novo.pt/')
@@ -43,6 +44,7 @@ void main() {
     expect(q.canaisDaRotina, isEmpty);
     expect((q.fontesVerTv, q.periodoFontes, q.enviarInconclusivas), (false, PeriodoFontes.seteDias, false));
     expect((q.pausarAoVer, q.comecarPelasBoas, q.retestarInconclusivas), (false, false, false));
+    expect(q.videoNoDestaque, isFalse);
     // e vai na cópia de segurança
     final r = Preferencias.omissao()..aplicar(q.paraJson());
     expect(r.sitesDaRotina, ['https://novo.pt/']);

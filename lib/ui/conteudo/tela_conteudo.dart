@@ -55,7 +55,7 @@ Future<ConteudoLista> _abrirPeloProtocolo(Conta conta, {Cancelamento? cancelamen
 /// dos canais, «Pesquisar canais ou número» procura em todos os grupos (sem acentos nem maiúsculas).
 class TelaConteudo extends StatefulWidget {
   const TelaConteudo({super.key, required this.biblioteca, required this.lista, this.abrir,
-      this.atualizar = false, AbrirLista? abrirLista, this.dns = resolverDns, this.continuar,
+      this.atualizar = false, AbrirLista? abrirLista, this.dns = resolverDns, this.continuar, this.mostrar,
       this.indexar, this.guia})
       : abrirLista = abrirLista ?? _abrirPeloProtocolo;
 
@@ -76,6 +76,9 @@ class TelaConteudo extends StatefulWidget {
 
   /// "Continuar a ver": o id do canal a abrir no player logo que os canais estejam à vista.
   final String? continuar;
+
+  /// Abre a lista no grupo deste canal (o id), com ele à vista e em foco, sem o abrir.
+  final String? mostrar;
 
   /// Para testes: em vez do isolate, indexa os nomes de uma lista grande (5000 canais ou mais).
   final Future<IndiceNomes> Function(List<String> nomes)? indexar;
@@ -289,10 +292,11 @@ class _TelaConteudoState extends State<TelaConteudo> {
     });
     _indexarNomes(c);
     unawaited(_guia?.usarCanais(c.canais));
-    if (widget.continuar != null && !_continuou) {
+    if ((widget.continuar ?? widget.mostrar) != null && !_continuou) {
       _continuou = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _continuarA(widget.continuar!);
+        if (!mounted) return;
+        widget.continuar != null ? _continuarA(widget.continuar!) : _mostrarCanal(widget.mostrar!);
       });
     }
   }
@@ -309,6 +313,20 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final canais = _canaisVisiveis();
     final i = canais.indexOf(canal);
     if (i >= 0) _abrirCanal(canais, i);
+  }
+
+  /// O canal `id` à vista e em foco no grupo dele (se já não existir, a lista abre como sempre).
+  void _mostrarCanal(String id) {
+    final canal = _conteudo?.canais.where((c) => c.id == id).firstOrNull;
+    if (canal == null || canal.separador) return;
+    setState(() => _grupo = canal.grupo);
+    // a coluna já com os canais do grupo: só então se sabe até onde rola
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final canais = _canaisVisiveis();
+      final i = canais.indexOf(canal);
+      if (i >= 0) _focarNoCanal(canais, i);
+    });
   }
 
   /// O que se escolheu nas opções (do grupo `g` ou do topo).

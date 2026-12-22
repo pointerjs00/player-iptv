@@ -40,6 +40,14 @@ Future<EstadoLigacao> _lerLigacao() async {
   }
 }
 
+/// Com dados móveis ou numa rede a cobrar por MB, mesmo sem «Poupar dados móveis»: o que gasta sem
+/// ninguém pedir (o vídeo do destaque) não começa.
+Future<bool> redeLimitada() async {
+  if (!Platform.isAndroid) return false;
+  final l = await _lerLigacao();
+  return l.movel || l.limitada;
+}
+
 /// Só num aparelho Android a sério (não a simulação dos testes), fora da TV e com a opção ligada.
 bool _ativaPorOmissao() => Preferencias.atual.pouparDados && Platform.isAndroid && !EcraTv.nativo;
 
