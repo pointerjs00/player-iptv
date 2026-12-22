@@ -179,19 +179,33 @@ void main() {
       expect(bib.listas.single.ultima!.motivo, 'conta sem canais');
     });
 
-    test('as que já eram inconclusivas vão à frente e começam com o dobro do tempo', () async {
-      await juntar(['http://a.com/c/ 00:1A:79:00:00:01', 'http://b.com/c/ 00:1A:79:00:00:02',
-          'http://c.com/c/ 00:1A:79:00:00:03']);
-      final c = bib.listas.firstWhere((l) => l.conta.endereco.contains('c.com'));
-      await bib.registarVerificacao(c.id,
-          UltimaVerificacao(estado: 'inconclusivo', motivo: 'tempo esgotado', data: DateTime(2026, 11, 1)));
+    test('a ordem: as que funcionavam, as novas, as inconclusivas (com o dobro do tempo) e as que não funcionavam',
+        () async {
+      await juntar(['http://morta.com/c/ 00:1A:79:00:00:01', 'http://inc.com/c/ 00:1A:79:00:00:02',
+          'http://nova.com/c/ 00:1A:79:00:00:03', 'http://boa.com/c/ 00:1A:79:00:00:04']);
+      for (final (host, estado) in [('morta', 'nao_funciona'), ('inc', 'inconclusivo'), ('boa', 'funciona')]) {
+        final l = bib.listas.firstWhere((l) => l.conta.endereco.contains(host));
+        await bib.registarVerificacao(
+            l.id, UltimaVerificacao(estado: estado, motivo: 'antes', data: DateTime(2026, 11, 1)));
+      }
       final f = _Falso((c, volta, can) async => const ResultadoVerificacao(EstadoV.funciona, 'ok'));
       final s = ServicoVerificacao(bib, verificador: f, workers: 1, ritmo: RitmoHost(intervalo: Duration.zero));
       await s.verificarVarias(bib.listas).timeout(const Duration(seconds: 5));
       final inicios = f.eventos.where((e) => e.$1 == 'início').toList();
-      expect(inicios.first.$2, contains('c.com'));
-      expect(inicios.first.$3, 2, reason: 'o _Falso vê o dobro do tempo como 2.ª volta');
-      expect(inicios.skip(1).map((e) => e.$3), [1, 1]);
+      expect(inicios.map((e) => Uri.parse(e.$2).host), ['boa.com', 'nova.com', 'inc.com', 'morta.com']);
+      expect(inicios.map((e) => e.$3), [1, 1, 2, 1], reason: 'o _Falso vê o dobro do tempo como 2.ª volta');
+    });
+
+    test('a 2.ª volta só começa quando não há primeiras para começar', () async {
+      await juntar(['http://a.com/c/ 00:1A:79:00:00:01', 'http://b.com/c/ 00:1A:79:00:00:02',
+          'http://c.com/c/ 00:1A:79:00:00:03']);
+      final f = _Falso((c, volta, can) async => volta == 1 && c.endereco.contains('a.com')
+          ? const ResultadoVerificacao(EstadoV.inconclusivo, 'tempo esgotado')
+          : const ResultadoVerificacao(EstadoV.funciona, 'ok'));
+      final s = ServicoVerificacao(bib, verificador: f, workers: 1, ritmo: RitmoHost(intervalo: Duration.zero));
+      await s.verificarVarias(bib.listas).timeout(const Duration(seconds: 5));
+      final inicios = [for (final e in f.eventos) if (e.$1 == 'início') (Uri.parse(e.$2).host, e.$3)];
+      expect(inicios, [('a.com', 1), ('b.com', 1), ('c.com', 1), ('a.com', 2)]);
     });
 
     test('I3: uma conta que não acaba fica INC com "tempo esgotado (limite …)"', () async {

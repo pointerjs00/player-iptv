@@ -700,8 +700,8 @@ const textosIngles = <String, String>{
       'It is only repeated when the answer can change. The second round reuses what the first one got: it does not ask for the channel list again and only repeats the test channels that were in doubt.',
   'Se o servidor recusou por excesso de ligações, espera-se um pouco antes de tentar outra vez.':
       'If the server refused because of too many connections, it waits a little before trying again.',
-  'A segunda volta começa assim que o servidor dessa lista fica livre, sem esperar pelas outras listas.':
-      'The second round starts as soon as that list\'s server is free, without waiting for the other lists.',
+  'A segunda volta fica para quando já não há listas à espera da primeira e o servidor dessa lista está livre.':
+      'The second round waits until no lists are left for the first one and that list\'s server is free.',
   'Se na segunda volta o tempo voltar a acabar, fica o resultado da primeira.':
       'If the time runs out again in the second round, the result of the first one stays.',
   'Respeito pelos servidores':
@@ -716,8 +716,8 @@ const textosIngles = <String, String>{
       '• lists from servers that are not already being tested are preferred;',
   '• se um servidor pedir para abrandar, a verificação espera.':
       '• if a server asks to slow down, the check waits.',
-  'As listas que já eram inconclusivas na verificação anterior vão à frente e começam logo com o dobro do tempo, porque costumam ser as mais lentas.':
-      'Lists that were already inconclusive in the previous check go first and start straight away with twice the time, because they tend to be the slowest.',
+  'As que funcionaram da última vez vão à frente, depois as que nunca foram verificadas, as inconclusivas (que começam logo com o dobro do tempo) e, no fim, as que não funcionavam.':
+      'Lists that worked last time go first, then the ones never checked, the inconclusive ones (which start straight away with twice the time) and, last, the ones that did not work.',
   'Parar e o relatório':
       'Stopping and the report',
   'Pode sair do ecrã: a verificação continua sozinha.':

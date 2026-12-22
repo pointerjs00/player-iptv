@@ -12,11 +12,11 @@ import 'verificador.dart';
 /// Corre verificações e guarda os resultados na coleção verificada, como a `Analise` do Python:
 /// - no máximo `workers` ao mesmo tempo, um MAC de cada vez, preferindo servidores que não
 ///   estejam já a ser testados, e um pedido de cada vez por servidor;
-/// - as inconclusivas cujo motivo pode mudar voltam a ser testadas (com o dobro do tempo) logo
-///   que haja vaga num servidor e num MAC livres, a par das outras; a 2.ª volta continua onde a
-///   1.ª ficou ([ProgressoVerificacao]) e só espera uma pausa se o servidor recusou por limite;
-/// - as que já eram inconclusivas na verificação anterior vão à frente e começam logo com o
-///   dobro do tempo;
+/// - a ordem é a do último resultado: as que funcionavam, as nunca verificadas, as inconclusivas
+///   (que começam logo com o dobro do tempo) e as que não funcionavam;
+/// - as inconclusivas cujo motivo pode mudar voltam a ser testadas (com o dobro do tempo) quando
+///   não há primeiras voltas para começar; a 2.ª volta continua onde a 1.ª ficou
+///   ([ProgressoVerificacao]) e só espera uma pausa se o servidor recusou por limite;
 /// - cada volta de uma conta tem um limite de tempo;
 /// - pode-se juntar listas à fila a meio e cancelar uma só sem parar as outras.
 class ServicoVerificacao extends ChangeNotifier {
@@ -110,29 +110,38 @@ class ServicoVerificacao extends ChangeNotifier {
     if (passos.isEmpty) parada = false;
     passos[l.id] = 'na fila';
     total++;
-    // as que já eram inconclusivas são as mais lentas: vão à frente (pela ordem em que chegam)
-    t.lenta = _jaInconclusiva(l);
-    final antes = t.lenta ? _fila.indexWhere((x) => !x.lenta) : -1;
-    if (antes >= 0) {
-      _fila.insert(antes, t);
-    } else {
-      _fila.add(t);
-    }
+    _porNaFila(t);
     notifyListeners();
     _servir();
     return t.acabou.future;
   }
 
-  /// Pode ser chamado com o serviço ocupado: as novas juntam-se à fila e `total` cresce. As que
-  /// já eram inconclusivas entram primeiro (a primeira arranca logo, antes de as outras chegarem).
+  /// Pode ser chamado com o serviço ocupado: as novas juntam-se à fila e `total` cresce. Já vão
+  /// ordenadas (a primeira arranca logo, antes de as outras chegarem).
   Future<void> verificarVarias(Iterable<Lista> ls) {
     final todas = ls.toList();
     return Future.wait([
-      for (final l in [...todas.where(_jaInconclusiva), ...todas.where((l) => !_jaInconclusiva(l))]) verificar(l),
+      for (var p = 0; p < _nPrioridades; p++)
+        for (final l in todas.where((l) => _prioridade(l) == p)) verificar(l),
     ]);
   }
 
-  static bool _jaInconclusiva(Lista l) => l.ultima?.estado == EstadoV.inconclusivo.valor;
+  static const _nPrioridades = 4;
+
+  /// Primeiro as que têm mais hipóteses: quem está com pressa tem logo listas boas.
+  static int _prioridade(Lista l) {
+    final e = l.ultima?.estado;
+    if (e == EstadoV.funciona.valor) return 0;
+    if (e == EstadoV.inconclusivo.valor) return 2;
+    if (e == EstadoV.naoFunciona.valor) return 3;
+    return 1;
+  }
+
+  /// Entra depois das que têm a mesma prioridade (ou melhor).
+  void _porNaFila(_Tarefa t) {
+    final i = _fila.indexWhere((x) => x.prioridade > t.prioridade);
+    _fila.insert(i < 0 ? _fila.length : i, t);
+  }
 
   /// Pára tudo: as que estão a meio ficam com o resultado que tinham (as que esperavam a
   /// 2.ª volta ficam com o da 1.ª, que já está guardado, e contam no relatório da ronda).
@@ -256,9 +265,11 @@ class ServicoVerificacao extends ChangeNotifier {
 
   void _servir() {
     while (_aCorrer < workers) {
-      // a 2.ª volta primeiro (são as mais lentas), logo que o servidor dela esteja livre
-      final j = _proximaReteste();
-      if (j != null) {
+      final i = _proxima();
+      if (i == null) {
+        // sem primeiras para começar (nenhuma, ou à espera de um MAC): uma 2.ª volta
+        final j = _proximaReteste();
+        if (j == null) break;
         final t = _reteste.removeAt(j);
         _ocupar(t);
         _segundaVolta(t).whenComplete(() {
@@ -269,8 +280,6 @@ class ServicoVerificacao extends ChangeNotifier {
         });
         continue;
       }
-      final i = _proxima();
-      if (i == null) break;
       final t = _fila.removeAt(i);
       _ocupar(t);
       _primeiraVolta(t).then((r) {
@@ -385,7 +394,9 @@ class ServicoVerificacao extends ChangeNotifier {
 
 /// Uma lista pedida ao serviço, da fila até acabar.
 class _Tarefa {
-  _Tarefa(this.lista);
+  _Tarefa(this.lista)
+      : prioridade = ServicoVerificacao._prioridade(lista),
+        lenta = lista.ultima?.estado == EstadoV.inconclusivo.valor;
   final Lista lista;
   final acabou = Completer<void>();
 
@@ -394,8 +405,11 @@ class _Tarefa {
   ResultadoVerificacao? r1;
   bool largada = true, cancelada = false;
 
-  /// Já era inconclusiva na verificação anterior: vai à frente e começa com o dobro do tempo.
-  bool lenta = false;
+  /// O lugar na fila, pelo último resultado (o menor primeiro).
+  final int prioridade;
+
+  /// Já era inconclusiva na verificação anterior: começa com o dobro do tempo.
+  final bool lenta;
 
   /// O que as voltas desta lista já conseguiram (a 2.ª continua daí).
   final progresso = ProgressoVerificacao();

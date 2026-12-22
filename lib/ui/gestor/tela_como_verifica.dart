@@ -92,8 +92,8 @@ const List<_Seccao> _seccoes = [
           'conseguiu: não volta a pedir a lista de canais e só repete os canais de teste que ficaram '
           'em dúvida.',
       'Se o servidor recusou por excesso de ligações, espera-se um pouco antes de tentar outra vez.',
-      'A segunda volta começa assim que o servidor dessa lista fica livre, sem esperar pelas outras '
-          'listas.',
+      'A segunda volta fica para quando já não há listas à espera da primeira e o servidor dessa '
+          'lista está livre.',
       'Se na segunda volta o tempo voltar a acabar, fica o resultado da primeira.',
     ]
   ),
@@ -111,8 +111,8 @@ const List<_Seccao> _seccoes = [
   (
     'A ordem',
     [
-      'As listas que já eram inconclusivas na verificação anterior vão à frente e começam logo com '
-          'o dobro do tempo, porque costumam ser as mais lentas.',
+      'As que funcionaram da última vez vão à frente, depois as que nunca foram verificadas, as '
+          'inconclusivas (que começam logo com o dobro do tempo) e, no fim, as que não funcionavam.',
     ]
   ),
   (
