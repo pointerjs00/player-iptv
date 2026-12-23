@@ -292,7 +292,7 @@ Android.
 Pedido do João: antes de publicar a 1.0.46, a app tem de ter uma introdução para aprender a usá-la, e o design das Definições tem de ser modernizado.
 
 - [x] Maquete em `docs/maquetes/2026-12-23-introducao-definicoes/` (telemóvel, Windows e TV), 142 provas aos percursos sem falhas.
-- [ ] Aprovação do João.
+- [x] Aprovação do João (23/12).
 - [ ] Plano e passagem para a app (testes, inglês, fluidez medida, edição de partilha sem Jogos e sem fontes de origem).
 - [ ] 1.0.46, só com pedido explícito (inclui `c9f5c77`).
 
@@ -306,6 +306,12 @@ O João acha a imagem do destaque pequena (e só cresce no topo da lista); quer 
 
 - [x] Maquete em `docs/maquetes/2026-12-23-lista-preview/` (Windows em janela e maximizado, TV): três colunas; imagem 16:9 fixa no canto de cima à direita (42 % da largura, 46 % maximizado), programa e «A seguir» por baixo; a lista usa a altura toda ao lado; a pesquisa e o ⋮ passam para cima da lista. O telemóvel não tem esta imagem e fica como está.
 - [x] 2.ª versão da maquete, a pedido do João (grupos, canais, filtros e pesquisa): grupos com «Todos / Favoritos / Vistos», fixados e agrupados por país; nomes sem o prefixo repetido e em letra normal; iniciais em cor quando a lista dá o mesmo logótipo a todos; barra do programa por baixo do nome; uma só pesquisa (grupos, canais, programas); «Ordem e filtros» num menu, com os ativos à vista. Novidades: fixar grupos (alfinete ou botão direito; na TV, OK mantido no grupo) e filtros «Com programação», «Favoritos», «HD e 4K».
-- [ ] Aprovação do João; depois `_corpoLargo` em `lib/ui/conteudo/tela_conteudo.dart` e `destaque_lista.dart` (sai o encolher: `_encolhido`, `_parou`, `_Encolher`, `MedidasLista.pousar`).
+- [x] Aprovada pelo João (23/12); a mudar: `_corpoLargo` em `lib/ui/conteudo/tela_conteudo.dart` e `destaque_lista.dart` (sai o encolher: `_encolhido`, `_parou`, `_Encolher`, `MedidasLista.pousar`).
 
 **Próximo passo:** esperar a aprovação das duas maquetes (esta e a da introdução e Definições) e passá-las para a app antes da 1.0.46.
+
+## Execução das duas maquetes (aprovadas a 23/12/2026)
+
+Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, juntar) · L3 linha do canal · L4 três colunas com a imagem fixa · L5 pesquisa única e «Ordem e filtros» · D1 Definições novas · D2 «Aprender a usar» · I1 introdução · I2 lições no player e dicas · F suite, inglês, fluidez, imagens nos três formatos. Um commit por tarefa. Sem push nem publicação até o João pedir.
+
+**Próximo passo:** L1.
