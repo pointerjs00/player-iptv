@@ -344,4 +344,6 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **Estado (23/12):** no commit «listas mais acima em Ver TV…». Suite 2226/2226, edição de partilha verde, `analyze` limpo. Emulador Pixel 8 deitado para os dois lados: bem. Fluidez no Windows (profile): descer e subir em Ver TV, pior frame 6,4 ms. Por provar: telemóvel e box a sério.
 
-**Próximo passo:** com pedido do João, push e 1.0.47 (novidades em `lib/dados/novidades.dart` com inglês, `pubspec.yaml` `1.0.47+48`). Sugestão por aprovar: notificação ao acabar.
+**Publicada (23/12):** 1.0.47, a pedido do João, a partir de `0c89fdc` (`v1.0.47`, latest, e `partilha-v1.0.47`; SHA-256 iguais aos de `dist/TVIntel-1.0.47`), com push do `feature/redesenho`. `main` continua em `ac8bcdb`.
+
+**Próximo passo:** esperar que o João experimente no telemóvel e na box. Sugestão por aprovar: notificação ao acabar uma verificação.
