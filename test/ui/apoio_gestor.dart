@@ -171,7 +171,7 @@ class ApoioGestor {
       rotina: rotina,
       preferencias: prefs,
       agora: () => hojeTeste,
-      verCanal: (_, _, l, c) async => abertos.add((hostDaLista(l), c)),
+      verCanal: (_, _, _, l, c) async => abertos.add((hostDaLista(l), c)),
       guardar: (nome, Uint8List bytes, mime) async {
         guardados.add(nome);
         if (falharGuardar) throw const ErroGuardar('Sem espaço');

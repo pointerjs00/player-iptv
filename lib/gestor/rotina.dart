@@ -131,23 +131,7 @@ class Rotina extends ChangeNotifier {
     final minha = ++_corrida;
     _datas = _soDestaVez ?? _opcoes.periodoFontes.datas(_agora());
     _soDestaVez = null;
-    _ids.clear();
-    _resultados.clear();
-    _novas.clear();
-    _acabadas.clear();
-    _porEnviar.clear();
-    _chaves.clear();
-    _canais.clear();
-    _imagens.clear();
-    _videos.clear();
-    _quandoBoas.clear();
-    _inicio = _agora();
-    _demorou = null;
-    _saltadas.clear();
-    _naMeta = _semMeta = false;
-    fontesFalhadas = const [];
-    erroEnvio = null;
-    _verTvNoInicio = {for (final l in biblioteca.listas) chave(l.conta)};
+    _limpar();
     aLer = fontes;
     final comVerTv = _comVerTv;
     fonteAtual = encontradas = 0;
@@ -164,6 +148,28 @@ class Rotina extends ChangeNotifier {
     await _verificar([...achadas, if (comVerTv) ...biblioteca.listas.map(daVerTv)], minha);
   }
 
+  /// Esquece a ronda anterior: contas, «Ver já» e o que ficou por enviar.
+  void _limpar() {
+    _ids.clear();
+    _pedidas.clear();
+    _resultados.clear();
+    _novas.clear();
+    _acabadas.clear();
+    _porEnviar.clear();
+    _chaves.clear();
+    _canais.clear();
+    _imagens.clear();
+    _videos.clear();
+    _quandoBoas.clear();
+    _inicio = _agora();
+    _demorou = null;
+    _saltadas.clear();
+    _naMeta = _semMeta = false;
+    fontesFalhadas = const [];
+    erroEnvio = null;
+    _verTvNoInicio = {for (final l in biblioteca.listas) chave(l.conta)};
+  }
+
   Future<List<Importada>> _procurar(List<Fonte> quais, int minha) async {
     final r = await pesquisa.procurar(quais, _datas.$1, _datas.$2, aoProgresso: (i, _, n) {
       if (minha != _corrida || (fonteAtual == i && encontradas == n)) return;
@@ -176,8 +182,11 @@ class Rotina extends ChangeNotifier {
     return [for (final x in r) ...x.listas];
   }
 
+  /// Parou-se de procurar: só continuam as listas que se pediram entretanto.
   void _acabarSemListas() {
-    _fase = FaseRotina.parada;
+    _fase = _ids.isEmpty ? FaseRotina.parada : FaseRotina.aVerificar;
+    _aoMudarServico();
+    _verMeta();
     notifyListeners();
   }
 
@@ -209,6 +218,13 @@ class Rotina extends ChangeNotifier {
   /// As listas desta rotina (ids do Gestor) e o resultado das que já acabaram.
   final _ids = <String>{};
   final _resultados = <String, String>{};
+
+  /// Destas, as que alguém pediu para verificar (juntou-as ou marcou-as): tudo se mostra da mesma
+  /// maneira, mas é a pessoa que escolhe as que vão para Ver TV.
+  final _pedidas = <String>{};
+
+  /// Só há listas pedidas: não é «Atualizar tudo».
+  bool get aPedido => _ids.isNotEmpty && _pedidas.length == _ids.length;
 
   /// As contas que estavam em Ver TV quando a rotina começou.
   Set<String> _verTvNoInicio = const {};
@@ -264,6 +280,17 @@ class Rotina extends ChangeNotifier {
   final _saltadas = <String>{};
   static const descansoFalhadas = Duration(days: 3);
 
+  /// As que falharam há pouco saem de [listas] e ficam contadas em [saltadas]. As de Ver TV ficam sempre.
+  void _saltar(List<Lista> listas) {
+    if (!_opcoes.saltarFalhadas) return;
+    final emVerTv = {for (final l in biblioteca.listas) chave(l.conta)};
+    listas.removeWhere((l) {
+      final salta = !emVerTv.contains(chave(l.conta)) && _falhouHaPouco(l);
+      if (salta) _saltadas.add(l.id);
+      return salta;
+    });
+  }
+
   bool _falhouHaPouco(Lista l) {
     final u = l.ultima;
     if (u == null || u.estado != 'nao_funciona') return false;
@@ -293,13 +320,10 @@ class Rotina extends ChangeNotifier {
       for (final l in area.listas)
         if (lugar.containsKey(chave(l.conta)) && !_resultados.containsKey(l.id) && !_ids.contains(l.id)) l,
     ]..sort((a, b) => lugar[chave(a.conta)]!.compareTo(lugar[chave(b.conta)]!));
-    if (_opcoes.saltarFalhadas) {
-      final emVerTv = {for (final l in biblioteca.listas) chave(l.conta)};
-      listas.removeWhere((l) {
-        final salta = !emVerTv.contains(chave(l.conta)) && _falhouHaPouco(l);
-        if (salta) _saltadas.add(l.id);
-        return salta;
-      });
+    _saltar(listas);
+    // pediram-se à mão e afinal também estavam nas fontes: vão para Ver TV como as outras
+    for (final l in area.listas) {
+      if (lugar.containsKey(chave(l.conta)) && _pedidas.remove(l.id) && _resultados.containsKey(l.id)) _paraEnviar(l.id);
     }
     for (final l in listas) {
       _ids.add(l.id);
@@ -309,6 +333,44 @@ class Rotina extends ChangeNotifier {
     if (naMeta) return notifyListeners();
     _fase = FaseRotina.aVerificar;
     _porNaFila([...faltavam, ...listas]);
+  }
+
+  /// Verifica as listas que alguém juntou ou marcou. Com uma ronda a decorrer entram nela; senão
+  /// começa outra. Com [saltarFalhadas], as que falharam há pouco ficam de fora (a não ser que
+  /// sejam todas: quem junta uma só quer vê-la testada).
+  void verificarPedidas(List<Lista> pedidas, {bool saltarFalhadas = false}) {
+    final listas = [for (final l in pedidas) if (!servico.aVerificar(l.id)) l];
+    if (listas.isEmpty) return;
+    if (!aCorrer && !aRepetir && !aInsistir) {
+      _corrida++;
+      _limpar();
+    }
+    if (saltarFalhadas) {
+      final antes = {..._saltadas}, todas = [...listas];
+      _saltar(listas);
+      if (listas.isEmpty) {
+        listas.addAll(todas);
+        _saltadas
+          ..clear()
+          ..addAll(antes);
+      }
+    }
+    final lugar = {
+      for (final (i, x) in ordemDaRotina([for (final l in listas) Importada(l.conta, l.ultima, l.origem)]).indexed)
+        chave(x.conta): i,
+    };
+    listas.sort((a, b) => lugar[chave(a.conta)]!.compareTo(lugar[chave(b.conta)]!));
+    for (final l in listas) {
+      final k = chave(l.conta);
+      if (_ids.add(l.id)) _pedidas.add(l.id);
+      _saltadas.remove(l.id);
+      _chaves[l.id] = k;
+      // outra vez na mesma ronda: conta o resultado novo
+      _resultados.remove(l.id);
+      _acabadas.remove(k);
+    }
+    if (_fase != FaseRotina.aProcurar) _fase = FaseRotina.aVerificar;
+    _porNaFila(listas);
   }
 
   void _porNaFila(List<Lista> listas) {
@@ -326,11 +388,7 @@ class Rotina extends ChangeNotifier {
     final l = area.porId(id);
     if (l == null) return;
     _resultados[id] = l.ultima?.estado ?? 'inconclusivo';
-    _porEnviar.add(id);
-    if (_porEnviar.length == 1 || _temporizador == null) {
-      _temporizador?.cancel();
-      _temporizador = Timer(espera, _enviar);
-    }
+    if (!_pedidas.contains(id)) _paraEnviar(id);
     if (_resultados[id] == 'funciona') {
       final k = chave(l.conta);
       _acabadas.insert(0, k);
@@ -342,6 +400,14 @@ class Rotina extends ChangeNotifier {
     notifyListeners();
     _verMeta();
     _verSeAcabou();
+  }
+
+  void _paraEnviar(String id) {
+    _porEnviar.add(id);
+    if (_porEnviar.length == 1 || _temporizador == null) {
+      _temporizador?.cancel();
+      _temporizador = Timer(espera, _enviar);
+    }
   }
 
   bool _pausada = false;
@@ -359,9 +425,14 @@ class Rotina extends ChangeNotifier {
       return;
     }
     // as que se cancelaram ou se removeram do Gestor deixam de contar
-    final antes = _ids.length;
+    final antes = _ids.length, eraPedida = aPedido;
     _ids.removeWhere((id) => !_resultados.containsKey(id) && !servico.aVerificar(id));
-    if (_ids.length != antes) notifyListeners();
+    if (_ids.length != antes) {
+      _pedidas.retainAll(_ids);
+      // cancelaram-se todas as que se pediram: é como se não se tivesse pedido nada
+      if (_ids.isEmpty && eraPedida) _fase = FaseRotina.parada;
+      notifyListeners();
+    }
     _verSeAcabou();
   }
 
@@ -385,6 +456,7 @@ class Rotina extends ChangeNotifier {
         _concluiu(id);
       } else {
         _ids.remove(id);
+        _pedidas.remove(id);
       }
     }
     unawaited(_enviar());
@@ -600,6 +672,30 @@ class Rotina extends ChangeNotifier {
     if (_acabadas.isEmpty) return const [];
     final porChave = {for (final l in biblioteca.listas) chave(l.conta): l};
     return [for (final k in _acabadas) if (porChave[k] case final l? when l.ultima?.estado == 'funciona') l];
+  }
+
+  /// As que se mostram em «Ver já», a mais recente primeiro: as de Ver TV e, das que se pediram, também
+  /// as que ainda só estão no Gestor.
+  List<Lista> get paraVer {
+    if (_acabadas.isEmpty) return const [];
+    bool boa(Lista? l) => l?.ultima?.estado == 'funciona';
+    final emVerTv = {for (final l in biblioteca.listas) chave(l.conta): l};
+    final doGestor = {for (final id in _pedidas) if (_resultados[id] == 'funciona') _chaves[id]!: area.porId(id)};
+    return [
+      for (final k in _acabadas)
+        if (boa(emVerTv[k])) emVerTv[k]! else if (boa(doGestor[k])) doGestor[k]!,
+    ];
+  }
+
+  /// As pedidas que funcionam e ainda não estão em Ver TV.
+  List<Lista> get porEnviar {
+    if (_pedidas.isEmpty) return const [];
+    final la = {for (final l in biblioteca.listas) chave(l.conta)};
+    return [
+      for (final id in _pedidas)
+        if (_resultados[id] == 'funciona')
+          if (area.porId(id) case final l? when !la.contains(_chaves[id])) l,
+    ];
   }
 
   void _aoMudarListas() {

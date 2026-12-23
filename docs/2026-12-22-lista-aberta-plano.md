@@ -276,4 +276,13 @@ Maquete: `docs/maquetes/2026-12-22-gestor-espera/`. Tarefas:
 
 **Estado (23/12):** 1.0.45 publicada a partir de `40e15f3` (`v1.0.45` e `partilha-v1.0.45`; SHA-256 iguais aos de `dist/TVIntel-1.0.45`).
 `main` continua em `ac8bcdb`. Por provar: uma ronda verdadeira, a imagem com canais verdadeiros, e fluidez e imagem num telemóvel e numa TV
-Android. Próximo passo: o que o João disser depois de a usar.
+Android.
+
+- [x] T7 (23/12, pedido do João: «quero que tudo isto seja apresentado em todos os casos de verificação»): a 1.0.45 só mostrava «Ver já», a imagem
+  e a meta em «Atualizar tudo». Agora a `Rotina` conduz também as que se juntam ou marcam (`Rotina.verificarPedidas`, `_pedidas`, `aPedido`):
+  mesmo cartão, «Ver já», imagem, meta, ordem por servidor, parar e continuar. Diferença: não vão sozinhas para Ver TV (`porEnviar`, botão
+  «Enviar N listas»). «Ver já» abre o canal com a lista só no Gestor (`verCanalJa`, `Biblioteca.canaisDoFicheiro`). As que falharam há menos de
+  3 dias só se saltam ao juntar, nunca as marcadas à mão nem quando são todas. No Gestor, o aviso do fim não aparece (o cartão já o diz).
+  Consequência: pedir outra verificação depois do fim começa uma ronda nova (esvazia «Ver já»).
+
+**Próximo passo:** perguntar ao João se publica a 1.0.46.

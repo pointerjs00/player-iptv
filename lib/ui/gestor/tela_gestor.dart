@@ -358,6 +358,18 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
 
   // ---------------------------------------------------------------- ações
 
+  /// As que funcionam, na lista por baixo (ainda não estão em Ver TV).
+  void _verFuncionam() {
+    _filtrar(EstadoLista.funciona);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _zFiltros.context;
+      if (!mounted || c == null) return;
+      unawaited(Scrollable.ensureVisible(c,
+          alignment: .1, duration: duracaoAnimada(context, Tokens.duracaoLenta), curve: Tokens.curva));
+      if (mostrarDicasComando(context)) _focosFiltros[_filtros.indexWhere((f) => f.$1 == EstadoLista.funciona)].requestFocus();
+    });
+  }
+
   Future<void> _atualizarTudo() async {
     if (_r.aCorrer || _r.semFontes) return;
     // pergunta-se uma vez, antes de procurar
@@ -385,7 +397,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
       case AcaoRotina.tirarFalhadas:
         await _acoes.tirarFalhadas(context);
       case AcaoRotina.enviarBoas:
-        _acoes.enviarJa(context, boasPorEnviar(_r, _s));
+        _acoes.enviarJa(context, _r.porEnviar);
       case AcaoRotina.verTv:
         TelaPrincipal.irPara(context, Seccao.verTv);
     }
@@ -646,8 +658,10 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
                       VerJa(
                         rotina: _r,
                         margem: margem,
-                        aoVer: (l, c) => unawaited(widget.verCanal(context, widget.biblioteca, l, c)),
-                        aoVerTodas: () => TelaPrincipal.irPara(context, Seccao.verTv),
+                        aoVer: (l, c) => unawaited(widget.verCanal(context, widget.biblioteca, _g, l, c)),
+                        aoVerTodas: () => _r.porEnviar.isEmpty
+                            ? TelaPrincipal.irPara(context, Seccao.verTv)
+                            : _verFuncionam(),
                       ),
                     ),
                   ),

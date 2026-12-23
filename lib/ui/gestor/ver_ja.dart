@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../dados/area_gestor.dart';
 import '../../dados/biblioteca.dart';
 import '../../gestor/rotina.dart';
 import '../../idioma/idioma.dart';
@@ -14,15 +15,25 @@ import '../conteudo/tela_conteudo.dart';
 import '../design/design.dart';
 import '../player/abrir_canal.dart';
 
-/// Abre uma lista de Ver TV num canal (null = não se sabe qual).
-typedef VerCanalJa = Future<void> Function(BuildContext context, Biblioteca b, Lista l, Canal? canal);
+/// Abre uma lista num canal (null = não se sabe qual). A lista pode ainda estar só no Gestor.
+typedef VerCanalJa = Future<void> Function(BuildContext context, Biblioteca b, AreaGestor g, Lista l, Canal? canal);
 
 /// Abre logo o canal que deu imagem, com os do grupo dele para se poder mudar. Sem os canais
 /// guardados, abre a lista, que os vai buscar.
-Future<void> verCanalJa(BuildContext context, Biblioteca b, Lista l, Canal? canal) async {
-  final c = canal == null ? null : await b.canaisEmCache(l.id);
+Future<void> verCanalJa(BuildContext context, Biblioteca b, AreaGestor g, Lista l, Canal? canal) async {
+  final soNoGestor = b.porId(l.id) == null;
+  final guardados = soNoGestor ? await g.canaisGuardados(l.id) : null;
+  final c = canal == null
+      ? null
+      : soNoGestor
+          ? guardados == null ? null : await b.canaisDoFicheiro(guardados)
+          : await b.canaisEmCache(l.id);
   if (!context.mounted) return;
   final achado = c == null ? null : canaisDoGrupoDe(c, l, canal!.id);
+  if (achado == null && soNoGestor && canal != null) {
+    await abrirCanal(context, l, [canal], 0);
+    return;
+  }
   if (achado == null) {
     await Navigator.of(context)
         .push(rotaSuave<void>(TelaConteudo(biblioteca: b, lista: l, continuar: canal?.id)));
@@ -44,14 +55,14 @@ class VerJa extends StatelessWidget {
   final void Function(Lista l, Canal? canal) aoVer;
   final VoidCallback aoVerTodas;
 
-  /// As que se mostram: as outras estão em Ver TV.
+  /// As que se mostram: as outras estão em Ver TV, ou na lista por baixo.
   static const maximo = 20;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: rotina,
         builder: (context, _) {
-          final todas = rotina.acabadas;
+          final todas = rotina.paraVer;
           final aEspera = todas.isEmpty && rotina.fase == FaseRotina.aVerificar;
           final tv = ecraTv(context), telemovel = ecraTelemovel(context);
           return AnimatedSize(
@@ -113,7 +124,7 @@ class VerJa extends StatelessWidget {
                 raio: 18,
                 onTap: aoVerTodas,
                 child: Center(
-                  child: Text(tr('Ver todas em Ver TV'),
+                  child: Text(rotina.porEnviar.isEmpty ? tr('Ver todas em Ver TV') : tr('Ver todas as que funcionam'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontWeight: FontWeight.w600, color: Tokens.anelFoco)),
                 ),

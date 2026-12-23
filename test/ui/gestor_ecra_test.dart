@@ -350,15 +350,49 @@ void main() {
       await t.tap(find.byTooltip('Cancelar esta verificação'));
       a.verificador.soltar();
       await esperar(t, () => !a.servico.ocupado);
-      // o próximo passo fica no cartão, depois de o aviso passar
-      await t.pump(const Duration(seconds: 20));
       await assentar(t);
-      expect(find.text('1 de 1 funciona'), findsOneWidget);
-      await t.tap(find.text('Enviar 1 lista para Ver TV'));
+      expect((placar(t), tempo(t)), ((1, 1, 0), 'Pronto'));
+      expect(find.textContaining('Verificação terminada'), findsNothing, reason: 'o cartão já o diz');
+      expect(acao(AcaoRotina.fontes), findsOneWidget);
+      await tocar(t, find.text('Enviar 1 lista para Ver TV'));
       await esperar(t, () => a.emVerTv.isNotEmpty);
       expect(a.emVerTv, ['boa1']);
       await assentar(t);
-      expect(find.text('Arranjar listas para hoje'), findsOneWidget, reason: 'nada por enviar');
+      expect(find.text('As que funcionam estão em Ver TV.'), findsOneWidget);
+      expect(acao(AcaoRotina.enviarBoas), findsNothing, reason: 'nada por enviar');
+      expect(acao(AcaoRotina.verTv), findsOneWidget);
+      await t.pump(const Duration(seconds: 20));
+    });
+
+    testWidgets('a verificar o que se pediu: «Ver já», imagem e meta como em «Atualizar tudo»', (t) async {
+      final a = await ApoioGestor.criar(t,
+          gestor: {for (var i = 0; i < 4; i++) 'boa$i': '', 'presa1': ''}, muitas: 3, tirarImagem: (v) async => v);
+      a.prefs.metaListas = 0;
+      await a.abrir(t);
+      await tocar(t, barra('verificar'));
+      await esperar(t, () => a.rotina.funcionam == 4);
+      expect(find.text('Ver já'), findsOneWidget);
+      expect(find.byKey(const ValueKey('meta-100')), findsOneWidget);
+      expect(find.byKey(const Key('imagem-canal')), findsNWidgets(4));
+      final boa2 = a.area.listas.firstWhere((l) => hostDaLista(l) == 'boa2');
+      await tocar(t, find.byKey(ValueKey('ver-${boa2.id}')));
+      expect(a.abertos.single.$1, 'boa2');
+      expect(a.emVerTv, isEmpty, reason: 'ver não envia');
+      a.verificador.soltar();
+      await esperar(t, () => a.rotina.fase == FaseRotina.fim);
+      await t.pump(const Duration(seconds: 20));
+    });
+
+    testWidgets('importadas de Ver TV e verificadas: «Ver já» aparece', (t) async {
+      final a = await ApoioGestor.criar(t, verTv: {'boa1': 'funciona', 'presa1': ''});
+      await a.abrir(t);
+      await tocar(t, find.byKey(const ValueKey(OrigemJuntar.verTv)));
+      await tocar(t, find.byKey(const Key('juntar-e-verificar')));
+      await esperar(t, () => a.rotina.funcionam == 1);
+      expect(find.text('Ver já'), findsOneWidget);
+      expect(find.byKey(ValueKey('ver-${a.bib.listas.first.id}')), findsOneWidget);
+      a.verificador.soltar();
+      await esperar(t, () => a.rotina.fase == FaseRotina.fim);
       await t.pump(const Duration(seconds: 20));
     });
 

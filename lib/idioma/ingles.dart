@@ -2619,4 +2619,22 @@ const textosIngles = <String, String>{
       'Manager: checking no longer stops while you watch a channel. Only the server of the playlist you are watching waits.',
   'Computador: com mais de 200 listas, verifica 16 ao mesmo tempo em vez de 8.':
       'Computer: with more than 200 playlists, checks 16 at the same time instead of 8.',
+  'As que funcionam estão em Ver TV.':
+      'The ones that work are in Watch TV.',
+  'Abre-as em «Ver já» ou envia-as para Ver TV.':
+      'Open them in “Watch now” or send them to Watch TV.',
+  'Falta 1 lista difícil. A app continua a tentar sozinha.':
+      '1 difficult playlist left. The app keeps trying on its own.',
+  'Faltam {0} listas difíceis. A app continua a tentar sozinha.':
+      '{0} difficult playlists left. The app keeps trying on its own.',
+  'As primeiras já dão imagem. No fim podes enviá-las para Ver TV.':
+      'The first ones already show a picture. At the end you can send them to Watch TV.',
+  '{0} não funcionam e {1} ficaram inconclusivas.':
+      '{0} don’t work and {1} were inconclusive.',
+  'Ver todas as que funcionam':
+      'See all that work',
+  'Pronto: 1 lista a funcionar':
+      'Done: 1 playlist working',
+  'Pronto: {0} listas a funcionar':
+      'Done: {0} playlists working',
 };

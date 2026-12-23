@@ -276,7 +276,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
     _verificava = v?.ocupado ?? false;
     v?.addListener(_aoMudarVerificacao);
     _faseRotina = widget.rotina?.fase;
-    _daRotina = _faseRotina == FaseRotina.aVerificar;
+    _daRotina = _faseRotina == FaseRotina.aVerificar && !(widget.rotina?.aPedido ?? false);
     widget.rotina?.addListener(_aoMudarRotina);
   }
 
@@ -289,7 +289,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
   void _aoMudarRotina() {
     final r = widget.rotina!;
     if (r.fase == _faseRotina) {
-      if (r.fase != FaseRotina.fim) return;
+      if (r.fase != FaseRotina.fim || r.aPedido) return;
       final mais = r.boasEmVerTv - _boasNoPronto;
       if (mais <= 0) return;
       _boasNoPronto += mais;
@@ -300,8 +300,20 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
       return;
     }
     _faseRotina = r.fase;
-    if (r.fase == FaseRotina.aVerificar) _daRotina = true;
+    if (r.fase == FaseRotina.aVerificar) _daRotina = !r.aPedido;
     if (r.fase != FaseRotina.fim) return;
+    if (r.aPedido) {
+      // ainda faltam as difíceis: já se pode ver. O relatório vem quando acabarem todas
+      if (r.aInsistir && !_noGestor) {
+        final n = r.funcionam;
+        _mensagens.mostrar(n == 1 ? tr('Pronto: 1 lista a funcionar') : tr('Pronto: {0} listas a funcionar', [n]),
+            tipo: MensagemTipo.sucesso,
+            acao: tr('Ver no Gestor'),
+            aoAcao: _naCasca(() => _mudar(Seccao.gestor, focar: true)),
+            acaoUtil: () => _atual != Seccao.gestor);
+      }
+      return;
+    }
     if (!(widget.verificacao?.ocupado ?? false)) _daRotina = false;
     final n = _boasNoPronto = r.boasEmVerTv;
     if (_noGestor) return;
@@ -356,6 +368,8 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
       _daRotina = false;
       return;
     }
+    // o cartão já o diz, com o mesmo botão
+    if (_noGestor && (widget.rotina?.aPedido ?? false)) return;
     final resumo = resumoVerificacao(v);
     if (resumo == null) {
       if (v.parada) _mensagens.mostrar(tr('Verificação parada. Nenhuma lista chegou ao fim.'));

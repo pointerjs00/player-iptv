@@ -87,7 +87,7 @@ Future<void> importarNoGestor(
       (p) async {
         final res = r = await trabalho(p);
         if (!verificar || res.ids.isEmpty) return res.texto;
-        unawaited(a.servico.verificarVarias([for (final id in res.ids) ?a.area.porId(id)]));
+        a.rotina.verificarPedidas([for (final id in res.ids) ?a.area.porId(id)], saltarFalhadas: true);
         return '${res.texto} ${tr('Já estão a ser verificadas.')}';
       },
       repetir: () async => lancar(),

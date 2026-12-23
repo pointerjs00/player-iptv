@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../dados/biblioteca.dart' show Lista;
 import '../../gestor/rotina.dart';
 import '../../idioma/idioma.dart';
-import '../../modelo/conta.dart' show chave;
 import '../../tarefas/servico_tarefas.dart';
 import '../../verificar/servico.dart';
 import '../design/design.dart';
@@ -19,11 +17,8 @@ enum MomentoRotina {
   aProcurar,
   aVerificar,
 
-  /// Uma verificação pedida à mão, sem a rotina.
+  /// A verificar listas que alguém juntou ou marcou ([Rotina.aPedido]).
   aMao,
-
-  /// Acabou a que se pediu à mão e há listas boas que ainda não estão em Ver TV.
-  aMaoFeita,
   emPausa,
   interrompida,
   fim,
@@ -34,29 +29,20 @@ enum MomentoRotina {
 
 MomentoRotina momentoDe(Rotina r, ServicoVerificacao s) {
   if (r.aLerFontes) return MomentoRotina.aProcurar;
-  // o «Pronto» fica, com as difíceis a continuar por trás
-  if (r.aInsistir) return MomentoRotina.fim;
-  // à meta, as que já estavam a gravar o resultado ainda acabam
-  if (r.naMeta && r.fase == FaseRotina.fim && s.passos.keys.every(r.ids.contains)) return MomentoRotina.fim;
-  if (s.ocupado && s.emPausa) return MomentoRotina.emPausa;
-  if (r.fase == FaseRotina.aVerificar) return MomentoRotina.aVerificar;
-  // depois de Parar, as que estavam a meio ainda demoram um instante a sair
-  if (s.ocupado && !(r.fase == FaseRotina.interrompida && s.parada)) return MomentoRotina.aMao;
-  if (r.fase == FaseRotina.interrompida) return MomentoRotina.interrompida;
-  if (r.fase == FaseRotina.fim) {
-    return r.boasEmVerTv + r.inconclusivasEmVerTv == 0 ? MomentoRotina.semNada : MomentoRotina.fim;
+  // o «Pronto» fica, com as difíceis a continuar por trás; à meta, as que já estavam a gravar o
+  // resultado ainda acabam
+  if (r.aInsistir || (r.naMeta && r.fase == FaseRotina.fim)) return MomentoRotina.fim;
+  switch (r.fase) {
+    case FaseRotina.aVerificar:
+      return s.emPausa ? MomentoRotina.emPausa : r.aPedido ? MomentoRotina.aMao : MomentoRotina.aVerificar;
+    case FaseRotina.interrompida:
+      return MomentoRotina.interrompida;
+    case FaseRotina.fim:
+      final serve = r.aPedido ? r.funcionam > 0 : r.boasEmVerTv + r.inconclusivasEmVerTv + r.porEnviar.length > 0;
+      return serve ? MomentoRotina.fim : MomentoRotina.semNada;
+    default:
+      return r.semFontes ? MomentoRotina.semFontes : MomentoRotina.parada;
   }
-  if (boasPorEnviar(r, s).isNotEmpty) return MomentoRotina.aMaoFeita;
-  return r.semFontes ? MomentoRotina.semFontes : MomentoRotina.parada;
-}
-
-/// As que funcionaram na última verificação pedida à mão e não estão em Ver TV.
-List<Lista> boasPorEnviar(Rotina r, ServicoVerificacao s) {
-  final la = {for (final l in r.biblioteca.listas) chave(l.conta)};
-  return [
-    for (final id in s.concluidas)
-      if (s.colecao.porId(id) case final l? when estadoDe(l) == EstadoLista.funciona && !la.contains(chave(l.conta))) l,
-  ];
 }
 
 enum AcaoRotina { fontes, detalhes, parar, atualizar, continuar, continuarJa, resto, tirarFalhadas, enviarBoas, verTv }
@@ -113,17 +99,23 @@ class CartaoRotinaState extends State<CartaoRotina> {
           // «Parar» nunca é o principal: dois OK seguidos em «Atualizar tudo» paravam-na
           MomentoRotina.aProcurar || MomentoRotina.aMao || MomentoRotina.aVerificar => [
               AcaoRotina.parar, AcaoRotina.detalhes],
-          MomentoRotina.aMaoFeita => [AcaoRotina.detalhes, AcaoRotina.atualizar, AcaoRotina.enviarBoas],
           MomentoRotina.emPausa => [
               AcaoRotina.detalhes, AcaoRotina.parar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuarJa],
           MomentoRotina.interrompida => [
-              AcaoRotina.detalhes, AcaoRotina.atualizar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuar],
-          MomentoRotina.fim when _r.naMeta => [AcaoRotina.detalhes, AcaoRotina.resto, AcaoRotina.verTv],
+              AcaoRotina.detalhes, if (!_r.semFontes) AcaoRotina.atualizar,
+              if (_r.porEnviar.isNotEmpty) AcaoRotina.enviarBoas else if (_r.boasEmVerTv > 0) AcaoRotina.verTv,
+              AcaoRotina.continuar],
+          MomentoRotina.fim when _r.naMeta => [AcaoRotina.detalhes, AcaoRotina.resto, _ultima],
           MomentoRotina.fim => [
-              AcaoRotina.detalhes, AcaoRotina.atualizar,
-              if (_r.deixaramDeFuncionar.isNotEmpty) AcaoRotina.tirarFalhadas, AcaoRotina.verTv],
+              AcaoRotina.detalhes,
+              if (_r.aPedido) AcaoRotina.fontes,
+              if (!_r.semFontes) AcaoRotina.atualizar,
+              if (!_r.aPedido && _r.deixaramDeFuncionar.isNotEmpty) AcaoRotina.tirarFalhadas, _ultima],
         },
       ];
+
+  /// O que se faz com as que funcionam: enviar as que se pediram, ou ir vê-las.
+  AcaoRotina get _ultima => _r.porEnviar.isNotEmpty ? AcaoRotina.enviarBoas : AcaoRotina.verTv;
 
   (IconData, String) _rotulo(AcaoRotina a, MomentoRotina m) => switch (a) {
         AcaoRotina.fontes => (
@@ -140,7 +132,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
                 ? tr('Tirar a que falhou')
                 : tr('Tirar as {0} que falharam', [_r.deixaramDeFuncionar.length])),
         AcaoRotina.enviarBoas => (
-            Icons.live_tv_rounded, tr('Enviar {0} para Ver TV', [nListas(boasPorEnviar(_r, _s).length)])),
+            Icons.live_tv_rounded, tr('Enviar {0} para Ver TV', [nListas(_r.porEnviar.length)])),
         AcaoRotina.verTv => (Icons.live_tv_rounded, tr('Ver TV')),
       };
 
@@ -186,7 +178,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
               ? LinearProgressIndicator(minHeight: 8, value: _r.aLer.length < 2 ? null : _r.fonteAtual / _r.aLer.length)
               : _pontos(m);
           final aAtualizar = m == MomentoRotina.aProcurar || m == MomentoRotina.aVerificar;
-          final comMeta = _r.saoMuitas && (m == MomentoRotina.aVerificar || _r.naMeta);
+          final comMeta = _r.saoMuitas && (m == MomentoRotina.aVerificar || m == MomentoRotina.aMao || _r.naMeta);
           _vigiarMeta(comMeta);
           final frase = _frase(m);
           final avisos = _avisos(m);
@@ -331,19 +323,20 @@ class CartaoRotinaState extends State<CartaoRotina> {
 
   /// Os momentos em que há contas: mostram o placar em vez de um título.
   Placar? _placar(MomentoRotina m) {
-    final (int boas, int feitas, int faltam)? n = switch (m) {
-      MomentoRotina.aVerificar || MomentoRotina.interrompida || MomentoRotina.fim => _daRotina,
-      MomentoRotina.emPausa => _r.fase == FaseRotina.aVerificar ? _daRotina : _daMao,
-      MomentoRotina.aMao => _daMao,
-      _ => null,
-    };
-    if (n == null) return null;
+    if (!_comContas(m)) return null;
     return Placar(
-        key: const Key('placar'), funcionam: n.$1, feitas: n.$2, porVerificar: n.$3, linha: _tempo(m));
+        key: const Key('placar'),
+        funcionam: _r.funcionam,
+        feitas: _r.feitas,
+        porVerificar: _r.porVerificar,
+        linha: _tempo(m));
   }
 
-  (int, int, int) get _daRotina => (_r.funcionam, _r.feitas, _r.porVerificar);
-  (int, int, int) get _daMao => (_funcionamDaRonda(), _s.feitas, _s.total - _s.feitas);
+  static bool _comContas(MomentoRotina m) => switch (m) {
+        MomentoRotina.aVerificar || MomentoRotina.aMao || MomentoRotina.emPausa || MomentoRotina.interrompida ||
+        MomentoRotina.fim => true,
+        _ => false,
+      };
 
   /// A linha do tempo: um texto e o valor que nele se destaca.
   (String, String) _tempo(MomentoRotina m) {
@@ -362,9 +355,6 @@ class CartaoRotinaState extends State<CartaoRotina> {
         return d == null || d.inSeconds < 10
             ? ('{0}', tr('Pronto'))
             : (tr('{0}, em {1}', ['{0}', tempoCurto(d)]), tr('Pronto'));
-      case MomentoRotina.aMao:
-        final d = _s.estimativaRestante;
-        e = d == null ? null : (d, false);
       default:
         e = _r.estimativa;
     }
@@ -381,10 +371,10 @@ class CartaoRotinaState extends State<CartaoRotina> {
   /// O que se está a passar, numa frase ('' = nada a dizer).
   String _frase(MomentoRotina m) {
     switch (m) {
-      case MomentoRotina.aMao:
-        return tr('No fim podes enviar para Ver TV as que funcionam.');
       case MomentoRotina.emPausa:
-        return _porVerificar(_r.fase == FaseRotina.aVerificar ? _r.porVerificar : _s.total - _s.feitas);
+        return _porVerificar(_r.porVerificar);
+      case MomentoRotina.interrompida when _r.aPedido:
+        return tr('Continua do ponto onde ficou, quando quiseres.');
       case MomentoRotina.interrompida:
         return _r.funcionam > 0
             ? tr('As que já funcionam estão em Ver TV. As outras continuam quando quiseres.')
@@ -394,8 +384,19 @@ class CartaoRotinaState extends State<CartaoRotina> {
           return tr('Já tens {0} a funcionar. As outras {1} ficam guardadas para quando quiseres.',
               [_r.funcionam, _r.porVerificar]);
         }
+        if (_r.aPedido) {
+          return [
+            _r.porEnviar.isEmpty
+                ? tr('As que funcionam estão em Ver TV.')
+                : tr('Abre-as em «Ver já» ou envia-as para Ver TV.'),
+            if (_r.aInsistir)
+              _r.porVerificar == 1
+                  ? tr('Falta 1 lista difícil. A app continua a tentar sozinha.')
+                  : tr('Faltam {0} listas difíceis. A app continua a tentar sozinha.', [_r.porVerificar]),
+          ].join(' ');
+        }
         return [_resumo(), if (_r.aInsistir) _aInsistir(_r.porVerificar)].where((t) => t.isNotEmpty).join(' ');
-      case MomentoRotina.aVerificar:
+      case MomentoRotina.aVerificar || MomentoRotina.aMao:
         break;
       default:
         return '';
@@ -406,6 +407,11 @@ class CartaoRotinaState extends State<CartaoRotina> {
       return n == 1
           ? tr('O servidor {0} falha quase sempre. A lista que falta dele fica para o fim.', [h])
           : tr('O servidor {0} falha quase sempre. As outras {1} listas dele ficam para o fim.', [h, n]);
+    }
+    if (m == MomentoRotina.aMao) {
+      return _r.funcionam > 0
+          ? tr('As primeiras já dão imagem. No fim podes enviá-las para Ver TV.')
+          : tr('No fim podes enviar para Ver TV as que funcionam.');
     }
     return switch (_s.aVezDe) {
       0 when _r.funcionam == 0 => tr('A começar pelas que funcionavam da última vez.'),
@@ -422,11 +428,6 @@ class CartaoRotinaState extends State<CartaoRotina> {
         MomentoRotina.semFontes => (
             tr('Escolhe onde procurar'), [tr('Junta um site ou um canal de Telegram e a app trata do resto.')]),
         MomentoRotina.aProcurar => (tr('A procurar listas'), [_aProcurar()]),
-        MomentoRotina.aMaoFeita => (
-            _funcionamDaRonda() == 1
-                ? tr('1 de {0} funciona', [_s.concluidas.length])
-                : tr('{0} de {1} funcionam', [_funcionamDaRonda(), _s.concluidas.length]),
-            [tr('Envia para Ver TV as que funcionam e já as podes ver.')]),
         MomentoRotina.semNada when _r.total == 0 && _r.saltadas > 0 => (
             tr('Nenhuma lista nova para verificar'),
             [
@@ -435,6 +436,9 @@ class CartaoRotinaState extends State<CartaoRotina> {
                   : tr('As {0} que apareceram falharam há menos de 3 dias. Em «Como verificar» podes repetir essas também.',
                       [_r.saltadas]),
             ]),
+        MomentoRotina.semNada when _r.aPedido => (
+            tr('Nenhuma lista funcionou'),
+            [tr('{0} não funcionam e {1} ficaram inconclusivas.', [_r.falharam, _r.inconclusivas])]),
         MomentoRotina.semNada => (
             _r.total == 0 ? tr('Nenhuma lista encontrada') : tr('Nenhuma lista funcionou'),
             [
@@ -452,7 +456,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
     return [
       for (final t in widget.tarefas.emCurso)
         (t.detalhe.isEmpty ? t.titulo : '${t.titulo} · ${t.detalhe}', Tokens.anelFoco),
-      if (_r.saltadas > 0 && (m == MomentoRotina.aVerificar || m == MomentoRotina.fim))
+      if (_r.saltadas > 0 && (_comContas(m) || (m == MomentoRotina.semNada && _r.aPedido)))
         (
           _r.saltadas == 1
               ? tr('1 que falhou há menos de 3 dias não se repetiu.')
@@ -525,27 +529,14 @@ class CartaoRotinaState extends State<CartaoRotina> {
 
   /// Um ponto por lista e a legenda (null = não há contas a mostrar).
   Widget? _pontos(MomentoRotina m) {
-    final rotina = switch (m) {
-      MomentoRotina.aVerificar || MomentoRotina.interrompida || MomentoRotina.fim => true,
-      MomentoRotina.semNada when _r.total > 0 => true,
-      MomentoRotina.emPausa => _r.fase == FaseRotina.aVerificar,
-      MomentoRotina.aMao || MomentoRotina.aMaoFeita => false,
-      _ => null,
-    };
-    if (rotina == null) return null;
+    if (!_comContas(m) && !(m == MomentoRotina.semNada && _r.total > 0)) return null;
     Ponto ponto(String id, String? estado) => switch (estado) {
           'funciona' => Ponto.funciona,
           'inconclusivo' => Ponto.inconclusiva,
           'nao_funciona' => Ponto.falhou,
           _ => passoEmEspera(_s.passos[id] ?? 'na fila') ? Ponto.falta : Ponto.aTestar,
         };
-    final pontos = rotina
-        ? [for (final id in _r.ids) ponto(id, _r.resultadoDe(id))]
-        : [
-            for (final id in _s.concluidas) ponto(id, _s.colecao.porId(id)?.ultima?.estado ?? 'inconclusivo'),
-            if (m == MomentoRotina.aMao || m == MomentoRotina.emPausa)
-              for (final id in _s.passos.keys) ponto(id, null),
-          ];
+    final pontos = [for (final id in _r.ids) ponto(id, _r.resultadoDe(id))];
     int n(Ponto p) => pontos.where((x) => x == p).length;
     final boas = n(Ponto.funciona), inc = n(Ponto.inconclusiva), mas = n(Ponto.falhou);
     return Semantics(
@@ -559,13 +550,6 @@ class CartaoRotinaState extends State<CartaoRotina> {
       ]),
     );
   }
-
-  int _daRonda(EstadoLista e) => _s.concluidas.where((id) {
-        final l = _s.colecao.porId(id);
-        return l != null && estadoDe(l) == e;
-      }).length;
-
-  int _funcionamDaRonda() => _daRonda(EstadoLista.funciona);
 }
 
 /// O que se está a passar, com uma troca suave quando muda. Ocupa sempre pelo menos duas linhas no

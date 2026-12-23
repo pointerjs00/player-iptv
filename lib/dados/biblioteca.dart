@@ -783,7 +783,11 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
 
   Future<ConteudoLista?> canaisEmCache(String id) async {
     leiturasCache.update(id, (n) => n + 1, ifAbsent: () => 1);
-    final f = _ficheiroCanais(id);
+    return canaisDoFicheiro(_ficheiroCanais(id));
+  }
+
+  /// Os canais guardados neste ficheiro (os do Gestor têm a mesma forma); null se não houver ou não se ler.
+  Future<ConteudoLista?> canaisDoFicheiro(File f) async {
     if (!await f.exists()) return null;
     try {
       // uma lista grande (100 mil canais) lê-se fora da thread da interface

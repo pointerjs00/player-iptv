@@ -71,7 +71,7 @@ class AcoesGestor {
       return _aviso(context, listas.length == 1 ? tr('A lista já está na fila.') : tr('As listas já estão na fila.'));
     }
     if (!await PoupancaDados.atual.autorizar(context, AcaoDados.verificacao, quantas: novas.length)) return;
-    unawaited(servico.verificarVarias(novas));
+    rotina.verificarPedidas(novas);
   }
 
   /// As que estão a ser verificadas ficam de fora (a mensagem final diz quantas são). A janela só

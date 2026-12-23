@@ -527,6 +527,138 @@ void main() {
     expect(verTv(), ['boa1']);
   });
 
+  group('as que se pedem', () {
+    Future<List<Lista>> juntar(List<String> hosts, {String? estado}) async {
+      await area.adicionar([
+        for (final h in hosts)
+          Importada(_conta(h), estado == null ? null : UltimaVerificacao(
+              estado: estado, data: DateTime(2026, 3, 10, 12), validade: '', motivo: '')),
+      ]);
+      return area.listas;
+    }
+
+    test('contam-se e veem-se como as outras, mas não vão sozinhas para Ver TV', () async {
+      final ls = await juntar(['boa1', 'ma1', 'inc1']);
+      criar({}, tirarImagem: (v) async => v);
+      falso.comVideo = true;
+      r.verificarPedidas(ls);
+      expect((r.aPedido, momentoDe(r, servico)), (true, MomentoRotina.aMao));
+      await _ate(() => r.fase == FaseRotina.fim && !servico.ocupado && r.imagemDe(ls.first) != null);
+      expect((r.total, r.funcionam, r.inconclusivas, r.falharam), (3, 1, 1, 1));
+      expect([for (final l in r.paraVer) _host(l)], ['boa1']);
+      expect([for (final l in r.porEnviar) _host(l)], ['boa1']);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(verTv(), isEmpty);
+      await bib.receber(r.porEnviar, ModoEnvio.adicionar);
+      expect(r.porEnviar, isEmpty);
+      expect(r.paraVer.single, same(bib.listas.single), reason: 'já em Ver TV, abre-se essa');
+    });
+
+    test('com muitas também há meta, e «Verificar o resto»', () async {
+      prefs.metaListas = 50;
+      final ls = await juntar([for (var i = 0; i < 60; i++) 'boa$i']);
+      criar({}, muitas: 55, workers: 1);
+      r.verificarPedidas(ls);
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.naMeta, r.funcionam, r.porVerificar), (true, 50, 10));
+      await r.verificarResto();
+      await _ate(() => r.fase == FaseRotina.fim && r.porVerificar == 0);
+      expect(r.funcionam, 60);
+    });
+
+    test('uma de cada servidor primeiro', () async {
+      final ls = await juntar([]);
+      expect(ls, isEmpty);
+      await area.adicionar([
+        for (final (h, u) in [('ma1', 'a'), ('ma1', 'b'), ('ma2', 'a')])
+          Importada(contaDeLinha('http://$h.tv/get.php?username=$u&password=p&type=m3u')!, null),
+      ]);
+      criar({}, workers: 1);
+      r.verificarPedidas(area.listas);
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect(falso.comecadas, ['ma1.tv', 'ma2.tv', 'ma1.tv']);
+    });
+
+    test('ao juntar, saltam-se as que falharam há pouco; sendo todas, ou marcadas à mão, testam-se', () async {
+      await juntar(['ma1'], estado: 'nao_funciona');
+      final ls = await juntar(['boa1']);
+      criar({});
+      r.verificarPedidas(ls, saltarFalhadas: true);
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect(falso.comecadas, ['boa1.tv']);
+      expect((r.total, r.saltadas), (1, 1));
+      final ma = [ls.firstWhere((l) => _host(l) == 'ma1')];
+      r.verificarPedidas(ma, saltarFalhadas: true);
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((falso.comecadas.last, r.total, r.saltadas), ('ma1.tv', 1, 0));
+    });
+
+    test('a meio de outra ronda juntam-se a ela; as da rotina continuam a ir para Ver TV', () async {
+      await juntar(['boa9']);
+      criar({_sa: ['boa1', 'presa1'], _sb: []});
+      await r.atualizarTudo();
+      r.verificarPedidas([area.listas.firstWhere((l) => _host(l) == 'boa9')]);
+      expect((r.total, r.aPedido), (3, false));
+      await _ate(() => r.funcionam == 2 && verTv().isNotEmpty);
+      falso.porta.complete();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect(verTv(), unorderedEquals(['boa1', 'presa1']));
+      expect([for (final l in r.porEnviar) _host(l)], ['boa9']);
+    });
+
+    test('pedidas enquanto procura: contam, e parar a procura não as pára', () async {
+      final ls = await juntar(['presa1']);
+      criar({_sa: ['boa1'], _sb: []});
+      fontes.porta = Completer<void>();
+      final fim = r.atualizarTudo();
+      r.verificarPedidas(ls);
+      expect(r.fase, FaseRotina.aProcurar);
+      r.parar();
+      expect((r.fase, r.aPedido), (FaseRotina.aVerificar, true));
+      fontes.porta!.complete();
+      falso.porta.complete();
+      await fim;
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect(r.funcionam, 1);
+      expect(verTv(), isEmpty);
+    });
+
+    test('parar e continuar; cancelar todas volta ao princípio', () async {
+      final ls = await juntar(['boa1', 'presa1']);
+      criar({});
+      r.verificarPedidas(ls);
+      await _ate(() => r.funcionam == 1);
+      r.parar();
+      await _ate(() => !servico.ocupado);
+      expect((r.fase, r.porVerificar), (FaseRotina.interrompida, 1));
+      unawaited(r.continuar());
+      await _ate(() => servico.ocupado);
+      falso.porta.complete();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect(r.funcionam, 2);
+      falso = _Falso();
+      await juntar(['presa2']);
+      criar({});
+      r.verificarPedidas([area.listas.last]);
+      servico.cancelar(area.listas.last.id);
+      await _ate(() => !servico.ocupado);
+      expect(r.fase, FaseRotina.parada);
+      expect(momentoDe(r, servico), isNot(MomentoRotina.semNada));
+    });
+
+    test('verificar outra vez na mesma ronda conta uma só vez', () async {
+      final ls = await juntar(['boa1', 'presa1']);
+      criar({});
+      r.verificarPedidas(ls);
+      await _ate(() => r.funcionam == 1);
+      r.verificarPedidas([ls.first]);
+      expect((r.total, r.feitas), (2, 0));
+      falso.porta.complete();
+      await _ate(() => r.fase == FaseRotina.fim);
+      expect((r.total, r.funcionam, r.paraVer.length), (2, 2, 2));
+    });
+  });
+
   test('sem fontes não faz nada; só uma de cada vez', () async {
     prefs.escolherFontes(sites: {}, canais: {}, verTv: true);
     criar({});

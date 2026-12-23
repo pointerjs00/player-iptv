@@ -6,7 +6,7 @@ import '../../idioma/idioma.dart';
 import '../design/design.dart';
 import '../principal/tela_principal.dart';
 
-/// O que «Atualizar tudo» está a fazer, em Ver TV: «A verificar 24 de 46 · 10 funcionam». OK volta
+/// O que o Gestor está a procurar ou a verificar, em Ver TV: «A verificar 24 de 46 · 10 funcionam». OK volta
 /// ao Gestor. Parada, não aparece.
 class PastilhaRotina extends StatelessWidget {
   const PastilhaRotina(this.rotina, {super.key});
