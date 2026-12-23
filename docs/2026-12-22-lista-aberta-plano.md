@@ -328,4 +328,6 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **Decisões minhas:** a lição só conta como vista quando um canal dá imagem; com o comando não há «Saltar» (as setas são do vídeo), sai sozinha ao fim de 45 s; no modo «Jogo» não há lições; em inglês diz-se «list», como no resto da app.
 
-**Próximo passo:** F: fluidez em profile (lista aberta, Definições, introdução, lições), edição de partilha, e esperar que o João peça a 1.0.46.
+**F feita:** suite 2220/2220 e edição de partilha verdes. Fluidez medida em profile no Windows, nos três formatos: rolar a lista, setas, Definições, introdução (com a mira a abrir) e lições sem nenhum frame acima de 8,3 ms (setas no computador: um). Abrir uma lista custa um frame de 7 a 18 ms (a primeira depois de arrancar custa mais, perto de 200 ms). Falta ver em Android e numa box a sério.
+
+**Próximo passo:** esperar que o João experimente e peça a 1.0.46 (novidades em `lib/dados/novidades.dart`, inglês, `pubspec.yaml` para `1.0.46+47`; sem push até lá).
