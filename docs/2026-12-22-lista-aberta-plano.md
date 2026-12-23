@@ -274,6 +274,6 @@ Maquete: `docs/maquetes/2026-12-22-gestor-espera/`. Tarefas:
   Simulação de 1008 listas (tempos modelados, não é real), 8 com a ordem antiga → 16 com a ordem nova: 100 a funcionar 132 → 59 s; «pronto»
   929 → 506 s; fim 2118 → 990 s. Com as listas concentradas em poucos servidores: 123 → 61 s; 1446 → 1411 s; 3276 → 3059 s.
 
-**Estado (22/12):** tudo feito e com commit em `feature/redesenho`, sem push. Próximo passo: perguntar ao João se publica a 1.0.45 (novidades em
-`lib/dados/novidades.dart` + inglês + `pubspec.yaml` `1.0.45+46`, `pac.sh`, etc.). Por provar: uma ronda verdadeira, a imagem com canais
-verdadeiros, e fluidez e imagem num telemóvel e numa TV Android.
+**Estado (23/12):** 1.0.45 publicada a partir de `40e15f3` (`v1.0.45` e `partilha-v1.0.45`; SHA-256 iguais aos de `dist/TVIntel-1.0.45`).
+`main` continua em `ac8bcdb`. Por provar: uma ronda verdadeira, a imagem com canais verdadeiros, e fluidez e imagem num telemóvel e numa TV
+Android. Próximo passo: o que o João disser depois de a usar.
