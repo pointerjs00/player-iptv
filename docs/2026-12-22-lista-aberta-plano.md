@@ -294,7 +294,7 @@ Pedido do João: antes de publicar a 1.0.46, a app tem de ter uma introdução p
 - [x] Maquete em `docs/maquetes/2026-12-23-introducao-definicoes/` (telemóvel, Windows e TV), 142 provas aos percursos sem falhas.
 - [x] Aprovação do João (23/12).
 - [x] Plano e passagem para a app (testes, inglês, fluidez medida, edição de partilha sem Jogos e sem fontes de origem).
-- [ ] 1.0.46, só com pedido explícito (inclui `c9f5c77`).
+- [x] 1.0.46, publicada a pedido do João a 23/12 (inclui `c9f5c77`).
 
 O que a maquete propõe: na primeira abertura sem listas, uma pergunta (já tenho uma lista / procurar por mim / trazer de outro aparelho), teste com barras de mira que acendem e abrem para o canal; três lições no player que saem quando se faz o gesto; uma dica em Ver TV e outra no Gestor; «Aprender a usar» por temas. Definições: pesquisa, valor atual à vista, folha/menu/painel com cada escolha explicada, miniaturas no formato da imagem, categorias Geral, Imagem e som, Verificação, Jogos, Dados guardados, Ajuda e sobre, Avançado. Nenhuma opção de hoje se perde.
 
@@ -330,4 +330,6 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **F feita:** suite 2220/2220 e edição de partilha verdes. Fluidez medida em profile no Windows, nos três formatos: rolar a lista, setas, Definições, introdução (com a mira a abrir) e lições sem nenhum frame acima de 8,3 ms (setas no computador: um). Abrir uma lista custa um frame de 7 a 18 ms (a primeira depois de arrancar custa mais, perto de 200 ms). Falta ver em Android e numa box a sério.
 
-**Próximo passo:** esperar que o João experimente e peça a 1.0.46 (novidades em `lib/dados/novidades.dart`, inglês, `pubspec.yaml` para `1.0.46+47`; sem push até lá).
+**Estado (23/12):** 1.0.46 publicada a pedido do João, a partir de `92fa711` (`v1.0.46`, latest, e `partilha-v1.0.46`; SHA-256 iguais aos de `dist/TVIntel-1.0.46`), com push do `feature/redesenho`. `main` continua em `ac8bcdb`. Suite 2220/2220. Revistos todos os planos: nada aprovado por implementar (as caixas por marcar nos planos antigos são de trabalho fechado no ledger de cada um).
+
+**Próximo passo:** esperar que o João experimente no telemóvel e na box. Menor por fazer: faixa preta do lado da câmara no telemóvel deitado. Sugestões por aprovar: listas mais acima em Ver TV, limpeza geral, guia em grelha, notificação ao acabar.
