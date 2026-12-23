@@ -82,6 +82,9 @@ enum TamanhoInterface {
   static TamanhoInterface deNome(String? n) => values.firstWhere((t) => t.name == n, orElse: () => compacto);
 }
 
+/// O que a app ensina uma vez, depois da introdução.
+enum Dica { player, verTv, gestor }
+
 /// O motor do player no Android (no Windows é sempre o mpv).
 enum MotorAndroid {
   /// O ExoPlayer (Media3) numa `SurfaceView`: a imagem vai do descodificador para o ecrã.
@@ -223,6 +226,9 @@ class Preferencias extends ChangeNotifier {
   PeriodoFontes _periodoFontes = PeriodoFontes.hoje;
   bool _pausarAoVer = true;
   bool _videoNoDestaque = true;
+  bool _dicas = true;
+  bool _introducaoVista = false;
+  Set<String> _dicasPorVer = {};
   bool _comecarPelasBoas = true;
   bool _retestarInconclusivas = true;
   int _metaListas = padraoMetaListas;
@@ -404,6 +410,23 @@ class Preferencias extends ChangeNotifier {
   /// O canal do destaque de Ver TV a dar, sem som (desligado: só a imagem).
   bool get videoNoDestaque => _videoNoDestaque;
   set videoNoDestaque(bool v) => _mudar('videoNoDestaque', _videoNoDestaque != v, () => _videoNoDestaque = v);
+
+  /// «Dicas na primeira vez»: as lições do player e as dicas de cada ecrã.
+  bool get dicas => _dicas;
+  set dicas(bool v) => _mudar('dicas', _dicas != v, () => _dicas = v);
+
+  /// A introdução já se viu (ou saltou): não volta a abrir sozinha.
+  bool get introducaoVista => _introducaoVista;
+  set introducaoVista(bool v) => _mudar('introducaoVista', _introducaoVista != v, () => _introducaoVista = v);
+
+  /// Ainda falta mostrar esta dica (só as arma a introdução: quem já usava a app não as vê).
+  bool faltaDica(Dica d) => _dicas && _dicasPorVer.contains(d.name);
+
+  void armarDicas(Iterable<Dica> ds) =>
+      _mudar('dicasPorVer', true, () => _dicasPorVer = {..._dicasPorVer, for (final d in ds) d.name});
+
+  void dicaVista(Dica d) => _mudar(
+      'dicasPorVer', _dicasPorVer.contains(d.name), () => _dicasPorVer = {..._dicasPorVer}..remove(d.name));
 
   /// A verificação começa pelas listas que funcionaram da última vez.
   bool get comecarPelasBoas => _comecarPelasBoas;
@@ -603,6 +626,9 @@ class Preferencias extends ChangeNotifier {
     if (periodo != null) _periodoFontes = PeriodoFontes.deNome(periodo);
     _pausarAoVer = campo<bool>('pausarAoVer') ?? _pausarAoVer;
     _videoNoDestaque = campo<bool>('videoNoDestaque') ?? _videoNoDestaque;
+    _dicas = campo<bool>('dicas') ?? _dicas;
+    _introducaoVista = campo<bool>('introducaoVista') ?? _introducaoVista;
+    _dicasPorVer = textos('dicasPorVer') ?? _dicasPorVer;
     _comecarPelasBoas = campo<bool>('comecarPelasBoas') ?? _comecarPelasBoas;
     _retestarInconclusivas = campo<bool>('retestarInconclusivas') ?? _retestarInconclusivas;
     final meta = campo<num>('metaListas')?.toInt();
@@ -658,6 +684,9 @@ class Preferencias extends ChangeNotifier {
         'periodoFontes': _periodoFontes.name,
         'pausarAoVer': _pausarAoVer,
         'videoNoDestaque': _videoNoDestaque,
+        'dicas': _dicas,
+        'introducaoVista': _introducaoVista,
+        'dicasPorVer': _dicasPorVer.toList(),
         'comecarPelasBoas': _comecarPelasBoas,
         'retestarInconclusivas': _retestarInconclusivas,
         'metaListas': _metaListas,
@@ -674,7 +703,10 @@ class Preferencias extends ChangeNotifier {
       };
 
   /// Todas as definições, para a cópia de segurança.
-  Map<String, Object> paraJson() => _mapa();
+  /// (o que já se viu da introdução é deste aparelho: não vai na cópia)
+  Map<String, Object> paraJson() => _mapa()
+    ..remove('introducaoVista')
+    ..remove('dicasPorVer');
 
   /// Aplica as definições de um mapa (cópia de segurança): só as chaves conhecidas e com o
   /// tipo certo mudam; ficam por gravar ([guardar]).
@@ -719,6 +751,7 @@ class Preferencias extends ChangeNotifier {
     if (lidas.contains('periodoFontes')) periodoFontes = outro._periodoFontes;
     if (lidas.contains('pausarAoVer')) pausarAoVer = outro._pausarAoVer;
     if (lidas.contains('videoNoDestaque')) videoNoDestaque = outro._videoNoDestaque;
+    if (lidas.contains('dicas')) dicas = outro._dicas;
     if (lidas.contains('comecarPelasBoas')) comecarPelasBoas = outro._comecarPelasBoas;
     if (lidas.contains('retestarInconclusivas')) retestarInconclusivas = outro._retestarInconclusivas;
     if (lidas.contains('metaListas')) metaListas = outro._metaListas;

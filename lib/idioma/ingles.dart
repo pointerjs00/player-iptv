@@ -3009,4 +3009,120 @@ const textosIngles = <String, String>{
       'Goes to the groups and the menu.',
   'Vai às ações da lista onde estás.':
       'Goes to the actions for the list you are on.',
+  'A app mostra os canais das tuas listas. Por onde queres começar?':
+      'The app shows the channels in your playlists. Where do you want to start?',
+  'A app procura na internet e fica com as que funcionam':
+      'The app searches the internet and keeps the ones that work',
+  'A cópia não tem listas de Ver TV.':
+      'The backup has no playlists for Watch TV.',
+  'A juntar as tuas listas':
+      'Adding your playlists',
+  'A ler a cópia':
+      'Reading the backup',
+  'A lista está a funcionar.':
+      'The playlist is working.',
+  'A lista respondeu, mas sem imagem':
+      'The playlist answered, but with no picture',
+  'A procura continua no Gestor.':
+      'The search continues in the Manager.',
+  'A sintonizar':
+      'Tuning in',
+  'A testar cada uma':
+      'Testing each one',
+  'Abrir a cópia':
+      'Open the backup',
+  'Abrir um ficheiro':
+      'Open a file',
+  'As listas e os favoritos que já tens noutro lado':
+      'The playlists and favourites you already have elsewhere',
+  'As tuas listas ficam como estão.':
+      'Your playlists stay as they are.',
+  'As tuas listas já cá estão':
+      'Your playlists are here',
+  'Assim que houver imagem, aparece aqui.':
+      'As soon as there is a picture, it shows up here.',
+  'Cola o link da tua lista':
+      'Paste your playlist link',
+  'Colar':
+      'Paste',
+  'Começar':
+      'Get started',
+  'Confirma se o link está completo e se a lista ainda está dentro do prazo.':
+      'Check that the link is complete and the playlist has not expired.',
+  'Corrigir o link':
+      'Fix the link',
+  'Escreve o link da tua lista':
+      'Type your playlist link',
+  'Escreve primeiro o link.':
+      'Type the link first.',
+  'Esta lista não respondeu':
+      'This playlist did not answer',
+  'Experimentar':
+      'Try it',
+  'Explorar sem ajuda':
+      'Explore on my own',
+  'Fica com as que derem imagem. O resto continua no Gestor.':
+      'It keeps the ones with a picture. The rest continues in the Manager.',
+  'Ficar com a lista':
+      'Keep the playlist',
+  'Há 1 lista a funcionar.':
+      '1 playlist is working.',
+  'Há {0} listas a funcionar.':
+      '{0} playlists are working.',
+  'Isto não parece o link de uma lista. Confirma se está completo.':
+      'This does not look like a playlist link. Check that it is complete.',
+  'Já tenho uma lista':
+      'I already have a playlist',
+  'Já tens TV':
+      'You have TV',
+  'Link da lista':
+      'Playlist link',
+  'Nenhuma destas listas respondeu':
+      'None of these playlists answered',
+  'Nenhuma lista deu imagem':
+      'No playlist gave a picture',
+  'No aparelho onde já tens tudo, abre Definições, Dados guardados, Exportar cópia. Depois passa o ficheiro para aqui.':
+      'On the device where you already have everything, open Settings, Saved data, Export backup. Then bring the file here.',
+  'Não foi possível procurar':
+      'Could not search',
+  'O {0} está a dar, e há mais {1} canais.':
+      '{0} is on, and there are {1} more channels.',
+  'O {0} está a dar.':
+      '{0} is on.',
+  'Os canais que a app experimentou não abriram. Outros podem abrir: podes ficar com ela e ver.':
+      'The channels the app tried did not open. Others might: you can keep it and see.',
+  'Os sítios onde a app procura não responderam. Confirma a ligação à internet.':
+      'The places the app searches did not answer. Check your internet connection.',
+  'Procurar listas por mim':
+      'Find playlists for me',
+  'Procurar outras por mim':
+      'Find others for me',
+  'Saem listas novas todos os dias: podes tentar mais tarde ou usar um link teu.':
+      'New playlists come out every day: try again later or use a link of your own.',
+  'Serve M3U, Xtream ou portal com MAC. A app percebe qual é.':
+      'M3U, Xtream or a MAC portal all work. The app figures out which one it is.',
+  'Trazer de outro aparelho':
+      'Bring from another device',
+  'Um link, um ficheiro ou os dados que te deram':
+      'A link, a file or the details you were given',
+  'Vamos pôr TV a dar':
+      'Let’s get TV on',
+  'Veio 1 lista.':
+      '1 playlist came over.',
+  'Veio 1 lista. Escolhe um canal em Ver TV.':
+      '1 playlist came over. Pick a channel in Watch TV.',
+  'Ver a introdução outra vez':
+      'See the introduction again',
+  'Ver agora':
+      'Watch now',
+  'Ver todos os canais':
+      'See all channels',
+  'Vieram {0} listas.':
+      '{0} playlists came over.',
+  'Vieram {0} listas. Escolhe um canal em Ver TV.':
+      '{0} playlists came over. Pick a channel in Watch TV.',
+  'Vêm as listas, os favoritos e as definições.':
+      'It brings the playlists, favourites and settings.',
+  'À procura de TV':
+      'Looking for TV',
 };

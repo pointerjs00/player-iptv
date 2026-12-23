@@ -60,7 +60,11 @@ class TelaDefinicoes extends StatefulWidget {
     this.android,
     this.jogos,
     this.atualizador,
+    this.aoVerIntroducao,
   });
+
+  /// «Ver a introdução outra vez» (null: a opção não aparece).
+  final void Function(BuildContext context)? aoVerIntroducao;
 
   /// Para testes: o que «Procurar atualizações» usa (null: o da app).
   final Atualizador? atualizador;
@@ -143,6 +147,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         avisoListas: () => widget.servico?.ocupado ?? false ? tr('Guardado · vale para as próximas listas') : null,
         acoes: AcoesDefinicoes(
           aprender: _abrirGuia,
+          introducao: widget.aoVerIntroducao == null ? null : () => widget.aoVerIntroducao!(context),
           exportar: _ocupado ? null : _exportar,
           importar: _ocupado ? null : _importar,
           apagarEstatisticas: _apagarEstatisticas,

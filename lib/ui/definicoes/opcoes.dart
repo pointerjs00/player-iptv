@@ -421,6 +421,14 @@ class OpcoesDefinicoes {
           titulo: tr('Aprender a usar'),
           explicacao: tr('Os gestos e os botões, tema a tema.'),
           aoCarregar: acoes.aprender),
+      if (acoes.introducao != null)
+        OpcaoAcao(
+            chave: 'introducao',
+            grupo: aprender,
+            titulo: tr('Ver a introdução outra vez'),
+            explicacao: tr('As tuas listas ficam como estão.'),
+            rotulo: tr('Ver'),
+            aoCarregar: acoes.introducao),
       OpcaoAcao(
           chave: 'novidades',
           grupo: sobre,
@@ -534,8 +542,8 @@ class OpcoesDefinicoes {
 /// O que as ações fazem (null: agora não se pode).
 class AcoesDefinicoes {
   const AcoesDefinicoes(
-      {this.aprender, this.exportar, this.importar, this.apagarEstatisticas, this.limparAssociacoes, this.novidades,
+      {this.aprender, this.introducao, this.exportar, this.importar, this.apagarEstatisticas, this.limparAssociacoes, this.novidades,
       this.atualizacoes, this.licencas, this.reporAvancado});
-  final VoidCallback? aprender, exportar, importar, apagarEstatisticas, limparAssociacoes, novidades, atualizacoes, licencas,
+  final VoidCallback? aprender, introducao, exportar, importar, apagarEstatisticas, limparAssociacoes, novidades, atualizacoes, licencas,
       reporAvancado;
 }

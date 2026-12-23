@@ -41,6 +41,7 @@ import 'ui/gestor/tela_gestor.dart';
 import 'ui/gestor/tirar_imagem.dart';
 import 'ui/esc_volta.dart';
 import 'ui/inicio/tela_inicio.dart';
+import 'ui/introducao/introducao.dart';
 import 'ui/jogos/tela_jogos.dart';
 import 'ui/jogos/fila_hoje.dart';
 import 'ui/player/player_canais.dart';
@@ -115,8 +116,8 @@ Future<void> main(List<String> args) async {
   Estatisticas.atual = await Estatisticas.abrir(pasta);
   idiomaApp.value = Preferencias.atual.idioma;
   // as novidades: uma vez depois de cada atualização (numa instalação nova, não)
-  final novidades = await novidadesPorVer(pasta,
-      instalacaoNova: biblioteca.listas.isEmpty && area.listas.isEmpty);
+  final semListas = biblioteca.listas.isEmpty && area.listas.isEmpty;
+  final novidades = await novidadesPorVer(pasta, instalacaoNova: semListas);
   // os «Jogos» (não existem na edição de partilha)
   final jogos = edicaoPartilha ? null : await _abrirJogos(pasta, biblioteca);
   // o aviso de nova versão (GitHub Releases), fora dos dados móveis: cada edição só das suas releases
@@ -125,7 +126,8 @@ Future<void> main(List<String> args) async {
       emDadosMoveis: PoupancaDados.atual.emDadosMoveis,
       prefixo: edicaoPartilha ? prefixoPartilha : prefixoCompleta);
   unawaited(limparAtualizacoesAntigas());
-  runApp(AppPlayerIptv(biblioteca: biblioteca, area: area, novidades: novidades, jogos: jogos, novaVersao: novaVersao));
+  runApp(AppPlayerIptv(biblioteca: biblioteca, area: area, novidades: novidades, jogos: jogos, novaVersao: novaVersao,
+      introducao: semListas && !Preferencias.atual.introducaoVista));
 }
 
 /// O que o ecrã «Jogos» usa: as preferências e o índice em `<dados>/desporto`, a cache das fontes
@@ -194,7 +196,11 @@ final _locales = [for (final i in Idioma.values) i.locale];
 
 class AppPlayerIptv extends StatefulWidget {
   const AppPlayerIptv(
-      {super.key, required this.biblioteca, required this.area, this.novidades = false, this.jogos, this.novaVersao});
+      {super.key, required this.biblioteca, required this.area, this.novidades = false, this.jogos, this.novaVersao,
+      this.introducao = false});
+
+  /// Começar pela introdução (a primeira vez, sem listas).
+  final bool introducao;
 
   /// Procura uma versão nova ao abrir (null: não procura, como na edição de partilha).
   final Future<NovaVersao?> Function()? novaVersao;
@@ -225,6 +231,16 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
   final _tarefas = ServicoTarefas();
   late final _acoes = AcoesGestor(
       biblioteca: widget.biblioteca, area: widget.area, servico: _servico, tarefas: _tarefas, rotina: _rotina);
+
+  Widget _introducao(void Function(DepoisDaIntroducao? depois) acabar) => Introducao(
+      biblioteca: widget.biblioteca,
+      area: widget.area,
+      rotina: _rotina,
+      preferencias: Preferencias.atual,
+      jogos: edicaoPartilha ? null : widget.jogos?.preferencias,
+      aoAcabar: acabar);
+
+  void _abrirIntroducao(BuildContext context) => abrirIntroducao(context, _introducao);
 
   @override
   void initState() {
@@ -270,6 +286,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // secções fixas que guardam o estado
         home: TelaPrincipal(
+          introducao: widget.introducao ? _introducao : null,
           novidades: widget.novidades,
           novaVersao: widget.novaVersao,
           tarefas: _tarefas,
@@ -281,6 +298,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
               area: widget.area,
               servico: _servicoPlayer,
               rotina: _rotina,
+              aoComecar: _abrirIntroducao,
               verificacoes: [_servico, _servicoPlayer],
               filaJogos: edicaoPartilha ? null : _filaJogos(widget.jogos)),
           // constante: na edição de partilha o compilador deita fora o ecrã e as fontes
@@ -291,6 +309,7 @@ class _AppPlayerIptvState extends State<AppPlayerIptv> {
               area: widget.area,
               preferencias: Preferencias.atual,
               servico: _servico,
+              aoVerIntroducao: _abrirIntroducao,
               jogos: edicaoPartilha ? null : widget.jogos?.preferencias),
         ),
       );

@@ -322,4 +322,6 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **D2 feita:** «Aprender a usar» (`lib/ui/definicoes/aprender.dart`, `test/ui/aprender_test.dart`), suite 2191/2191. O tema chama-se «No player» (a palavra «Player» sozinha é proibida em `lib/`); saiu «Puxar para baixo», que a app não faz.
 
-**Próximo passo:** I1, a introdução em `lib/ui/introducao/` (`mira.dart` = as sete barras; `introducao.dart` = os passos), aberta por `TelaPrincipal` na primeira vez sem listas (pref `introducaoVista`), por «Começar» em Ver TV vazio e por «Ver a introdução outra vez». Depois I2: lições no player (`Dica` em `preferencias.dart`, campo `licoes` na mensagem «abrir» de `janela_player.dart`), dicas em Ver TV e no Gestor, interruptor «Dicas na primeira vez», «Experimentar num canal».
+**I1 feita:** a introdução (`lib/ui/introducao/`, `test/ui/introducao_test.dart`), suite 2208/2208, imagens vistas nos três formatos. Abre sozinha só sem listas e uma vez (`introducaoVista`); «Começar» em Ver TV vazio e «Ver a introdução outra vez» nas Definições usam `abrirIntroducao`.
+
+**Próximo passo:** I2: lições no player (`lib/ui/player/licoes.dart`, ligadas em `ControlosPlayer`; campo `licoes` na mensagem «abrir» de `janela_player.dart`), dicas em Ver TV e no Gestor (`lib/ui/design/dica_ecra.dart`), interruptor «Dicas na primeira vez», «Experimentar num canal». Depois F.

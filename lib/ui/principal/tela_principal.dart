@@ -15,6 +15,7 @@ import '../design/atalhos.dart';
 import '../design/mensagens.dart';
 import '../design/design.dart' show EstadoLista, Tokens, duracaoAnimada, ecraTv, estadoDe;
 import '../gestor/painel_atividade.dart';
+import '../introducao/introducao.dart';
 import '../novidades.dart';
 import 'barra_seccoes.dart';
 import 'barra_telemovel.dart';
@@ -79,7 +80,11 @@ class SeccaoAtual extends InheritedWidget {
 class TelaPrincipal extends StatefulWidget {
   const TelaPrincipal({super.key, required this.verTv, required this.gestor, required this.definicoes,
       this.jogos, this.inicial = Seccao.verTv, this.sair = SystemNavigator.pop, this.tarefas, this.verificacao, this.rotina, this.enviarBoas,
-      this.novidades = false, this.novaVersao, this.atualizador});
+      this.novidades = false, this.novaVersao, this.atualizador,
+      this.introducao});
+
+  /// A introdução, no lugar da app até acabar (null: abre logo a app).
+  final Widget Function(void Function(DepoisDaIntroducao? depois) acabar)? introducao;
 
   /// Mostra as novidades desta versão ao abrir (a primeira vez depois de atualizar).
   final bool novidades;
@@ -164,6 +169,33 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
   late final _opacidade = CurvedAnimation(parent: _entrada, curve: Tokens.curva);
 
   late Seccao _atual = widget.inicial;
+
+  late bool _naIntroducao = widget.introducao != null;
+
+  /// A introdução acabou: abre-se o que ela pediu e a app aparece no lugar dela.
+  Future<void> _acabouIntroducao(DepoisDaIntroducao? depois) async {
+    if (depois != null) {
+      unawaited(depois(context));
+      await Future<void>.delayed(esperaDepoisDaIntroducao);
+      if (!mounted) return;
+    }
+    setState(() => _naIntroducao = false);
+    _esbater();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (ModalRoute.isCurrentOf(context) ?? true)) _focarConteudo();
+    });
+  }
+
+  void _esbater() {
+    final d = duracaoAnimada(context, Tokens.duracaoMedia);
+    if (d == Duration.zero) {
+      _entrada.value = 1;
+      return;
+    }
+    _entrada
+      ..duration = d
+      ..forward(from: 0);
+  }
 
   /// Ctrl+1 a Ctrl+4: as secções, pela ordem da barra.
   static const _digitos = [
@@ -280,8 +312,8 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
     widget.rotina?.addListener(_aoMudarRotina);
   }
 
-  /// O Gestor está à vista (sem outra rota por cima)? O cartão dele já diz o que os avisos diriam.
-  bool get _noGestor => _atual == Seccao.gestor && (ModalRoute.isCurrentOf(context) ?? true);
+  /// O Gestor está à vista (sem outra rota por cima), ou a introdução: já dizem o que os avisos diriam.
+  bool get _noGestor => Introducao.aVista || _atual == Seccao.gestor && (ModalRoute.isCurrentOf(context) ?? true);
 
   /// Quantas listas boas havia ao dizer «Pronto» (as difíceis ainda podem dar mais).
   int _boasNoPronto = 0;
@@ -369,7 +401,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
       return;
     }
     // o cartão já o diz, com o mesmo botão
-    if (_noGestor && (widget.rotina?.aPedido ?? false)) return;
+    if (Introducao.aVista || _noGestor && (widget.rotina?.aPedido ?? false)) return;
     final resumo = resumoVerificacao(v);
     if (resumo == null) {
       if (v.parada) _mensagens.mostrar(tr('Verificação parada. Nenhuma lista chegou ao fim.'));
@@ -476,14 +508,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
     final naBarra = _focosBarra.any((f) => f.hasPrimaryFocus);
     if (s != _atual) {
       setState(() => _atual = s);
-      final d = duracaoAnimada(context, Tokens.duracaoMedia);
-      if (d == Duration.zero) {
-        _entrada.value = 1;
-      } else {
-        _entrada
-          ..duration = d
-          ..forward(from: 0);
-      }
+      _esbater();
       // depois do frame: a secção nova já é a atual
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _mensagens.reverAcao();
@@ -574,6 +599,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
+    if (_naIntroducao) return widget.introducao!((d) => unawaited(_acabouIntroducao(d)));
     final largo = _largo(context);
     final ecras = {
       Seccao.verTv: widget.verTv,

@@ -46,7 +46,10 @@ import '../poupanca_dados.dart';
 /// são da casca ([TelaPrincipal]).
 class TelaInicio extends StatefulWidget {
   const TelaInicio({super.key, required this.biblioteca, this.area, this.servico, this.abrirLista, this.abrirCanal,
-      this.estatisticas, this.guiaGuardado, this.agora, this.filaJogos, this.rotina, this.verificacoes = const []});
+      this.estatisticas, this.guiaGuardado, this.agora, this.filaJogos, this.rotina, this.verificacoes = const [], this.aoComecar});
+
+  /// «Começar», sem listas: abre a introdução (null: só o caminho do Gestor).
+  final void Function(BuildContext context)? aoComecar;
 
   /// As verificações da app: enquanto uma corre, o destaque fica só com a imagem.
   final List<ServicoVerificacao> verificacoes;
@@ -982,12 +985,24 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
             // segurança não se importa a partir daqui (é nas Definições): não há segundo botão.
             if (context.getInheritedWidgetOfExactType<SeccaoAtual>() != null) ...[
               const SizedBox(height: Tokens.e24),
-              FilledButton.icon(
-                autofocus: true,
-                onPressed: () => TelaPrincipal.irPara(context, Seccao.gestor),
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: Text(tr('Ir para o Gestor')),
-              ),
+              Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
+                if (widget.aoComecar case final f?) ...[
+                  FilledButton.icon(
+                      autofocus: true,
+                      onPressed: () => f(context),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(tr('Começar'))),
+                  OutlinedButton(
+                      onPressed: () => TelaPrincipal.irPara(context, Seccao.gestor),
+                      child: Text(tr('Ir para o Gestor'))),
+                ] else
+                  FilledButton.icon(
+                    autofocus: true,
+                    onPressed: () => TelaPrincipal.irPara(context, Seccao.gestor),
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: Text(tr('Ir para o Gestor')),
+                  ),
+              ]),
             ],
           ])),
         ),
