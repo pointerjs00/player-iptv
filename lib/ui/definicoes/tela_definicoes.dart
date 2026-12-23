@@ -22,6 +22,7 @@ import '../design/mensagens.dart';
 import '../atualizar/fluxo_atualizar.dart';
 import '../novidades.dart';
 import '../principal/tela_principal.dart';
+import 'aprender.dart';
 import 'linha_opcao.dart';
 import 'opcao.dart';
 import 'opcoes.dart';
@@ -35,7 +36,7 @@ typedef EscolherCopia = Future<String?> Function();
 /// O tamanho máximo de uma cópia que se aceita ler.
 const _maxCopia = 64 * 1024 * 1024;
 
-Future<String?> _escolherCopiaNativo() async {
+Future<String?> escolherCopiaNativa() async {
   final ficheiros = await escolherFicheiros(tr('Escolher a cópia de segurança'));
   if (ficheiros.isEmpty) return null;
   final f = ficheiros.first;
@@ -106,6 +107,19 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
   /// O que se procura, já sem acentos ('' = nada).
   String _q = '';
 
+  /// «Aprender a usar» está aberto na página (e o tema escolhido nele).
+  bool _guia = false;
+  TemaAprender? _tema;
+
+  /// Telemóvel: abriu-se do cartão no topo da lista (Voltar regressa a ela).
+  bool _guiaDaLista = false;
+
+  /// Para que lado desliza a página ao mudar (1 = para dentro).
+  int _sentido = 1;
+  final _focosTemas = [for (final t in TemaAprender.values) FocusNode(debugLabel: 'Tema ${t.name}')];
+  final _focoVoltarGuia = FocusNode(debugLabel: 'Voltar do tema');
+  final _focoAprender = FocusNode(debugLabel: 'Aprender a usar');
+
   /// A opção onde se estava ao ir para a categoria (DIREITA volta a ela).
   FocusNode? _ultimaOpcao;
   VoidCallback? _tirarVoltar, _tirarEntrar;
@@ -128,6 +142,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         avisoPlayer: () => tr('Guardado · vale a partir do próximo canal'),
         avisoListas: () => widget.servico?.ocupado ?? false ? tr('Guardado · vale para as próximas listas') : null,
         acoes: AcoesDefinicoes(
+          aprender: _abrirGuia,
           exportar: _ocupado ? null : _exportar,
           importar: _ocupado ? null : _importar,
           apagarEstatisticas: _apagarEstatisticas,
@@ -158,7 +173,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
     _tirarVoltar?.call();
     _tirarEntrar?.call();
     _pesquisa.dispose();
-    for (final f in [..._focosCat, _focoPainel, _focoPesquisa]) {
+    for (final f in [..._focosCat, ..._focosTemas, _focoVoltarGuia, _focoAprender, _focoPainel, _focoPesquisa]) {
       f.dispose();
     }
     super.dispose();
@@ -171,9 +186,54 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
       _limparPesquisa();
       return true;
     }
+    if (_guia) {
+      _voltarNoGuia();
+      return true;
+    }
     if (!_aberta || !_estreito) return false;
     _fechar();
     return true;
+  }
+
+  void _focarDepois(FocusNode? Function() qual) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) qual()?.requestFocus();
+      });
+
+  void _abrirGuia() {
+    setState(() {
+      _guiaDaLista = _estreito && !_aberta && _q.isEmpty;
+      _guia = _aberta = true;
+      _tema = null;
+      _sentido = 1;
+      _cat = CategoriaDefinicoes.ajuda;
+      _ultimaOpcao = null;
+      _q = '';
+      _pesquisa.clear();
+    });
+    _focarDepois(() => _focosTemas.first);
+  }
+
+  void _abrirTema(TemaAprender t) {
+    setState(() {
+      _tema = t;
+      _sentido = 1;
+    });
+    _focarDepois(() => _focoVoltarGuia);
+  }
+
+  /// Do tema para os temas; dos temas para donde se veio.
+  void _voltarNoGuia() {
+    final t = _tema;
+    if (t == null && _guiaDaLista) {
+      _guia = false;
+      return _fechar(foco: _focoAprender);
+    }
+    setState(() {
+      _sentido = -1;
+      _ultimaOpcao = null;
+      t == null ? _guia = false : _tema = null;
+    });
+    _focarDepois(() => t == null ? _primeiraOpcao() : _focosTemas[t.index]);
   }
 
   void _limparPesquisa() {
@@ -184,17 +244,21 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
     _focoPesquisa.requestFocus();
   }
 
-  void _fechar() {
-    setState(() => _aberta = false);
-    final f = _focosCat[_cat.index];
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) f.requestFocus();
+  void _fechar({FocusNode? foco}) {
+    setState(() {
+      _aberta = _guia = false;
+      _sentido = -1;
     });
+    final f = foco ?? _focosCat[_cat.index];
+    _focarDepois(() => f);
   }
 
   void _escolher(CategoriaDefinicoes c, {bool abrir = false}) {
     if (c == _cat && _q.isEmpty && (!abrir || _aberta)) return;
     setState(() {
+      _guia = false;
+      _tema = null;
+      _sentido = 1;
       _ultimaOpcao = null;
       _cat = c;
       _q = '';
@@ -246,7 +310,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
   Future<void> _importar() async {
     setState(() => _ocupado = true);
     try {
-      final texto = await (widget.escolherCopia ?? _escolherCopiaNativo)();
+      final texto = await (widget.escolherCopia ?? escolherCopiaNativa)();
       if (texto == null) return;
       final copia = lerCopia(texto);
       if (!mounted) return;
@@ -331,6 +395,16 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
       return ha ? KeyEventResult.ignored : KeyEventResult.handled;
     }
     if (e.logicalKey != LogicalKeyboardKey.arrowLeft) return KeyEventResult.ignored;
+    // na grelha dos temas há cartões lado a lado
+    if (_focoPainel.traversalDescendants.any((n) =>
+        n.canRequestFocus &&
+        !n.skipTraversal &&
+        n.context != null &&
+        n.rect.right <= atual.rect.left &&
+        n.rect.top < atual.rect.bottom &&
+        n.rect.bottom > atual.rect.top)) {
+      return KeyEventResult.ignored;
+    }
     _ultimaOpcao = atual;
     (_q.isEmpty ? _focosCat[_cat.index] : _focoPesquisa).requestFocus();
     return KeyEventResult.handled;
@@ -376,6 +450,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
           textInputAction: TextInputAction.search,
           onChanged: (v) => setState(() {
             _q = semAcentos(v.trim());
+            _guia = false;
             _ultimaOpcao = null;
           }),
           aoDescer: _descerAosResultados,
@@ -413,6 +488,8 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
   /// O que está à direita (ou, no telemóvel, a página aberta): a categoria ou os resultados.
   List<Widget> _pagina(BuildContext context, OpcoesDefinicoes o, {bool titulo = true}) => _q.isNotEmpty
       ? _resultados(context, o)
+      : _guia
+      ? _paginaGuia(context, titulo: titulo)
       : [
           if (titulo) Semantics(header: true, child: Text(_cat.titulo, style: _estiloTitulo(context))),
           if (_cat.nota case final n?)
@@ -422,6 +499,43 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
             ),
           ...caixasDeOpcoes(context, _fonte, o.de(context, _cat)),
         ];
+
+  /// «Aprender a usar»: os temas ou, com um escolhido, o que se faz nele.
+  List<Widget> _paginaGuia(BuildContext context, {required bool titulo}) {
+    final t = _tema;
+    return [
+      if (titulo)
+        Row(children: [
+          IconButton(
+              focusNode: _focoVoltarGuia,
+              onPressed: _voltarNoGuia,
+              tooltip: tr('Voltar'),
+              icon: const Icon(Icons.arrow_back)),
+          const SizedBox(width: Tokens.e8),
+          Expanded(child: Semantics(header: true, child: Text(_tituloPagina, style: _estiloTitulo(context)))),
+        ]),
+      Padding(
+        padding: const EdgeInsets.only(top: Tokens.e4, bottom: Tokens.e16),
+        child: Text(t?.frase ?? ModoUso.de(context).frase,
+            style: TextStyle(fontSize: letraExplicacao(context) + .5, color: Tokens.texto2)),
+      ),
+      if (t == null)
+        GrelhaTemas(
+            temas: [
+              for (final x in TemaAprender.values)
+                if (x != TemaAprender.jogos || (!edicaoPartilha && widget.jogos != null)) x
+            ],
+            focos: _focosTemas,
+            aoEscolher: _abrirTema)
+      else
+        PassosTema(t),
+    ];
+  }
+
+  String get _tituloPagina => _guia ? _tema?.titulo ?? tr('Aprender a usar') : _cat.titulo;
+
+  /// O que muda a página: cada um entra a deslizar.
+  Object get _chavePagina => (_cat, _guia, _tema);
 
   Widget _painel(Widget child) => Focus(
         focusNode: _focoPainel,
@@ -453,7 +567,11 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
               aoMudarFoco(f);
               if (f && largo) _escolher(c);
             },
-            onTap: () => _escolher(c, abrir: !largo),
+            onTap: () {
+              // com «Aprender a usar» aberto, volta às opções dela
+              if (largo && c == _cat && _guia) setState(() => _guia = false);
+              _escolher(c, abrir: !largo);
+            },
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: largo ? 58 : 66),
               child: Padding(
@@ -518,11 +636,11 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         SizedBox(width: ecraTv(context) ? 350 : 318, child: _colunaCategorias(o)),
         Expanded(
           child: EntradaDeLado(
-            chave: _q.isEmpty ? _cat : 'pesquisa',
+            chave: _q.isEmpty ? _chavePagina : 'pesquisa',
             sentido: 1,
             deBaixo: true,
             child: _painel(ListView(
-              key: ValueKey(_q.isEmpty ? _cat : _q),
+              key: ValueKey(_q.isEmpty ? _chavePagina : _q),
               padding: EdgeInsets.fromLTRB(Tokens.e24, Tokens.e24, Tokens.e32, Tokens.e32 + margemFundo(context)),
               children: [
                 for (final w in _pagina(context, o))
@@ -545,6 +663,16 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
           if (_q.isNotEmpty)
             ..._resultados(context, o)
           else ...[
+            CartaoAprender(
+                key: const ValueKey('cartao-aprender'),
+                icone: Icons.menu_book_rounded,
+                titulo: tr('Aprender a usar'),
+                texto: tr('Os gestos e os botões, tema a tema.'),
+                cor: Tokens.filtroEscolhido,
+                seta: true,
+                focusNode: _focoAprender,
+                aoCarregar: _abrirGuia),
+            const SizedBox(height: 14),
             CaixaDefinicoes([
               for (final c in o.categorias)
                 if (c != CategoriaDefinicoes.avancado) _linhaCategoria(c, o, largo: false),
@@ -559,11 +687,14 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         Padding(
           padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e8, Tokens.e16, 0),
           child: Row(children: [
-            IconButton(onPressed: _fechar, tooltip: tr('Voltar'), icon: const Icon(Icons.arrow_back)),
+            IconButton(
+                focusNode: _focoVoltarGuia,
+                onPressed: _guia ? _voltarNoGuia : _fechar,
+                tooltip: tr('Voltar'), icon: const Icon(Icons.arrow_back)),
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(_cat.titulo,
+                child: Text(_tituloPagina,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: _estiloTitulo(context).copyWith(fontSize: 22)),
               ),
             ),
@@ -571,7 +702,7 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
         ),
         Expanded(
           child: _painel(ListView(
-            key: ValueKey(_cat),
+            key: ValueKey(_chavePagina),
             padding: EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e16 + margemFundo(context)),
             children: _pagina(context, o, titulo: false),
           )),
@@ -589,8 +720,8 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
               _estreito = c.maxWidth < _larguraDuasColunas;
               if (!_estreito) return _largo(o);
               return EntradaDeLado(
-                chave: _aberta,
-                sentido: _aberta ? 1 : -1,
+                chave: _aberta ? _chavePagina : false,
+                sentido: _sentido,
                 child: _aberta ? _paginaTelemovel(o) : _listaTelemovel(o),
               );
             });

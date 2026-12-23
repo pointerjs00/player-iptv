@@ -2895,4 +2895,118 @@ const textosIngles = <String, String>{
       'Help and about',
   'Avançado':
       'Advanced',
+  '0 a 9':
+      '0 to 9',
+  'Abre a lista de canais.':
+      'Opens the channel list.',
+  'Abre a lista ou o canal.':
+      'Opens the list or channel.',
+  'Abre uma lista enquanto o resto continua.':
+      'Opens a list while the rest carries on.',
+  'Aprender':
+      'Learn',
+  'Aprender a usar':
+      'Learn how to use it',
+  'Aqui, em Definições, Dados guardados.':
+      'Here, in Settings, Saved data.',
+  'Aqui, no mesmo sítio.':
+      'Here, in the same place.',
+  'As tuas listas e os teus canais':
+      'Your lists and your channels',
+  'Com os atalhos do teclado e do rato.':
+      'With keyboard and mouse shortcuts.',
+  'Com os botões do comando.':
+      'With the remote buttons.',
+  'Com os gestos do telemóvel.':
+      'With phone gestures.',
+  'Corrige o canal, e a app lembra-se.':
+      'Corrects the channel, and the app remembers.',
+  'Deslizar no meio':
+      'Swipe in the middle',
+  'Deslizar à direita':
+      'Swipe on the right',
+  'Deslizar à esquerda':
+      'Swipe on the left',
+  'Ecrã inteiro.':
+      'Full screen.',
+  'Edita a lista.':
+      'Edits the list.',
+  'Encontrar listas que funcionam':
+      'Finding lists that work',
+  'Enter no jogo':
+      'Enter on the match',
+  'Levar as listas para a TV ou o telemóvel':
+      'Taking your lists to the TV or phone',
+  'Manter o dedo na lista':
+      'Hold a list',
+  'Manter o dedo no canal':
+      'Hold a channel',
+  'Mostra as opções da lista ou do canal.':
+      'Shows the options for the list or channel.',
+  'Mostra e esconde os comandos.':
+      'Shows and hides the controls.',
+  'Mostra os canais que o dão.':
+      'Shows the channels showing it.',
+  'Mostra os comandos.':
+      'Shows the controls.',
+  'Mostra os detalhes e o que vai dar.':
+      'Shows the details and what is on next.',
+  'Muda de canal.':
+      'Changes channel.',
+  'Muda o brilho.':
+      'Changes the brightness.',
+  'Muda o volume.':
+      'Changes the volume.',
+  'Mudam de canal.':
+      'Change channel.',
+  'Mudar de canal, volume e recuar':
+      'Changing channel, volume and rewinding',
+  'No outro aparelho, em Definições, Dados guardados.':
+      'On the other device, in Settings, Saved data.',
+  'No outro aparelho, no mesmo sítio.':
+      'On the other device, in the same place.',
+  'No player':
+      'In the player',
+  'OK mantido na lista':
+      'Hold OK on a list',
+  'OK mantido no canal':
+      'Hold OK on a channel',
+  'OK no jogo':
+      'OK on the match',
+  'Opções: favorita, editar, remover.':
+      'Options: favourite, edit, remove.',
+  'Os gestos e os botões, tema a tema.':
+      'Gestures and buttons, topic by topic.',
+  'Outro aparelho':
+      'Another device',
+  'Procura listas novas e testa-as.':
+      'Finds new lists and tests them.',
+  'Procura um canal.':
+      'Searches for a channel.',
+  'Põe e tira dos favoritos.':
+      'Adds to and removes from favourites.',
+  'Põe lá as que marcaste.':
+      'Puts the ones you ticked there.',
+  'Que canal dá cada jogo':
+      'Which channel shows each match',
+  'Recuam e avançam no direto.':
+      'Rewind and fast-forward live TV.',
+  'Seta para a direita':
+      'Right arrow',
+  'Seta para a esquerda':
+      'Left arrow',
+  'Setas para a esquerda e para a direita':
+      'Left and right arrows',
+  'Setas para cima e para baixo':
+      'Up and down arrows',
+  'Tocar':
+      'Tap',
+  'Tocar no jogo':
+      'Tap the match',
+  'Vai ao canal com esse número.':
+      'Goes to the channel with that number.',
+  'Vai aos grupos e ao menu.':
+      'Goes to the groups and the menu.',
+  'Vai às ações da lista onde estás.':
+      'Goes to the actions for the list you are on.',
 };
