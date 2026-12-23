@@ -2605,4 +2605,18 @@ const textosIngles = <String, String>{
       'go up',
   'Procurar':
       'Search',
+  'Gestor: cartão novo, com as listas que funcionam, as verificadas, as que faltam e o tempo restante.':
+      'Manager: a new card with the playlists that work, the ones checked, the ones left and the time remaining.',
+  'Gestor: «Ver já» mostra as listas que já funcionam, com uma imagem do canal, para veres enquanto as outras se verificam.':
+      'Manager: “Watch now” shows the playlists that already work, with a picture of the channel, so you can watch while the others are checked.',
+  'Gestor: as listas aparecem juntas por servidor, com o motivo das que falharam em poucas palavras. Também podes vê-las uma a uma.':
+      'Manager: playlists are grouped by server, with a short reason for the ones that failed. You can also see them one by one.',
+  'Gestor: Detalhes novos. Toca num motivo, servidor ou fonte para veres essas listas.':
+      'Manager: new Details. Tap a reason, server or source to see those playlists.',
+  'Gestor: com mais de 200 listas, a verificação pára quando houver 100 a funcionar (podes mudar) e salta as que falharam há menos de 3 dias.':
+      'Manager: with more than 200 playlists, checking stops once 100 work (you can change this) and skips the ones that failed less than 3 days ago.',
+  'Gestor: a verificação já não pára enquanto vês um canal. Só espera o servidor da lista que estás a ver.':
+      'Manager: checking no longer stops while you watch a channel. Only the server of the playlist you are watching waits.',
+  'Computador: verifica até 16 listas ao mesmo tempo.':
+      'Computer: checks up to 16 playlists at the same time.',
 };

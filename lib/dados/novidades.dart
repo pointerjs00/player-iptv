@@ -19,6 +19,15 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.45', '2026-12-23', [
+    'Gestor: cartão novo, com as listas que funcionam, as verificadas, as que faltam e o tempo restante.',
+    'Gestor: «Ver já» mostra as listas que já funcionam, com uma imagem do canal, para veres enquanto as outras se verificam.',
+    'Gestor: as listas aparecem juntas por servidor, com o motivo das que falharam em poucas palavras. Também podes vê-las uma a uma.',
+    'Gestor: Detalhes novos. Toca num motivo, servidor ou fonte para veres essas listas.',
+    'Gestor: com mais de 200 listas, a verificação pára quando houver 100 a funcionar (podes mudar) e salta as que falharam há menos de 3 dias.',
+    'Gestor: a verificação já não pára enquanto vês um canal. Só espera o servidor da lista que estás a ver.',
+    'Computador: verifica até 16 listas ao mesmo tempo.',
+  ]),
   Novidades('1.0.44', '2026-12-22', [
     'Gestor: a verificação é mais rápida. Quando um servidor falha quase sempre, as outras listas dele ficam para o fim e testam-se uma só vez.',
     'Gestor: «Pronto» aparece assim que só faltam as listas difíceis. A app continua a tentá-las sozinha e avisa se mais alguma funcionar.',
