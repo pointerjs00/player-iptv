@@ -299,3 +299,12 @@ Pedido do João: antes de publicar a 1.0.46, a app tem de ter uma introdução p
 O que a maquete propõe: na primeira abertura sem listas, uma pergunta (já tenho uma lista / procurar por mim / trazer de outro aparelho), teste com barras de mira que acendem e abrem para o canal; três lições no player que saem quando se faz o gesto; uma dica em Ver TV e outra no Gestor; «Aprender a usar» por temas. Definições: pesquisa, valor atual à vista, folha/menu/painel com cada escolha explicada, miniaturas no formato da imagem, categorias Geral, Imagem e som, Verificação, Jogos, Dados guardados, Ajuda e sobre, Avançado. Nenhuma opção de hoje se perde.
 
 **Próximo passo:** esperar a aprovação da maquete; depois escrever o plano e começar pelas Definições (`lib/ui/definicoes/tela_definicoes.dart`) e pela primeira abertura (`TelaInicio._vazio`, `lib/ui/inicio/tela_inicio.dart`).
+
+## Lista aberta com a imagem grande (pedido de 23/12/2026)
+
+O João acha a imagem do destaque pequena (e só cresce no topo da lista); quer o ecrã ajustado, com a imagem onde está.
+
+- [x] Maquete em `docs/maquetes/2026-12-23-lista-preview/` (Windows em janela e maximizado, TV): três colunas; imagem 16:9 fixa no canto de cima à direita (42 % da largura, 46 % maximizado), programa e «A seguir» por baixo; a lista usa a altura toda ao lado; a pesquisa e o ⋮ passam para cima da lista. O telemóvel não tem esta imagem e fica como está.
+- [ ] Aprovação do João; depois `_corpoLargo` em `lib/ui/conteudo/tela_conteudo.dart` e `destaque_lista.dart` (sai o encolher: `_encolhido`, `_parou`, `_Encolher`, `MedidasLista.pousar`).
+
+**Próximo passo:** esperar a aprovação das duas maquetes (esta e a da introdução e Definições) e passá-las para a app antes da 1.0.46.
