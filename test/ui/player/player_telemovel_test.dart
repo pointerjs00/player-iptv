@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:player_iptv/ui/design/componentes.dart';
 import 'package:player_iptv/ui/player/controlos_player.dart';
+import 'package:player_iptv/ui/player/lista_canais.dart';
 import 'package:player_iptv/ui/player/painel_definicoes.dart';
 
 import '../apoio_telemovel.dart';
@@ -132,4 +134,36 @@ void main() {
     // o valor também cabe (sem reticências)
     semReticencias(t, find.text('Compatível'));
   });
+
+  for (final (lado, folga) in const [
+    ('esquerda', FakeViewPadding(left: 50)),
+    ('direita', FakeViewPadding(right: 50)),
+  ]) {
+    testWidgets('deitado com a câmara à $lado: comandos e painéis ficam fora dela', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      t.view.physicalSize = const Size(915, 412);
+      t.view.devicePixelRatio = 1;
+      t.view.padding = folga;
+      t.view.viewPadding = folga;
+      addTearDown(t.view.reset);
+      void fora(Finder f) {
+        final r = t.getRect(f);
+        expect(r.left, greaterThanOrEqualTo(folga.left));
+        expect(r.right, lessThanOrEqualTo(915 - folga.right));
+      }
+
+      await montar(t);
+      fora(find.byTooltip('Voltar'));
+      fora(find.byType(SuperficieVidro).last);
+      await t.pumpWidget(appTelemovel(Scaffold(body: PainelDefinicoes(itens: _ajustes()))));
+      await t.pump();
+      fora(find.byType(SuperficieVidro));
+      await t.pumpWidget(appTelemovel(Scaffold(
+          body: PainelCanais(titulo: 'Desporto', lista: ListaCanais(canais: const [], atual: 0, aoEscolher: (_) {})))));
+      await t.pump();
+      fora(find.byType(SuperficieVidro));
+      await t.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 }

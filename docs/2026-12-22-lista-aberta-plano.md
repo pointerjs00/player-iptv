@@ -333,3 +333,15 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 **Estado (23/12):** 1.0.46 publicada a pedido do João, a partir de `92fa711` (`v1.0.46`, latest, e `partilha-v1.0.46`; SHA-256 iguais aos de `dist/TVIntel-1.0.46`), com push do `feature/redesenho`. `main` continua em `ac8bcdb`. Suite 2220/2220. Revistos todos os planos: nada aprovado por implementar (as caixas por marcar nos planos antigos são de trabalho fechado no ledger de cada um).
 
 **Próximo passo:** esperar que o João experimente no telemóvel e na box. Menor por fazer: faixa preta do lado da câmara no telemóvel deitado. Sugestões por aprovar: listas mais acima em Ver TV, limpeza geral, guia em grelha, notificação ao acabar.
+
+## Listas mais acima, câmara e limpeza visual (pedido de 23/12/2026)
+
+- [x] Telemóvel deitado: sem faixa preta do lado da câmara (`shortEdges` nos `styles.xml`); o menu lateral vai até às bordas; no player, os comandos e os painéis ficam fora da câmara (`longeDaCamara`, em `lib/ui/design/ecra.dart`).
+- [x] Ver TV: destaque mais baixo, favoritos, jogos de hoje numa linha e logo as listas, com «7 h 28 esta semana ›» ao lado do título.
+- [x] Limpeza: nomes das listas sem o código («MIRA-TV», com número só se houver várias do mesmo servidor), qualidade dos canais numa etiqueta, cartões sem marca de água, fundo sem riscas, títulos iguais nos Jogos, «1» da letra dos títulos redesenhado (`ferramentas/letra_um.py`; já aplicado, não correr outra vez).
+
+**Decisões minhas:** o gráfico dos 7 dias passou para as Estatísticas; os ficheiros exportados e a pesquisa continuam a usar o nome completo da lista. O João recusou o guia em grelha.
+
+**Estado (23/12):** no commit «listas mais acima em Ver TV…». Suite 2226/2226, edição de partilha verde, `analyze` limpo. Emulador Pixel 8 deitado para os dois lados: bem. Fluidez no Windows (profile): descer e subir em Ver TV, pior frame 6,4 ms. Por provar: telemóvel e box a sério.
+
+**Próximo passo:** com pedido do João, push e 1.0.47 (novidades em `lib/dados/novidades.dart` com inglês, `pubspec.yaml` `1.0.47+48`). Sugestão por aprovar: notificação ao acabar.

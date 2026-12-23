@@ -226,7 +226,6 @@ class _TelaCompeticoesState extends State<TelaCompeticoes> {
                   ),
                 Expanded(
                   child: CabecalhoSeccao(
-                    icone: Icons.emoji_events_outlined,
                     titulo: tr('Competições'),
                     subtitulo: _reordenar
                         ? tr('OK pega e larga, ↑/↓ movem; ou arrasta pela pega')

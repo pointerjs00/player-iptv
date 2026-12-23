@@ -204,6 +204,26 @@ class _LinhaCanalState extends State<LinhaCanal> {
   }
 }
 
+/// O nome de um canal fora da lista dele: sem o país à frente, e com a qualidade em etiquetas.
+class NomeCanal extends StatelessWidget {
+  const NomeCanal(this.nome, {super.key, required this.estilo, this.linhas = 1, this.chave});
+  final String nome;
+  final TextStyle estilo;
+  final int linhas;
+
+  /// A chave do texto.
+  final Key? chave;
+
+  @override
+  Widget build(BuildContext context) {
+    final (limpo, qualidade) = LogoCanal.nomeEQualidade(nome);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Flexible(child: Text(limpo, key: chave, maxLines: linhas, overflow: TextOverflow.ellipsis, style: estilo)),
+      for (final q in qualidade.take(2)) ...[const SizedBox(width: 7), EtiquetaQualidade(q)],
+    ]);
+  }
+}
+
 /// A qualidade do canal ao lado do nome: «HD», «4K».
 class EtiquetaQualidade extends StatelessWidget {
   const EtiquetaQualidade(this.texto, {super.key});

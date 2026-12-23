@@ -75,4 +75,22 @@ void main() {
     await b.guardarCanais(id, canais);
     expect((await b.dataCache(id))!.isAfter(antes), isTrue);
   });
+
+  test('o nome que se vê: o servidor, com o número só quando há mais do que uma lista dele', () async {
+    final b = await Biblioteca.abrir(pasta);
+    Importada nova(String link) => Importada(contaDeLinha(link)!);
+    await b.adicionar([nova('http://nxtbox.uk/a.m3u'), nova('http://mira.tv/a.m3u')]);
+    expect(b.listas.map((l) => l.nomeVisto), ['NXTBOX', 'MIRA']);
+    await b.adicionar([nova('http://nxtbox.uk/b.m3u')]);
+    expect(b.listas.map((l) => l.nomeVisto), ['NXTBOX 001', 'MIRA', 'NXTBOX 003']);
+    expect((await Biblioteca.abrir(pasta)).listas.last.nomeVisto, 'NXTBOX 003', reason: 'também ao abrir');
+    expect(b.listas.last.nomeMostrado, '003NXTBOX', reason: 'os ficheiros exportados não mudam');
+  });
+
+  test('os nomes gerados que ficaram nas estatísticas perdem o número e a validade', () {
+    expect(nomeSemCodigo('INC 003NXTBOX 161027'), 'NXTBOX');
+    expect(nomeSemCodigo('001MIRA-TV'), 'MIRA-TV');
+    expect(nomeSemCodigo('A minha lista'), 'A minha lista');
+    expect(nomeSemCodigo('123 Sala'), '123 Sala');
+  });
 }

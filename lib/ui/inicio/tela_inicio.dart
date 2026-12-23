@@ -19,6 +19,7 @@ import '../../modelo/canal.dart';
 import '../campo_tv.dart';
 import '../conteudo/canais_do_grupo.dart';
 import '../conteudo/painel_canal.dart' show LogoCanal;
+import '../conteudo/linha_canal.dart' show NomeCanal;
 import '../conteudo/tela_conteudo.dart';
 import '../design/atalhos.dart';
 import '../design/barra_teclas.dart';
@@ -357,20 +358,23 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       .push(rotaSuave<void>(TelaEstatisticas(estatisticas: _estatisticas, agora: widget.agora)));
 
   /// «A tua semana» (só com tempo visto nas últimas duas semanas).
-  Widget _semana(bool tv) {
-    final agora = _agora();
-    final resumo = _estatisticas.semana(agora);
-    if (resumo.vazia) return const SizedBox.shrink();
-    final cartao = CartaoSemana(resumo: resumo, hoje: agora, aoAbrir: _abrirEstatisticas);
-    if (ecraTelemovel(context)) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, Tokens.e4),
-        child: entradaEmCascata(1, cartao),
-      );
-    }
+  /// «Listas · N» e, ao lado, as horas vistas esta semana (que abrem as Estatísticas).
+  Widget _tituloListas(int n, bool tv) {
+    final semana = _estatisticas.semana(_agora());
+    final margem = margemFila(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Tokens.e24, Tokens.e12, Tokens.e24, Tokens.e4),
-      child: SizedBox(height: CartaoSemana.altura(tv, fatorTexto(context)), child: entradaEmCascata(1, cartao)),
+      padding: EdgeInsets.fromLTRB(margem, Tokens.e8, margem - Tokens.e4, 0),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Flexible(
+            child: Text(tr('Listas · {0}', [n]), maxLines: 1, overflow: TextOverflow.ellipsis, style: _estiloTitulo(tv)),
+          ),
+          // o foco, ao entrar, não começa aqui
+          if (!semana.vazia)
+            Flexible(child: ForaDaEntrada(child: BotaoSemana(resumo: semana, aoAbrir: _abrirEstatisticas))),
+        ]),
+      ),
     );
   }
 
@@ -402,7 +406,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       for (final l in widget.biblioteca.listas)
         if ((_filtro == null ||
                 (_filtro == _filtroFavoritas ? l.favorita : (l.ultima?.estado ?? 'por_verificar') == _filtro)) &&
-            (q.isEmpty || semAcentos('${l.nomeMostrado} ${l.conta.endereco} ${l.conta.nome}').contains(q)))
+            (q.isEmpty || semAcentos('${l.nomeVisto} ${l.nomeMostrado} ${l.conta.endereco} ${l.conta.nome}').contains(q)))
           l,
     ], widget.biblioteca.ordemListas);
   }
@@ -429,7 +433,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       return _avisar(tr('Não foi possível guardar ({0}).', [descreverErro(e)]), tipo: MensagemTipo.erro);
     }
     if (mounted) {
-      mostrarMensagem(context, tr('{0} saiu de Ver TV', [l.nomeMostrado]),
+      mostrarMensagem(context, tr('{0} saiu de Ver TV', [l.nomeVisto]),
           acao: tr('Desfazer'), aoAcao: () => unawaited(desfazer().catchError((Object _) {})));
     }
     _focos.remove(l.id)?.dispose();
@@ -499,7 +503,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   /// em mensagens e a navegação continua livre.
   Future<void> _atualizarCanais(Lista l) async {
     final avisar = mensageiroDe(context);
-    final nome = l.nomeMostrado;
+    final nome = l.nomeVisto;
     avisar(tr('A atualizar os canais de {0}…', [nome]), tipo: MensagemTipo.progresso, duracao: const Duration(minutes: 2));
     try {
       final c = await (widget.abrirLista ?? _abrirPeloProtocolo)(l.conta);
@@ -517,7 +521,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
     if (servico == null) return;
     if (!await PoupancaDados.atual.autorizar(context, AcaoDados.verificacao) || !mounted) return;
     final avisar = mensageiroDe(context);
-    final nome = l.nomeMostrado;
+    final nome = l.nomeVisto;
     avisar(tr('A verificar {0}…', [nome]), tipo: MensagemTipo.progresso, duracao: const Duration(minutes: 2));
     await servico.verificar(l);
     final atual = widget.biblioteca.porId(l.id);
@@ -575,11 +579,12 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
   bool _aAbrirCanal = false;
 
   Widget _titulo(String texto, bool tv) => Padding(
-        padding: EdgeInsets.fromLTRB(margemFila(context), Tokens.e24, margemFila(context), Tokens.e8),
-        child: Text(texto,
-            style: TextStyle(
-                fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600)),
+        padding: EdgeInsets.fromLTRB(margemFila(context), Tokens.e16, margemFila(context), Tokens.e4),
+        child: Text(texto, style: _estiloTitulo(tv)),
       );
+
+  TextStyle _estiloTitulo(bool tv) =>
+      TextStyle(fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600);
 
   /// Quantas listas tem cada filtro (sem a pesquisa).
   int _contagem(String? filtro) {
@@ -633,7 +638,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
       _titulo(tr('Favoritos · {0}', [f.length]), tv),
       SizedBox(
         // com margem para o cartão focado crescer; cresce com a letra do sistema
-        height: (tv ? 96 : 80) * fatorTexto(context) + 16,
+        height: (tv ? 84 : 76) * fatorTexto(context) + 16,
         child: Focus(
           canRequestFocus: false,
           skipTraversal: true,
@@ -649,7 +654,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
             child: letraPresa(CartaoModerno(
               onTap: () => unawaited(_verCanal(f[i].lista, f[i].canal.id)),
               aoFocar: () => _focouFavorito(f[i]),
-              padding: EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: tv ? 14 : 10),
+              padding: EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: tv ? 10 : 8),
               // o logótipo do canal e, ao lado, o nome e a lista
               child: Row(children: [
                 LogoCanal(f[i].canal.logo, f[i].canal.nome, tamanho: tv ? 48 : 40, chave: const Key('logo-favorito')),
@@ -659,11 +664,10 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(f[i].canal.nome,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: tv ? 16.5 : 14.5, fontWeight: FontWeight.w600, height: 1.2)),
-                    Text(f[i].lista.nomeMostrado,
+                    NomeCanal(f[i].canal.nome,
+                        linhas: 2,
+                        estilo: TextStyle(fontSize: tv ? 16.5 : 14.5, fontWeight: FontWeight.w600, height: 1.2)),
+                    Text(f[i].lista.nomeVisto,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Tokens.texto2, fontSize: tv ? 14 : 12.5)),
@@ -814,11 +818,10 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
             if (widget.rotina case final r?)
               SliverSemSalto(child: FilaAcabadas(rotina: r, titulo: (s) => _titulo(s, tv), aoAbrir: _abrir)),
             if (widget.filaJogos != null) SliverToBoxAdapter(child: widget.filaJogos!),
-            SliverToBoxAdapter(child: _semana(tv)),
-            SliverToBoxAdapter(child: _titulo(tr('Listas · {0}', [todas.length]), tv)),
+            SliverToBoxAdapter(child: _tituloListas(todas.length, tv)),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e4),
+                padding: EdgeInsets.symmetric(horizontal: margemFila(context)),
                 // o foco, ao entrar, vai para a primeira lista
                 child: ForaDaEntrada(child: _pesquisaEFiltros()),
               ),
@@ -844,7 +847,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                 // (toque, sem foco a crescer) alinhada com a pesquisa
                 padding: ecraTelemovel(context)
                     ? const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e12, Tokens.e16, Tokens.e24)
-                    : const EdgeInsets.all(Tokens.e24),
+                    : const EdgeInsets.fromLTRB(Tokens.e24, Tokens.e16, Tokens.e24, Tokens.e24),
                 // no telemóvel, um cartão por linha (com o nome inteiro), cada um com a altura do
                 // que mostra; na grelha, todos com a mesma altura (que cresce com a letra)
                 sliver: MediaQuery.sizeOf(context).width < 600
@@ -929,7 +932,7 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: tv ? 16 : 14.5, fontWeight: FontWeight.w600)),
-                        Text('${c.lista.nomeMostrado} · ${estadoDe(c.lista).rotulo}',
+                        Text('${c.lista.nomeVisto} · ${estadoDe(c.lista).rotulo}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: Tokens.texto2, fontSize: tv ? 13.5 : 12.5)),

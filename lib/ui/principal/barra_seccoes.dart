@@ -44,15 +44,18 @@ class BarraSeccoes extends StatelessWidget {
   Widget build(BuildContext context) {
     // um telemóvel deitado: sem o logótipo, para as secções caberem
     final baixo = MediaQuery.sizeOf(context).height < 480 && !ecraTv(context);
+    // até às bordas do ecrã, com as secções afastadas da câmara e das barras do sistema
+    final folga = MediaQuery.paddingOf(context);
     return SizedBox(
-        width: soIcones ? larguraSoIcones : largura,
+        width: (soIcones ? larguraSoIcones : largura) + folga.left,
         child: Material(
           color: Tokens.fundo.withValues(alpha: .6),
           shape: const Border(right: BorderSide(color: Tokens.bordaVidro)),
           child: ListView(
-            padding: soIcones
-                ? EdgeInsets.fromLTRB(10, baixo ? Tokens.e12 : 28, 10, Tokens.e12)
-                : const EdgeInsets.fromLTRB(Tokens.e16, 28, Tokens.e16, Tokens.e16),
+            padding: (soIcones
+                    ? EdgeInsets.fromLTRB(10, baixo ? Tokens.e12 : 28, 10, Tokens.e12)
+                    : const EdgeInsets.fromLTRB(Tokens.e16, 28, Tokens.e16, Tokens.e16)) +
+                EdgeInsets.only(left: folga.left, top: folga.top, bottom: folga.bottom),
             children: [
               if (!baixo) ...[
                 const Center(child: MarcaApp()),

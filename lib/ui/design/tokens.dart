@@ -13,9 +13,8 @@ abstract final class Tokens {
   /// O topo (canto superior esquerdo) do gradiente do fundo.
   static const fundoBrilho = Color(0xFF071228);
 
-  /// As faixas curvas de luz do fundo e a linha clara ao longo da borda delas.
+  /// As faixas curvas de luz do fundo.
   static const faixaFundo = Color(0xFF173D78);
-  static const bordaFaixa = Color(0xFF4C86E8);
 
   /// Superfícies opacas (diálogos, menus, barras) — os cartões escuros sobre o fundo.
   static const superficie = Color(0xFF0A1430);

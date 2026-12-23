@@ -738,7 +738,7 @@ class _IntroducaoState extends State<Introducao> {
           acesas: _acesas,
           aberta: _passo == PassoIntroducao.pronto && boa != null,
           aProcurar: _passo == PassoIntroducao.teste,
-          canal: boa == null ? null : _canal ?? Canal(id: '', nome: boa.nomeMostrado, grupo: ''),
+          canal: boa == null ? null : _canal ?? Canal(id: '', nome: boa.nomeVisto, grupo: ''),
           imagem: boa == null ? null : _r.imagemDe(boa),
         ),
       ),

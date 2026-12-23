@@ -86,7 +86,7 @@ String linkParaCopiar(Conta c) => c.tipo == Tipo.stalker ? '${c.endereco} ${c.ma
 /// link" só no Windows.
 Future<AcaoLista?> mostrarMenuLista(BuildContext context, Lista lista,
         {bool comGestor = true, bool comVerificar = true}) =>
-    escolherAcao<AcaoLista>(context, titulo: lista.nomeMostrado, acoes: [
+    escolherAcao<AcaoLista>(context, titulo: lista.nomeVisto, acoes: [
       for (final a in AcaoLista.values)
         if ((comGestor || a != AcaoLista.enviarGestor) &&
             (comVerificar || a != AcaoLista.verificar) &&
@@ -99,7 +99,7 @@ Future<AcaoLista?> mostrarMenuLista(BuildContext context, Lista lista,
 Future<bool> confirmarEliminar(BuildContext context, Lista l) => confirmar(context,
     icone: Icons.delete_outline_rounded,
     titulo: tr('Remover lista?'),
-    texto: tr('A lista {0} sai de Ver TV, com os favoritos e os canais guardados.', [l.nomeMostrado]),
+    texto: tr('A lista {0} sai de Ver TV, com os favoritos e os canais guardados.', [l.nomeVisto]),
     acao: tr('Remover'));
 
 /// "Editar": nome próprio (vazio = NNNHOST DDMMAA), endereço, MAC, utilizador e password.
@@ -182,7 +182,7 @@ class _DialogoEditarState extends State<_DialogoEditar> {
         ],
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _campo('nome', _nome, tr('Nome (opcional)'),
-                  dica: nomeLista(widget.lista.ordem, widget.lista.conta, widget.lista.ultima?.validade ?? ''),
+                  dica: nomeServidor(widget.lista.conta),
                   primeiro: true),
               _campo('endereco', _endereco, tr('Endereço')),
               _campo('mac', _mac, 'MAC (Stalker)'),

@@ -148,7 +148,6 @@ class _TelaJogosCompeticaoState extends State<TelaJogosCompeticao> {
             ),
           Expanded(
             child: CabecalhoSeccao(
-              icone: Icons.emoji_events_outlined,
               titulo: comp?.nome ?? widget.competicaoId,
               subtitulo: _aCarregar ? tr('A atualizar…') : tr('Todos os jogos, por dia e pela hora'),
             ),

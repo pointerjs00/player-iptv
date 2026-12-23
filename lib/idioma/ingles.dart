@@ -3193,4 +3193,6 @@ const textosIngles = <String, String>{
       'A short tip when you open something new.',
   'Experimentar num canal':
       'Try it on a channel',
+  'esta semana':
+      'this week',
 };

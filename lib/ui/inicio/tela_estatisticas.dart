@@ -57,7 +57,8 @@ class _TelaEstatisticasState extends State<TelaEstatisticas> {
     final total30 = mais.isEmpty ? Duration.zero : e.maisVistos(agora, n: 1 << 20).fold(Duration.zero, (a, c) => a + c.tempo);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Estatísticas'))),
-      body: Focus(
+      // deitado, a câmara do telemóvel fica de lado
+      body: SafeArea(top: false, bottom: false, child: Focus(
         autofocus: true,
         onKeyEvent: _tecla,
         child: e.vazio
@@ -95,6 +96,16 @@ class _TelaEstatisticasState extends State<TelaEstatisticas> {
                           for (final (i, l) in listas.take(5).indexed)
                             _Linha(posicao: i + 1, nome: l.$1, tempo: l.$2, maximo: listas.first.$2),
                         ]),
+                      if (!semana.vazia)
+                        _Seccao(tr('Últimos 7 dias'), [
+                          _Colunas(
+                              valores: semana.porDia,
+                              rotulos: [
+                                for (var i = 6; i >= 0; i--)
+                                  diasAbreviados()[DateTime(agora.year, agora.month, agora.day - i).weekday - 1],
+                              ],
+                              altura: 90),
+                        ]),
                       _Seccao(tr('Por dia da semana · 30 dias'),
                           [_Colunas(valores: e.porDiaDaSemana(agora), rotulos: diasAbreviados(), altura: 120)]),
                       _Seccao(tr('Por hora do dia · 30 dias'), [
@@ -112,7 +123,7 @@ class _TelaEstatisticasState extends State<TelaEstatisticas> {
                   ),
                 ),
               ),
-      ),
+      )),
     );
   }
 }

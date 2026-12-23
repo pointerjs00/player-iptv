@@ -1191,7 +1191,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final u = widget.lista.ultima;
     final validade = textoValidade(u?.validade ?? '');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(widget.lista.nomeMostrado,
+      Text(widget.lista.nomeVisto,
           maxLines: linhas,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -1864,6 +1864,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
         ),
       );
 
+  TextStyle _estiloTituloCanais(TextStyle estilo, bool tv) => estilo.copyWith(
+      color: Tokens.texto, fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w600, fontSize: tv ? 23 : 19);
+
   /// Por cima dos canais: o grupo (com pesquisa, «Resultados»), `i de n` (i = o canal com o foco; no
   /// telemóvel, quantos são) e «Ordem e filtros».
   Widget _cabecalhoCanais(List<Canal> canais, bool pesquisa) {
@@ -1882,8 +1885,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
             ? (n == 1 ? tr('1 canal') : tr('{0} canais', [n]))
             : tr('{0} de {1}', [n, n]);
         final botao = _larguraTexto(context, tr('Ordem e filtros'), estiloBotao) + (tv ? 22 : 19) + 32;
+        final titulo = math.min(170.0 * math.max(1.0, fatorTexto(context)),
+            _larguraTexto(context, pesquisa ? tr('Resultados') : _nomeGrupo(_grupo), _estiloTituloCanais(estilo, tv)));
         final soIcone = c.maxWidth <
-            botao + _larguraTexto(context, contador, estilo) + Tokens.e12 + 110 * math.max(1.0, fatorTexto(context));
+            botao + _larguraTexto(context, contador, estilo) + Tokens.e12 + titulo + 2;
         return Row(children: [
           Expanded(
             child: Row(children: [
@@ -1893,9 +1898,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   key: const Key('titulo-canais'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: estilo.copyWith(
-                      color: Tokens.texto, fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w600,
-                      fontSize: tv ? 23 : 19),
+                  style: _estiloTituloCanais(estilo, tv),
                 ),
               ),
               if (_aOrdenar) ...[

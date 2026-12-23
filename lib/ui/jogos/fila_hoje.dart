@@ -88,58 +88,63 @@ class _FilaHojeHaJogoState extends State<FilaHojeHaJogo> {
           ];
     if (jogos.isEmpty) return const SizedBox.shrink();
     final tv = ecraTv(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: EdgeInsets.fromLTRB(margemFila(context), Tokens.e24, margemFila(context), Tokens.e8),
-        child: Text(tr('Hoje há jogo · {0}', [jogos.length]),
-            style: TextStyle(
-                fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600)),
-      ),
-      SizedBox(
+    // numa só linha, para as listas ficarem perto: o título, e cada jogo com a hora (ou o minuto),
+    // as equipas, o resultado e o canal
+    return Padding(
+      padding: const EdgeInsets.only(top: Tokens.e8),
+      child: SizedBox(
         // com margem para o cartão focado crescer; cresce com a letra do sistema
-        height: (tv ? 104 : 92) * fatorTexto(context) + 16,
+        height: (tv ? 54 : 48) * fatorTexto(context) + 16,
         child: FilaEsbatida(child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: margemFila(context), vertical: Tokens.e8),
-          itemCount: jogos.length,
-          separatorBuilder: (_, _) => const SizedBox(width: Tokens.e12),
-          itemBuilder: (_, i) {
-            final j = jogos[i];
-            final tam = tv ? 15.5 : 14.0;
-            final (gc, gf) = widget.preferencias.esconderResultados ? (null, null) : golosDe(j.jogo);
-            return SizedBox(
-              width: tv ? 340 : 300,
-              child: letraPresa(CartaoModerno(
-                destaque: true,
-                onTap: () => unawaited(_ver(j)),
-                padding: EdgeInsets.symmetric(horizontal: Tokens.e12, vertical: tv ? 12 : 10),
-                child: Row(children: [
-                  SizedBox(width: tv ? 64 : 56, child: HoraJogo(j.jogo)),
-                  const SizedBox(width: Tokens.e8),
-                  Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      EquipaJogo(nome: j.jogo.casa, emblema: j.jogo.emblemaCasa, golos: gc, tamanho: tam),
-                      const SizedBox(height: 2),
-                      EquipaJogo(nome: j.jogo.fora, emblema: j.jogo.emblemaFora, golos: gf, tamanho: tam),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        Icon(Icons.play_arrow_rounded, size: tv ? 18 : 16, color: Tokens.anelFoco),
-                        const SizedBox(width: 2),
-                        Expanded(
-                          child: Text(nomeCanalTv(j.canais.first.canal),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: Tokens.texto2, fontSize: tv ? 13.5 : 12.5)),
-                        ),
-                      ]),
-                    ]),
-                  ),
-                ]),
-              )),
-            );
-          },
+          itemCount: jogos.length + 1,
+          separatorBuilder: (_, i) => SizedBox(width: i == 0 ? Tokens.e16 : Tokens.e12),
+          itemBuilder: (_, i) => letraPresa(i == 0
+              ? Center(
+                  child: Text(tr('Hoje há jogo · {0}', [jogos.length]),
+                      style: TextStyle(
+                          fontFamily: Tokens.letraTitulos, color: Tokens.texto, fontSize: tv ? 20 : 17, fontWeight: FontWeight.w600)),
+                )
+              : _jogo(jogos[i - 1], tv)),
         )),
       ),
-    ]);
+    );
+  }
+
+  Widget _jogo(JogoComCanais j, bool tv) {
+    final (gc, gf) = widget.preferencias.esconderResultados ? (null, null) : golosDe(j.jogo);
+    final letra = TextStyle(fontSize: tv ? 15.5 : 14, fontWeight: FontWeight.w500, color: Tokens.texto);
+    Widget equipa(String nome) => ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: tv ? 190 : 160),
+          child: Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: letra),
+        );
+    return CartaoModerno(
+      destaque: true,
+      raio: Tokens.raioBotao,
+      onTap: () => unawaited(_ver(j)),
+      padding: EdgeInsets.symmetric(horizontal: tv ? 14 : Tokens.e12),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        HoraJogo(j.jogo),
+        const SizedBox(width: Tokens.e12),
+        equipa(j.jogo.casa),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.e8),
+          child: gc != null && gf != null
+              ? Row(mainAxisSize: MainAxisSize.min, children: [
+                  GolosJogo(gc, tamanho: tv ? 19 : 17),
+                  Text(' – ', style: letra.copyWith(color: Tokens.texto2)),
+                  GolosJogo(gf, tamanho: tv ? 19 : 17),
+                ])
+              : Text('–', style: letra.copyWith(color: Tokens.texto2)),
+        ),
+        equipa(j.jogo.fora),
+        const SizedBox(width: Tokens.e12),
+        Icon(Icons.play_arrow_rounded, size: tv ? 18 : 16, color: Tokens.anelFoco),
+        const SizedBox(width: 2),
+        Text(nomeCanalTv(j.canais.first.canal),
+            maxLines: 1, style: TextStyle(color: Tokens.texto2, fontSize: tv ? 13.5 : 12.5)),
+      ]),
+    );
   }
 }

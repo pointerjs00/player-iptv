@@ -23,6 +23,9 @@ const _longo = Canal(
   grupo: '|PT| DESPORTO',
 );
 
+/// O destaque não mostra o país do começo do nome.
+String _semPais(Canal c) => c.nome.replaceFirst('|PT| ', '');
+
 void main() {
   late Directory pasta;
   late Biblioteca bib;
@@ -133,7 +136,7 @@ void main() {
       expect(rotulo, findsOneWidget);
       final nome = find.descendant(
         of: cartao,
-        matching: find.text(_longo.nome),
+        matching: find.text(_semPais(_longo)),
       );
       expect(nome, findsOneWidget);
       // inteiro, até 2 linhas, por baixo do rótulo e sem mais nada ao lado
@@ -176,7 +179,7 @@ void main() {
     expect(canal.nome.length, greaterThanOrEqualTo(60));
     await abrir(t, canal: canal);
     final cartao = find.byKey(const Key('continuar-a-ver'));
-    final nome = find.descendant(of: cartao, matching: find.text(canal.nome));
+    final nome = find.descendant(of: cartao, matching: find.text(_semPais(canal)));
     final p = t.renderObject<RenderParagraph>(find.descendant(of: nome, matching: find.byType(RichText)).first);
     expect(p.didExceedMaxLines, isTrue, reason: 'cortado em 2 linhas, com reticências');
     expect(p.maxLines, 2);

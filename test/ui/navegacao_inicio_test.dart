@@ -77,7 +77,7 @@ void main() {
       expect(cartao, findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('Continuar a ver')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('Sport TV 1')), findsOneWidget);
-      expect(find.descendant(of: cartao, matching: find.textContaining(l.nomeMostrado)), findsOneWidget);
+      expect(find.descendant(of: cartao, matching: find.textContaining(l.nomeVisto)), findsOneWidget);
       final focado = FocusManager.instance.primaryFocus!.context!;
       expect(find.descendant(of: cartao, matching: find.byWidget(focado.widget)), findsOneWidget,
           reason: 'o "Continuar a ver" tem o foco inicial');
@@ -170,7 +170,7 @@ void main() {
       await t.pumpWidget(_app(_casca(bib, () => saidas++)));
       await t.pumpAndSettle();
       await t.runAsync(() async {
-        await t.tap(find.text(l.nomeMostrado));
+        await t.tap(find.text(l.nomeVisto));
         await t.pump();
         await t.pump(const Duration(milliseconds: 400));
         await Future<void>.delayed(const Duration(milliseconds: 300));

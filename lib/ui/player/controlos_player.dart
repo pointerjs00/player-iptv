@@ -847,12 +847,13 @@ class ControlosPlayerState extends State<ControlosPlayer> {
             tamanhoIcone: icone,
             estiloIcone: estiloIcone,
           );
+    final lados = longeDaCamara(context, const EdgeInsets.symmetric(horizontal: Tokens.e16));
     return Stack(children: [
       // em cima: Voltar (fechar a janela/sair) e ecrã inteiro (Windows)
       Positioned(
         top: Tokens.e16,
-        left: Tokens.e16,
-        right: Tokens.e16,
+        left: lados.left,
+        right: lados.right,
         // BAIXO nos botões de cima volta sempre ao play/pausa (a procura direcional escolhia o
         // botão da barra mais perto na horizontal, ou um botão do vídeo pelo meio)
         child: Focus(
@@ -911,7 +912,8 @@ class ControlosPlayerState extends State<ControlosPlayer> {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(margem, Tokens.e32 * 2, margem, tv ? Tokens.e32 : Tokens.e16),
+            padding: longeDaCamara(
+                context, EdgeInsets.fromLTRB(margem, Tokens.e32 * 2, margem, tv ? Tokens.e32 : Tokens.e16)),
             child: SuperficieVidro(
               cor: const Color(0xCC0B0F17),
               elevacao: 2,

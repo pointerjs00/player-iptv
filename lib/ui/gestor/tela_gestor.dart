@@ -620,7 +620,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
             final visiveis = _visiveis();
             final alvo = _alvo();
             final ecra = MediaQuery.sizeOf(context);
-            final margem = telemovel ? Tokens.e12 : Tokens.e24;
+            final margem = telemovel ? Tokens.e16 : Tokens.e24;
             Widget zona(FocusNode n, Widget filho) =>
                 Focus(focusNode: n, includeSemantics: false, child: filho);
             Widget caixa(FocusNode n, Widget filho, {double cima = Tokens.e16}) => SliverPadding(

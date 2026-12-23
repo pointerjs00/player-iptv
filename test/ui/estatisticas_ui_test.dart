@@ -71,29 +71,28 @@ void main() {
     tamanho(t);
     await umaLista(t);
     await abrirInicio(t, Estatisticas.emMemoria());
-    expect(find.byType(CartaoSemana), findsNothing);
+    expect(find.byType(BotaoSemana), findsNothing);
   });
 
-  testWidgets('«A tua semana»: as horas, a comparação e os mais vistos; OK abre as Estatísticas', (t) async {
+  testWidgets('«A tua semana»: as horas ao lado de «Listas»; OK abre as Estatísticas, com a comparação e os 7 dias', (t) async {
     tamanho(t);
     final l = await umaLista(t);
     final e = Estatisticas.emMemoria()
-      ..somar(l.id, l.nomeMostrado, _sport, const Duration(hours: 2, minutes: 10), quando: _agora)
-      ..somar(l.id, l.nomeMostrado, _rtp, const Duration(minutes: 50), quando: _agora.subtract(const Duration(days: 2)))
-      ..somar(l.id, l.nomeMostrado, _rtp, const Duration(hours: 1), quando: _agora.subtract(const Duration(days: 9)));
+      ..somar(l.id, l.nomeVisto, _sport, const Duration(hours: 2, minutes: 10), quando: _agora)
+      ..somar(l.id, l.nomeVisto, _rtp, const Duration(minutes: 50), quando: _agora.subtract(const Duration(days: 2)))
+      ..somar(l.id, l.nomeVisto, _rtp, const Duration(hours: 1), quando: _agora.subtract(const Duration(days: 9)));
     await abrirInicio(t, e);
-    final cartao = find.byType(CartaoSemana);
+    final cartao = find.byType(BotaoSemana);
     expect(cartao, findsOneWidget);
-    expect(find.descendant(of: cartao, matching: find.text('3 h')), findsOneWidget);
-    expect(find.descendant(of: cartao, matching: find.text('+2 h que na semana anterior')), findsOneWidget);
-    expect(find.descendant(of: cartao, matching: find.text('Sport TV 1')), findsOneWidget);
-    expect(find.descendant(of: cartao, matching: find.text('2 h 10')), findsOneWidget);
+    expect(find.descendant(of: cartao, matching: find.textContaining('3 h esta semana')), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.tap(cartao);
     await t.pumpAndSettle();
     expect(find.byType(TelaEstatisticas), findsOneWidget);
     expect(find.text('Canais mais vistos · 30 dias'), findsOneWidget);
     expect(find.text('Dias seguidos'), findsOneWidget);
+    expect(find.text('+2 h que na semana anterior'), findsOneWidget);
+    expect(find.text('Últimos 7 dias', skipOffstage: false), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

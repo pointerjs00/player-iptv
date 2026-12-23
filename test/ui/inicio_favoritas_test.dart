@@ -36,7 +36,7 @@ void main() {
   }
 
   Future<void> menuDoPrimeiro(WidgetTester t) async {
-    await t.longPress(find.text(bib.listas.first.nomeMostrado));
+    await t.longPress(find.text(bib.listas.first.nomeVisto));
     await t.pumpAndSettle();
   }
 
@@ -55,8 +55,8 @@ void main() {
     await t.tap(find.widgetWithText(ChoiceChip, 'Favoritas'));
     await t.pumpAndSettle();
     expect(find.byType(ChoiceChip), findsWidgets);
-    expect(find.text(bib.listas.first.nomeMostrado), findsOneWidget);
-    expect(find.text(bib.listas.last.nomeMostrado), findsNothing);
+    expect(find.text(bib.listas.first.nomeVisto), findsOneWidget);
+    expect(find.text(bib.listas.last.nomeVisto), findsNothing);
 
     await menuDoPrimeiro(t);
     await t.tap(find.text('Tirar das favoritas'));
@@ -91,7 +91,7 @@ void main() {
   testWidgets('«Tirar das favoritas» sob o filtro: o foco passa ao cartão que fica no lugar', (t) async {
     await tirarDaPrimeira(t, 2);
     expect(bib.listas.first.favorita, isFalse);
-    expect(textosFocados(), contains(bib.listas[1].nomeMostrado));
+    expect(textosFocados(), contains(bib.listas[1].nomeVisto));
   });
 
   testWidgets('«Tirar das favoritas» sob o filtro com a vista vazia: o foco vai ao chip «Favoritas»', (t) async {
@@ -131,7 +131,7 @@ void main() {
     await t.pumpAndSettle();
     // a favorita passou para o primeiro cartão
     final primeiro = find.byType(CartaoLista).first;
-    expect(find.descendant(of: primeiro, matching: find.text(ultima.nomeMostrado)), findsOneWidget);
+    expect(find.descendant(of: primeiro, matching: find.text(ultima.nomeVisto)), findsOneWidget);
 
     await t.ensureVisible(find.byKey(const Key('ordenar-listas')));
     await t.tap(find.byKey(const Key('ordenar-listas')));
@@ -142,7 +142,7 @@ void main() {
     expect(bib.ordemListas, OrdemListas.nome);
     expect(find.text('Ordenar: Nome A–Z'), findsOneWidget);
     // continua à frente com outra ordem
-    expect(find.descendant(of: find.byType(CartaoLista).first, matching: find.text(ultima.nomeMostrado)),
+    expect(find.descendant(of: find.byType(CartaoLista).first, matching: find.text(ultima.nomeVisto)),
         findsOneWidget);
   });
 }

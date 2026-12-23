@@ -97,6 +97,25 @@ void main() {
     expect(find.byTooltip('Definições').hitTestable(), findsOneWidget);
   });
 
+  for (final (lado, folga) in const [
+    ('esquerda', FakeViewPadding(left: 40, top: 20, bottom: 16)),
+    ('direita', FakeViewPadding(right: 40, top: 20, bottom: 16)),
+  ]) {
+    testWidgets('deitado com a câmara à $lado: a barra vai até às bordas e nada fica tapado', (t) async {
+      _tamanho(t, 740, 360);
+      t.view.padding = folga;
+      t.view.viewPadding = folga;
+      await t.pumpWidget(appTeste(_casca()));
+      await t.pump();
+      expect(t.takeException(), isNull);
+      final barra = t.getRect(find.byType(BarraSeccoes));
+      expect(barra, Rect.fromLTRB(0, 0, BarraSeccoes.larguraSoIcones + folga.left, 360));
+      expect(t.getRect(find.byTooltip('Ver TV')).left, greaterThanOrEqualTo(folga.left));
+      final conteudo = t.getRect(find.byType(_ComCampo).hitTestable().first);
+      expect(conteudo, Rect.fromLTRB(barra.right, 20, 740 - folga.right, 344));
+    });
+  }
+
   testWidgets('largura 960 (Android TV): barra lateral', (t) async {
     ecraTvTeste(t);
     await t.pumpWidget(appTeste(_casca()));
@@ -181,9 +200,9 @@ void main() {
       await t.pumpWidget(appTeste(_casca(verTv: TelaInicio(biblioteca: bib))));
       await t.pump();
       await t.pump();
-      expect(textosFocados(), contains('001A'));
+      expect(textosFocados(), contains('a.com'));
       await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-      expect(textosFocados(), contains('001A'));
+      expect(textosFocados(), contains('a.com'));
     });
 
     testWidgets('a primeira entrada em Ver TV põe o foco na primeira lista, não nos filtros', (t) async {
@@ -193,7 +212,7 @@ void main() {
       await t.pumpAndSettle();
       await t.binding.handlePopRoute(); // Voltar no Gestor: Ver TV
       await t.pumpAndSettle();
-      expect(textosFocados(), contains('001A'));
+      expect(textosFocados(), contains('a.com'));
     });
 
     testWidgets('D-pad: ESQUERDA no conteúdo chega à barra; DIREITA volta ao conteúdo', (t) async {
@@ -205,12 +224,12 @@ void main() {
       await t.pumpWidget(appTeste(_casca(verTv: TelaInicio(biblioteca: bib))));
       await t.pump();
       await t.pump();
-      expect(textosFocados(), contains('001A'));
+      expect(textosFocados(), contains('a.com'));
       // do 2.º cartão, ESQUERDA vai ao 1.º (e não à barra)
       await teclaDpad(t, LogicalKeyboardKey.arrowRight);
-      expect(textosFocados(), contains('002B'));
+      expect(textosFocados(), contains('b.com'));
       await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
-      expect(textosFocados(), contains('001A'));
+      expect(textosFocados(), contains('a.com'));
       // do 1.º cartão, ESQUERDA chega à secção ativa na barra
       await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
       expect(textosFocados(), 'Ver TV');
@@ -219,7 +238,7 @@ void main() {
       expect(textosFocados(), 'Ver TV');
       // DIREITA volta ao controlo onde se estava
       await teclaDpad(t, LogicalKeyboardKey.arrowRight);
-      expect(textosFocados(), contains('001A'));
+      expect(textosFocados(), contains('a.com'));
       // CIMA no topo do conteúdo também chega à barra
       for (var i = 0; i < 6 && textosFocados() != 'Ver TV'; i++) {
         await teclaDpad(t, LogicalKeyboardKey.arrowUp);

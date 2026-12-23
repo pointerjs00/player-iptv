@@ -88,7 +88,7 @@ class JanelaPlayer {
     _aoFuncionar = aoVer == null ? null : (i) => aoVer(canais[i]);
     _programasDe = programasDe;
     return _mostrar({
-      'tipo': 'abrir', 'lista': lista.nomeMostrado, 'listaId': lista.id, 'i': i,
+      'tipo': 'abrir', 'lista': lista.nomeVisto, 'listaId': lista.id, 'i': i,
       'canais': [for (final c in canais) _canal(c)],
     }, aoFalhar);
   }
@@ -108,9 +108,9 @@ class JanelaPlayer {
     _programasDe = null;
     final primeira = copia.first.lista;
     return _mostrar({
-      'tipo': 'abrir', 'lista': primeira.nomeMostrado, 'listaId': primeira.id, 'i': 0,
+      'tipo': 'abrir', 'lista': primeira.nomeVisto, 'listaId': primeira.id, 'i': 0,
       'canais': [for (final f in copia) _canal(f.canal)],
-      'listas': [for (final f in copia) f.lista.nomeMostrado],
+      'listas': [for (final f in copia) f.lista.nomeVisto],
       'listaIds': [for (final f in copia) f.lista.id],
       'troca': trocaAutomatica,
     }, aoFalhar);

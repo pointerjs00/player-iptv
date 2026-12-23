@@ -67,7 +67,7 @@ String _chaveValidade(String v) => v == 'sem limite' ? '9999' : (v.isEmpty ? '' 
 /// a ordem de adição.
 List<Lista> ordenarListas(Iterable<Lista> listas, OrdemListas ordem) {
   final nomes = <Lista, String>{};
-  String nome(Lista l) => nomes[l] ??= semAcentos(l.nome); // sem a marca das INC
+  String nome(Lista l) => nomes[l] ??= semAcentos(l.nomeVisto);
   int criterio(Lista a, Lista b) => switch (ordem) {
         OrdemListas.adicao => 0,
         OrdemListas.nome => nome(a).compareTo(nome(b)),
@@ -160,7 +160,19 @@ class Lista {
 
   String get nome => nomeProprio.trim().isNotEmpty ? nomeProprio.trim() : nomeLista(ordem, conta, ultima?.validade ?? '');
 
-  /// Com INC à frente se a última verificação foi inconclusiva.
+  /// Há mais listas do mesmo servidor sem nome próprio (a [Biblioteca] mantém-no certo).
+  bool repetida = false;
+
+  /// O nome que a app mostra: o escolhido pelo utilizador ou o servidor («NXTBOX»), com o número só
+  /// quando há mais do que uma lista desse servidor («NXTBOX 012»). O estado e a validade veem-se ao lado.
+  String get nomeVisto {
+    final proprio = nomeProprio.trim();
+    if (proprio.isNotEmpty) return proprio;
+    final servidor = nomeServidor(conta);
+    return repetida ? '$servidor ${ordem.toString().padLeft(3, '0')}' : servidor;
+  }
+
+  /// O nome dos ficheiros exportados, com INC à frente se a última verificação foi inconclusiva.
   String get nomeMostrado => ultima?.estado == 'inconclusivo' ? '$marcaInc$nome' : nome;
 
   Map<String, dynamic> paraJson() => {
@@ -396,8 +408,27 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
         await b._ficheiro.copy('${b._ficheiro.path}.bak');
       }
     }
+    b._marcarRepetidas();
     await b._limparRetirados();
     return b;
+  }
+
+  @override
+  void notifyListeners() {
+    _marcarRepetidas();
+    super.notifyListeners();
+  }
+
+  /// Quem precisa do número no nome ([Lista.nomeVisto]).
+  void _marcarRepetidas() {
+    final quantas = <String, int>{};
+    final nomes = [for (final l in _listas) l.nomeProprio.trim().isEmpty ? nomeServidor(l.conta) : ''];
+    for (final n in nomes) {
+      quantas[n] = (quantas[n] ?? 0) + 1;
+    }
+    for (final (i, l) in _listas.indexed) {
+      l.repetida = nomes[i].isNotEmpty && quantas[nomes[i]]! > 1;
+    }
   }
 
   static Future<String> _lerTexto(File f) => f.readAsString();

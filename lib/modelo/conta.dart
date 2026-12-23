@@ -155,13 +155,24 @@ List<Conta> deduplicar(Iterable<Conta> contas) {
 final _reData = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 final _reIp = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
 
-/// Nº de ordem (3 algarismos) + host até ao 1.º ponto + espaço + validade DDMMAA.
-/// Ex.: 3, http://nxtbox.uk/c/, 2027-10-16 -> "003NXTBOX 161027". Sem data: "003NXTBOX".
-String nomeLista(int n, Conta c, [String validade = '']) {
+/// O host até ao 1.º ponto, em maiúsculas: «NXTBOX» (um IP fica inteiro).
+String nomeServidor(Conta c) {
   var host = hostDe(c.endereco).toLowerCase();
   if (host.startsWith('www.')) host = host.substring(4);
   final base = (_reIp.hasMatch(host) || host.contains(':')) ? host : host.split('.').first;
-  var nome = '${n.toString().padLeft(3, '0')}${(base.isEmpty ? 'lista' : base).toUpperCase()}';
+  return (base.isEmpty ? 'lista' : base).toUpperCase();
+}
+
+final _reCodigo = RegExp(r'^(?:INC )?\d{3}([A-Z0-9.:_-]+)(?: \d{6})?$');
+
+/// Um nome de [nomeLista] guardado por uma versão antiga, sem o número nem a validade:
+/// «INC 003NXTBOX 161027» → «NXTBOX». Os outros ficam iguais.
+String nomeSemCodigo(String nome) => _reCodigo.firstMatch(nome)?[1] ?? nome;
+
+/// Nº de ordem (3 algarismos) + host até ao 1.º ponto + espaço + validade DDMMAA.
+/// Ex.: 3, http://nxtbox.uk/c/, 2027-10-16 -> "003NXTBOX 161027". Sem data: "003NXTBOX".
+String nomeLista(int n, Conta c, [String validade = '']) {
+  var nome = '${n.toString().padLeft(3, '0')}${nomeServidor(c)}';
   final m = _reData.firstMatch(validade);
   if (m != null) nome += ' ${m[3]}${m[2]}${m[1]!.substring(2)}';
   return nome;

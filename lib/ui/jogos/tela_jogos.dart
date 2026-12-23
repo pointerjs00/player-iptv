@@ -738,7 +738,6 @@ class _TelaJogosState extends State<TelaJogos> with WidgetsBindingObserver {
       Padding(
         padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e16, Tokens.e16, 0),
         child: CabecalhoSeccao(
-          icone: Icons.sports_soccer_rounded,
           titulo: tr('Jogos'),
           subtitulo: estado ?? (aCarregar ? tr('A atualizar…') : tr('Onde dá o jogo e ver com um toque')),
           acoes: [

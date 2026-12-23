@@ -136,7 +136,7 @@ class _LinhaFonte extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Flexible(
-                  child: Text(fonte.lista.nomeMostrado,
+                  child: Text(fonte.lista.nomeVisto,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),

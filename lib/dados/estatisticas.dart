@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../modelo/canal.dart';
+import '../modelo/conta.dart' show nomeSemCodigo;
 import 'biblioteca.dart' show escreverAtomico;
 
 /// O tempo visto de um canal (num período), com o que é preciso para o mostrar.
@@ -212,7 +213,7 @@ class Estatisticas extends ChangeNotifier {
         () {
           final (nome, logo, lista) = _canais[e.key] ?? ('', '', '');
           final i = e.key.indexOf('|');
-          return CanalVisto(chave: e.key, nome: nome, logo: logo, listaId: e.key.substring(0, i), lista: lista,
+          return CanalVisto(chave: e.key, nome: nome, logo: logo, listaId: e.key.substring(0, i), lista: nomeSemCodigo(lista),
               canalId: e.key.substring(i + 1), tempo: Duration(seconds: e.value));
         }(),
     ];
@@ -232,15 +233,17 @@ class Estatisticas extends ChangeNotifier {
 
   /// As listas mais usadas nos últimos `dias`: (nome da lista, tempo), por ordem.
   List<(String, Duration)> listasMaisUsadas(DateTime agora, {int dias = 30}) {
-    final soma = <String, int>{};
+    // pela lista e não pelo nome: o nome pode mudar, e há listas com nomes iguais
+    final soma = <String, int>{}, nomes = <String, String>{};
     for (final d in _dias(agora, dias)) {
       for (final e in (_segundos[d] ?? const <String, int>{}).entries) {
-        final nome = _canais[e.key]?.$3 ?? '';
-        soma[nome] = (soma[nome] ?? 0) + e.value;
+        final id = e.key.substring(0, e.key.indexOf('|'));
+        soma[id] = (soma[id] ?? 0) + e.value;
+        nomes[id] ??= nomeSemCodigo(_canais[e.key]?.$3 ?? '');
       }
     }
     final ordem = soma.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    return [for (final e in ordem) (e.key, Duration(seconds: e.value))];
+    return [for (final e in ordem) (nomes[e.key]!, Duration(seconds: e.value))];
   }
 
   /// O tempo por dia da semana nos últimos `dias` (segunda primeiro).

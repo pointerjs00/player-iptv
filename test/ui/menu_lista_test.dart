@@ -134,11 +134,11 @@ void main() {
   testWidgetsWin('toque longo e clique direito abrem o mesmo menu (sem "Verificar de novo" nem "Mais opções")',
       (t) async {
     await montar(t);
-    await t.longPress(find.text('001SRV 161027'));
+    await t.longPress(find.text('SRV'));
     await t.pumpAndSettle();
     verMenu();
     await fecharMenu(t);
-    await t.tap(find.text('001SRV 161027'), buttons: kSecondaryMouseButton, kind: PointerDeviceKind.mouse);
+    await t.tap(find.text('SRV'), buttons: kSecondaryMouseButton, kind: PointerDeviceKind.mouse);
     await t.pumpAndSettle();
     verMenu();
     await fecharMenu(t);
@@ -149,7 +149,7 @@ void main() {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
     await montar(t);
-    expect(_focado(), contains('001SRV'));
+    expect(_focado(), contains('srv.com'));
     await t.sendKeyDownEvent(LogicalKeyboardKey.select);
     for (var i = 0; i < 12; i++) {
       await t.pump(const Duration(milliseconds: 50));
@@ -168,7 +168,7 @@ void main() {
     expect(_focado(), startsWith('Verificar agora'));
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(_focado(), contains('001SRV'));
+    expect(_focado(), contains('srv.com'));
     // um OK curto continua a abrir a lista
     await t.sendKeyEvent(LogicalKeyboardKey.select);
     await t.pump();
@@ -178,7 +178,7 @@ void main() {
 
   testWidgetsWin('o menu tem as 6 ações pela ordem, cada uma com a sua explicação', (t) async {
     await montar(t);
-    await t.longPress(find.text('001SRV 161027'));
+    await t.longPress(find.text('SRV'));
     await t.pumpAndSettle();
     final tops = [for (final a in _acoes) t.getTopLeft(find.text(a)).dy];
     expect(tops, orderedEquals([...tops]..sort()));
@@ -225,7 +225,7 @@ void main() {
 
   testWidgetsWin('Atualizar canais: mensagem de progresso, depois de fim, sem sair do Início', (t) async {
     await montar(t);
-    await t.longPress(find.text('001SRV 161027'));
+    await t.longPress(find.text('SRV'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'Atualizar canais'));
     await t.pump();
@@ -241,7 +241,7 @@ void main() {
 
   testWidgetsWin('Verificar agora: o estado da lista muda no Início e aparece a mensagem de fim', (t) async {
     await montar(t);
-    await t.longPress(find.text('002B'));
+    await t.longPress(find.text('B'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'Verificar agora'));
     await t.pump();
@@ -256,7 +256,7 @@ void main() {
 
   testWidgetsWin('Editar: nome próprio e password mudam e persistem; endereço inválido não guarda', (t) async {
     await montar(t);
-    await t.longPress(find.text('001SRV 161027'));
+    await t.longPress(find.text('SRV'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'Editar lista'));
     await t.pumpAndSettle();
@@ -303,7 +303,7 @@ void main() {
     });
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await montar(t);
-    await t.longPress(find.text('001SRV 161027'));
+    await t.longPress(find.text('SRV'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'Copiar link'));
     await t.pumpAndSettle();
@@ -316,7 +316,7 @@ void main() {
   testWidgetsWin('Enviar para o Gestor: copia a conta e o último resultado, sem duplicar', (t) async {
     await montar(t);
     for (var vez = 0; vez < 2; vez++) {
-      await t.longPress(find.text('001SRV 161027'));
+      await t.longPress(find.text('SRV'));
       await t.pumpAndSettle();
       await t.tap(find.widgetWithText(ListTile, 'Enviar para o Gestor'));
       await t.pump();
@@ -337,7 +337,7 @@ void main() {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
     await montar(t);
-    await t.longPress(find.text('001SRV 161027'));
+    await t.longPress(find.text('SRV'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'Remover lista'));
     await t.pumpAndSettle();
@@ -346,25 +346,25 @@ void main() {
     await t.pumpAndSettle();
     expect(bib.listas, hasLength(2));
 
-    await t.longPress(find.text('001SRV 161027'));
+    await t.longPress(find.text('SRV'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'Remover lista'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilledButton, 'Remover'));
     await t.pump();
-    await esperar(t, () => find.text('001SRV 161027').evaluate().isEmpty);
+    await esperar(t, () => find.text('SRV').evaluate().isEmpty);
     await t.pumpAndSettle();
     expect(bib.listas, hasLength(1));
-    expect(find.text('001SRV 161027'), findsNothing);
-    expect(_focado(), contains('002B'));
+    expect(find.text('SRV'), findsNothing);
+    expect(_focado(), contains('b.com'));
 
     // enganou-se: volta com um toque
     await esperar(t, () => find.text('Desfazer').evaluate().isNotEmpty);
     await t.pumpAndSettle();
-    expect(find.text('001SRV 161027 saiu de Ver TV'), findsOneWidget);
+    expect(find.text('SRV saiu de Ver TV'), findsOneWidget);
     await t.tap(find.text('Desfazer'));
-    await esperar(t, () => find.text('001SRV 161027').evaluate().isNotEmpty);
+    await esperar(t, () => find.text('SRV').evaluate().isNotEmpty);
     await t.pumpAndSettle();
-    expect(find.text('001SRV 161027'), findsOneWidget);
+    expect(find.text('SRV'), findsOneWidget);
   });
 }

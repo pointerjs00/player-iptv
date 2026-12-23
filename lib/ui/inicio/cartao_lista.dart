@@ -43,8 +43,8 @@ class CartaoLista extends StatelessWidget {
   /// A altura do cartão na grelha (maior na TV); sem botões em baixo (verificar é no Gestor).
   /// Baixo: o nome e "tipo · servidor · contagens" ao lado do ícone, a pílula e a validade (na
   /// mesma linha quando cabem; senão a validade passa para baixo) e, quando a lista não
-  /// funciona, o motivo. Cresce com a letra do sistema ([fator], de [fatorTexto]).
-  static double altura(bool tv, [double fator = 1]) => (tv ? 184 : 168) * fator;
+  /// funciona, o motivo (no lugar da validade). Cresce com a letra do sistema ([fator], de [fatorTexto]).
+  static double altura(bool tv, [double fator = 1]) => (tv ? 164 : 150) * fator;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +52,7 @@ class CartaoLista extends StatelessWidget {
     final telemovel = ecraTelemovel(context);
     final u = lista.ultima;
     final validade = textoValidade(u?.validade ?? '');
+    final motivo = u == null || u.estado == 'funciona' ? '' : u.motivo;
     final secundario = TextStyle(color: Tokens.texto2, fontSize: tv ? 13 : 12);
     return letraPresa(CartaoModerno(
       autofocus: autofocus,
@@ -61,7 +62,7 @@ class CartaoLista extends StatelessWidget {
       // as favoritas em destaque (e à frente das outras: ver ordenarListas)
       destaque: lista.favorita,
       padding: EdgeInsets.symmetric(horizontal: tv ? 14 : Tokens.e12, vertical: Tokens.e12),
-      child: _comMarcaDagua(emGrelha, lista.ordem, tv, Column(
+      child: Column(
         mainAxisSize: emGrelha ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -72,7 +73,7 @@ class CartaoLista extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(
-                    child: Text(lista.nomeMostrado, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    child: Text(lista.nomeVisto, maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w600)),
                   ),
                   // a estrela das listas favoritas (no canto de cima, à direita)
@@ -137,48 +138,18 @@ class CartaoLista extends StatelessWidget {
           Wrap(spacing: Tokens.e8, runSpacing: Tokens.e4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             PilulaEstado(estadoDe(lista),
                 detalhe: u == null ? null : verificadaHa(u.data, agora), linhasDetalhe: emGrelha ? 1 : null, discreta: true),
-            if (validade.isNotEmpty)
+            if (validade.isNotEmpty && (!emGrelha || motivo.isEmpty))
               Etiqueta(key: const Key('lista-validade'), icone: Icons.event_outlined, texto: validade),
           ]),
-          if (u != null && u.motivo.isNotEmpty && u.estado != 'funciona')
+          if (motivo.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: Tokens.e4),
-              child: Text(tr(u.motivo), maxLines: 1, overflow: TextOverflow.ellipsis, style: secundario),
+              child: Text(tr(motivo), maxLines: 1, overflow: TextOverflow.ellipsis, style: secundario),
             ),
         ],
-      )),
+      ),
     ));
   }
-}
-
-/// Na grelha: o número de ordem da lista ("007") em grande e quase transparente no canto de
-/// baixo, por trás do conteúdo. É só decoração: RichText (não Text) e sem semântica, para não
-/// entrar no que se lê nem no texto do cartão com o foco.
-Widget _comMarcaDagua(bool emGrelha, int ordem, bool tv, Widget conteudo) {
-  if (!emGrelha) return conteudo;
-  return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
-    Positioned(
-      right: -4,
-      bottom: tv ? -26 : -22,
-      child: ExcludeSemantics(
-        child: RichText(
-          key: const Key('marca-dagua-lista'),
-          text: TextSpan(
-            text: ordem.toString().padLeft(3, '0'),
-            style: TextStyle(
-              fontFamily: Tokens.letraTitulos,
-              fontSize: tv ? 84 : 72,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -4,
-              height: 1,
-              color: Tokens.anelFoco.withValues(alpha: .07),
-            ),
-          ),
-        ),
-      ),
-    ),
-    conteudo,
-  ]);
 }
 
 /// "verificada há 2 h", "verificada há 3 dias"... (para o detalhe da [PilulaEstado]).

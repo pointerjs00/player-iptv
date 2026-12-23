@@ -41,6 +41,14 @@ bool mostrarDicasComando(BuildContext context) =>
       _ => false,
     };
 
+/// A [margem] com os lados afastados da câmara (telemóvel deitado): o vídeo vai até à borda, os
+/// botões por cima dele não.
+EdgeInsets longeDaCamara(BuildContext context, EdgeInsets margem) {
+  final f = MediaQuery.paddingOf(context);
+  return margem.copyWith(
+      left: margem.left < f.left ? f.left : margem.left, right: margem.right < f.right ? f.right : margem.right);
+}
+
 /// O maior fator da letra do sistema que as alturas fixas acompanham: acima dele, a letra
 /// dessas peças fica presa ([letraPresa]).
 const limiteEscalaTexto = 2.0;

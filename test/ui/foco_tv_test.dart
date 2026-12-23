@@ -351,9 +351,9 @@ void main() {
     });
     await t.pumpWidget(_app(TelaInicio(biblioteca: bib)));
     await t.pump();
-    expect(_focado(), contains('001A'));
+    expect(_focado(), contains('a.com'));
     await _tecla(t, LogicalKeyboardKey.arrowRight);
-    expect(_focado(), contains('002B'));
+    expect(_focado(), contains('b.com'));
     await t.runAsync(() async {
       await _tecla(t, LogicalKeyboardKey.select);
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -363,7 +363,7 @@ void main() {
     await t.binding.handlePopRoute(); // Voltar do comando
     await t.pumpAndSettle();
     expect(find.byType(TelaConteudo), findsNothing);
-    expect(_focado(), contains('002B'));
+    expect(_focado(), contains('b.com'));
   });
 
   group('Tarefa C', () {
@@ -382,7 +382,7 @@ void main() {
 
     testWidgets('T3: do 1.º cartão, ESQUERDA chega à barra e BAIXO+OK mostra o Gestor', (t) async {
       await inicioComGestor(t);
-      expect(_focado(), contains('001A'));
+      expect(_focado(), contains('a.com'));
       // CIMA a mais a partir dos cartões não passa da barra (fica na secção ativa)
       final caminho = <String>[];
       for (var i = 0; i < 6; i++) {
@@ -392,10 +392,10 @@ void main() {
       expect(_focado(), 'Ver TV', reason: 'CIMA a partir dos cartões: $caminho');
       await _tecla(t, LogicalKeyboardKey.arrowRight);
       expect(_focado(), startsWith('[campo'), reason: 'DIREITA volta à pesquisa, de onde se subiu');
-      for (var i = 0; i < 4 && !_focado().contains('001A'); i++) {
+      for (var i = 0; i < 4 && !_focado().contains('a.com'); i++) {
         await _tecla(t, LogicalKeyboardKey.arrowDown);
       }
-      expect(_focado(), contains('001A'));
+      expect(_focado(), contains('a.com'));
       // ESQUERDA no 1.º cartão: a secção ativa na barra
       await _tecla(t, LogicalKeyboardKey.arrowLeft);
       expect(_focado(), 'Ver TV');
@@ -411,7 +411,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('ECRÃ GESTOR').hitTestable(), findsNothing);
       await _tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(_focado(), contains('001A'), reason: 'DIREITA volta ao cartão onde se estava');
+      expect(_focado(), contains('a.com'), reason: 'DIREITA volta ao cartão onde se estava');
     });
 
     testWidgets('T3: as secções cabem no telemóvel (em baixo) e as origens da importação no Gestor', (t) async {
@@ -551,7 +551,7 @@ void main() {
       final s = ServicoVerificacao(bib, colecao: area);
       await t.pumpWidget(_app(casca(gestor: telaGestor(s: s))));
       await t.pump();
-      expect(_focado(), contains('001A'));
+      expect(_focado(), contains('a.com'));
       expect(_semRealce(), isNull);
       var escala = 1.0;
       (FocusManager.instance.primaryFocus!.context! as Element).visitAncestorElements((e) {
@@ -650,19 +650,19 @@ void main() {
           .length;
       // o cartão inteiro tem o foco: os textos de dentro (nome, estado...) são todos do foco
       bool cartaoFocado(String nome) => _textosFocados().length > 1 && _focado().contains(nome);
-      expect(cartaoFocado('001A'), isTrue, reason: _focado());
+      expect(cartaoFocado('a.com'), isTrue, reason: _focado());
       expect(realces(), 1);
       await _tecla(t, LogicalKeyboardKey.arrowRight);
       await t.pump();
-      expect(cartaoFocado('002B'), isTrue, reason: 'foco em: ${_focado()}');
+      expect(cartaoFocado('b.com'), isTrue, reason: 'foco em: ${_focado()}');
       expect(realces(), 1, reason: 'um só realce visível');
       // sem linha por baixo, BAIXO não entra em nada de dentro: o foco fica no cartão
       await _tecla(t, LogicalKeyboardKey.arrowDown);
       await t.pump();
-      expect(cartaoFocado('002B'), isTrue, reason: 'foco em: ${_focado()}');
+      expect(cartaoFocado('b.com'), isTrue, reason: 'foco em: ${_focado()}');
       await _tecla(t, LogicalKeyboardKey.arrowLeft);
       await t.pump();
-      expect(cartaoFocado('001A'), isTrue, reason: 'foco em: ${_focado()}');
+      expect(cartaoFocado('a.com'), isTrue, reason: 'foco em: ${_focado()}');
       expect(realces(), 1);
     });
   });

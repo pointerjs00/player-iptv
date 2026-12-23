@@ -46,20 +46,20 @@ void main() {
     testWidgets('BAIXO chega a todas as linhas e CIMA volta à primeira', (t) async {
       ecraTvTeste(t);
       await comListas(t, 15); // 3 colunas a 960 → 5 linhas (as últimas fora do ecrã)
-      expect(textosFocados(), contains('001H'));
+      expect(textosFocados(), contains('H0'));
       final caminho = <String>[];
       for (var i = 0; i < 6; i++) {
         await teclaDpad(t, LogicalKeyboardKey.arrowDown);
         caminho.add(textosFocados().split(' | ').first);
       }
-      expect(caminho.any((c) => c.contains('013H')), isTrue, reason: 'BAIXO: $caminho');
+      expect(caminho.any((c) => c.contains('H12')), isTrue, reason: 'BAIXO: $caminho');
       final subir = <String>[];
       for (var i = 0; i < 8; i++) {
         await teclaDpad(t, LogicalKeyboardKey.arrowUp);
         subir.add(textosFocados().split(' | ').first);
-        if (subir.last.contains('001H')) break;
+        if (subir.last.contains('H0')) break;
       }
-      expect(subir.last, contains('001H'), reason: 'CIMA: $subir');
+      expect(subir.last, contains('H0'), reason: 'CIMA: $subir');
     });
 
     testWidgets('os cartões não têm "..." (Mais opções): OK mantido abre o menu com todas as ações, '
@@ -72,7 +72,7 @@ void main() {
         expect(find.byIcon(Icons.more_vert), findsNothing);
         // BAIXO no cartão não entra em nenhum botão de dentro: o foco fica num cartão
         await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-        expect(textosFocados(), contains('001H'), reason: 'foco em: ${textosFocados()}');
+        expect(textosFocados(), contains('H0'), reason: 'foco em: ${textosFocados()}');
         await t.sendKeyDownEvent(LogicalKeyboardKey.select);
         for (var i = 0; i < 12; i++) {
           await t.pump(const Duration(milliseconds: 50));

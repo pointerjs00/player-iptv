@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../realce_foco.dart';
+import 'ecra.dart';
 import 'movimento.dart';
 import 'premir.dart';
 import 'sombra.dart';
@@ -36,52 +37,35 @@ class FundoCinema extends SingleChildRenderObjectWidget {
     ),
   );
 
-  /// As faixas curvas, desenhadas num ecrã de 1600 × 900 e esticadas ao tamanho real (os
+  /// As faixas curvas (só a luz delas, sem riscas: passam por trás do texto), desenhadas num ecrã de 1600 × 900 e esticadas ao tamanho real (os
   /// caminhos e as tintas fazem-se uma vez).
   static final List<(Path, Paint)> _faixas = () {
-    Path faixa(List<double> p, {required bool fechar, required Offset canto}) {
-      final c = Path()
+    Path faixa(List<double> p, {required Offset canto}) {
+      return Path()
         ..moveTo(p[0], p[1])
-        ..cubicTo(p[2], p[3], p[4], p[5], p[6], p[7]);
-      if (fechar) {
-        c
-          ..lineTo(canto.dx, canto.dy)
-          ..close();
-      }
-      return c;
+        ..cubicTo(p[2], p[3], p[4], p[5], p[6], p[7])
+        ..lineTo(canto.dx, canto.dy)
+        ..close();
     }
 
     Paint enchimento(Color cor, double alfa, Offset de, Offset ate) =>
         Paint()..shader = ui.Gradient.linear(de, ate, [cor.withValues(alpha: alfa), cor.withValues(alpha: 0)]);
-    Paint borda(double largura) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = largura
-      ..shader = ui.Gradient.linear(const Offset(0, 0), const Offset(1600, 0), [
-        Tokens.bordaFaixa.withValues(alpha: 0),
-        Tokens.bordaFaixa.withValues(alpha: .35),
-        const Color(0xFF6FA2FF).withValues(alpha: .25),
-      ], [0, .55, 1]);
-
     const cimaA = [860.0, 0.0, 1080.0, 150.0, 1320.0, 120.0, 1600.0, 270.0];
     const cimaB = [1150.0, 0.0, 1290.0, 95.0, 1450.0, 120.0, 1600.0, 105.0];
     const baixoA = [960.0, 900.0, 1130.0, 720.0, 1350.0, 640.0, 1600.0, 560.0];
     const baixoB = [1230.0, 900.0, 1340.0, 790.0, 1470.0, 745.0, 1600.0, 725.0];
     const esquerda = [0.0, 690.0, 190.0, 670.0, 330.0, 750.0, 460.0, 900.0];
     return [
-      (faixa(cimaA, fechar: true, canto: const Offset(1600, 0)),
-          enchimento(Tokens.faixaFundo, .6, const Offset(1600, 0), const Offset(860, 162))),
-      (faixa(cimaB, fechar: true, canto: const Offset(1600, 0)),
-          enchimento(const Color(0xFF2556A6), .38, const Offset(1600, 0), const Offset(1240, 105))),
-      (faixa(baixoA, fechar: true, canto: const Offset(1600, 900)),
-          enchimento(const Color(0xFF16397A), .56, const Offset(1600, 900), const Offset(960, 662))),
-      (faixa(baixoB, fechar: true, canto: const Offset(1600, 900)),
-          enchimento(const Color(0xFF2459B0), .35, const Offset(1600, 900), const Offset(1341, 725))),
-      (faixa(esquerda, fechar: true, canto: const Offset(0, 900)),
-          enchimento(const Color(0xFF143270), .42, const Offset(0, 900), const Offset(460, 690))),
-      (faixa(cimaA, fechar: false, canto: Offset.zero), borda(1.6)),
-      (faixa(cimaB, fechar: false, canto: Offset.zero), borda(1.2)),
-      (faixa(baixoA, fechar: false, canto: Offset.zero), borda(1.6)),
-      (faixa(baixoB, fechar: false, canto: Offset.zero), borda(1.2)),
+      (faixa(cimaA, canto: const Offset(1600, 0)),
+          enchimento(Tokens.faixaFundo, .34, const Offset(1600, 0), const Offset(860, 162))),
+      (faixa(cimaB, canto: const Offset(1600, 0)),
+          enchimento(const Color(0xFF2556A6), .18, const Offset(1600, 0), const Offset(1240, 105))),
+      (faixa(baixoA, canto: const Offset(1600, 900)),
+          enchimento(const Color(0xFF16397A), .32, const Offset(1600, 900), const Offset(960, 662))),
+      (faixa(baixoB, canto: const Offset(1600, 900)),
+          enchimento(const Color(0xFF2459B0), .16, const Offset(1600, 900), const Offset(1341, 725))),
+      (faixa(esquerda, canto: const Offset(0, 900)),
+          enchimento(const Color(0xFF143270), .22, const Offset(0, 900), const Offset(460, 690))),
     ];
   }();
 
@@ -453,12 +437,11 @@ class _DeslizadorTvState extends State<DeslizadorTv> {
 
 /// O título de uma secção (600–700), com subtítulo a 60 % e ações à direita.
 class CabecalhoSeccao extends StatelessWidget {
-  const CabecalhoSeccao({super.key, required this.titulo, this.subtitulo, this.icone, this.acoes = const [],
+  const CabecalhoSeccao({super.key, required this.titulo, this.subtitulo, this.acoes = const [],
       this.padding = const EdgeInsets.only(bottom: Tokens.e12)});
 
   final String titulo;
   final String? subtitulo;
-  final IconData? icone;
   final List<Widget> acoes;
   final EdgeInsetsGeometry padding;
 
@@ -466,21 +449,13 @@ class CabecalhoSeccao extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: padding,
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          if (icone != null) ...[
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                gradient: Tokens.gradienteAcento,
-                borderRadius: BorderRadius.circular(Tokens.raioPequeno),
-              ),
-              child: Icon(icone, size: 18, color: Colors.white),
-            ),
-            const SizedBox(width: Tokens.e12),
-          ],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Tokens.texto)),
+              Text(titulo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: ecraTelemovel(context) ? 26 : 24,
+                      fontWeight: FontWeight.w600, height: 1.2, color: Tokens.texto)),
               if (subtitulo != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),

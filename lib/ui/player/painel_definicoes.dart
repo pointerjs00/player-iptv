@@ -83,7 +83,7 @@ class PainelDefinicoes extends StatelessWidget {
     return Align(
       alignment: Alignment.centerRight,
       child: Padding(
-        padding: EdgeInsets.all(ecraTelemovel(context) ? Tokens.e16 : Tokens.e24),
+        padding: longeDaCamara(context, EdgeInsets.all(ecraTelemovel(context) ? Tokens.e16 : Tokens.e24)),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: tv ? 520 : 440),
           child: SuperficieVidro(

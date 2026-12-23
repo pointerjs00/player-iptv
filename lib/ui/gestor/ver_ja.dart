@@ -148,7 +148,7 @@ class VerJa extends StatelessWidget {
     final visto = rotina.canalDe(l);
     final canal = visto?.$1;
     // sem os canais, o nome vem do resultado («abriu RTP 1»)
-    final nome = canal?.nome ?? l.nomeMostrado;
+    final nome = canal?.nome ?? l.nomeVisto;
     final alto = _alto(tv: tv, telemovel: telemovel);
     final imagem = rotina.imagemDe(l);
     return letraPresa(CartaoModerno(
@@ -158,7 +158,7 @@ class VerJa extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           height: alto,
-          decoration: BoxDecoration(color: _cor(l.nomeMostrado), borderRadius: BorderRadius.circular(11)),
+          decoration: BoxDecoration(color: _cor(l.nomeVisto), borderRadius: BorderRadius.circular(11)),
           clipBehavior: Clip.antiAlias,
           child: Stack(alignment: Alignment.center, children: [
             LogoCanal(canal?.logo ?? '', nome, tamanho: math.min(alto - 24, 64)),
@@ -181,7 +181,7 @@ class VerJa extends StatelessWidget {
             style: TextStyle(fontSize: tv ? 17 : 15, fontWeight: FontWeight.w600, height: 1.25, color: Tokens.texto)),
         Text(
             [
-              if (canal != null) l.nomeMostrado.replaceFirst(_validade, ''),
+              if (canal != null) l.nomeVisto,
               if (visto != null) visto.$2 == 1 ? tr('1 canal') : tr('{0} canais', [visto.$2]),
             ].join(', '),
             maxLines: 1,
@@ -190,9 +190,6 @@ class VerJa extends StatelessWidget {
       ]),
     ));
   }
-
-  /// A validade no fim do nome («002LINCE-TV 150327») tirava o lugar ao número de canais.
-  static final _validade = RegExp(r'\s+\d{6}$');
 
   static const _cores = [
     Color(0xFF14386F), Color(0xFF4A2030), Color(0xFF0E4650), Color(0xFF34235F),

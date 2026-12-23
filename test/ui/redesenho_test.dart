@@ -3,10 +3,12 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
+import 'package:player_iptv/importar/importar.dart' show UltimaVerificacao;
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/ui/design/componentes.dart';
 import 'package:player_iptv/ui/design/ponto_direto.dart';
 import 'package:player_iptv/ui/inicio/cartao_lista.dart';
+import 'package:player_iptv/ui/inicio/favoritos_inicio.dart' show ResumoLista;
 import 'package:player_iptv/ui/principal/barra_seccoes.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/realce_foco.dart';
@@ -101,12 +103,14 @@ void main() {
     expect(corDe('Ver TV'), Tokens.texto2);
   });
 
-  testWidgets('na grelha, o cartão da lista tem o número dela em marca de água (só decoração)', (t) async {
-    final l = Lista(id: 'a', ordem: 7, conta: Conta('n', Tipo.stalker, 'http://portal.tv/c/', mac: '00:1A:79:00:00:01'));
-    await t.pumpWidget(app(SizedBox(width: 320, height: CartaoLista.altura(false), child: CartaoLista(lista: l, aoAbrir: () {}))));
-    final marca = t.widget<RichText>(find.byKey(const Key('marca-dagua-lista')));
-    expect(marca.text.toPlainText(), '007');
-    expect(find.text('007'), findsNothing, reason: 'não é um Text: não entra no texto do cartão');
+  testWidgets('o cartão da lista na altura da grelha: o que falhou diz o motivo no lugar da validade', (t) async {
+    final l = Lista(id: 'a', ordem: 7, conta: Conta('n', Tipo.stalker, 'http://portal.tv/c/', mac: '00:1A:79:00:00:01'),
+        ultima: UltimaVerificacao(estado: 'nao_funciona', motivo: 'acesso recusado (403)', validade: '2027-10-16', data: DateTime.now()));
+    await t.pumpWidget(app(SizedBox(width: 260, height: CartaoLista.altura(false),
+        child: CartaoLista(lista: l, aoAbrir: () {}, resumo: const ResumoLista(canais: 12345, grupos: 678, favoritos: [])))));
+    expect(find.text('PORTAL'), findsOneWidget, reason: 'o servidor, sem o número');
+    expect(find.text('acesso recusado (403)'), findsOneWidget);
+    expect(find.text('até 16/10/2027'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

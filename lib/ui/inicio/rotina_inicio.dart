@@ -146,7 +146,7 @@ class _FilaAcabadasState extends State<FilaAcabadas> {
                         Icon(Icons.play_circle_fill_rounded, size: tv ? 30 : 26, color: Tokens.ok),
                         const SizedBox(width: Tokens.e12),
                         Expanded(
-                          child: Text(listas[i].nomeMostrado,
+                          child: Text(listas[i].nomeVisto,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: tv ? 16 : 14.5, fontWeight: FontWeight.w600, height: 1.2)),

@@ -58,9 +58,9 @@ void main() {
     _tamanho(t, 1200, 800);
     await t.pumpWidget(_app(TelaInicio(biblioteca: bib)));
     await t.pump();
-    expect(find.text('001NXTBOX 161027'), findsOneWidget);
+    expect(find.text('NXTBOX'), findsOneWidget);
     expect(find.text('até 16/10/2027'), findsOneWidget);
-    expect(find.text('INC 002OUTRO'), findsOneWidget);
+    expect(find.text('OUTRO'), findsOneWidget);
     expect(find.text('tempo esgotado'), findsOneWidget);
     expect(find.text('Por verificar'), findsWidgets);
     // o Player não verifica (é no Gestor)
@@ -68,14 +68,14 @@ void main() {
 
     await t.tap(find.widgetWithText(ChoiceChip, 'Inconclusivas'));
     await t.pump();
-    expect(find.text('001NXTBOX 161027'), findsNothing);
-    expect(find.text('INC 002OUTRO'), findsOneWidget);
+    expect(find.text('NXTBOX'), findsNothing);
+    expect(find.text('OUTRO'), findsOneWidget);
 
     await t.tap(find.widgetWithText(ChoiceChip, 'Todas'));
     await _escrever(t, find.byType(TextField).first, 'nxt');
     await t.pump();
-    expect(find.text('001NXTBOX 161027'), findsOneWidget);
-    expect(find.text('003NOVO'), findsNothing);
+    expect(find.text('NXTBOX'), findsOneWidget);
+    expect(find.text('NOVO'), findsNothing);
   });
 
   test('a mensagem de erro do player não mostra links (credenciais Xtream)', () {
@@ -238,7 +238,7 @@ void main() {
       expect(find.byType(EsqueletoBrilho), findsNothing);
       expect(find.descendant(of: find.byKey(const Key('lista-canais')), matching: find.text('PT: RTP 1')), findsOneWidget);
       // cabeçalho: nome da lista, estado da última verificação e validade
-      expect(find.text(l.nomeMostrado), findsWidgets);
+      expect(find.text(l.nomeVisto), findsWidgets);
       expect(find.descendant(of: find.byType(PilulaEstado), matching: find.text('Funciona')), findsOneWidget);
       expect(find.textContaining('até 16/10/2027'), findsOneWidget);
       // e, no ⋮, de quando é a verificação

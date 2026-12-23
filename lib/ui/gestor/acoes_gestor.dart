@@ -294,7 +294,7 @@ class _JanelaTirarState extends State<_JanelaTirar> {
         for (final (i, l) in widget.listas.indexed)
           OpcaoJanela(
             autofocus: i == 0,
-            titulo: l.nomeMostrado,
+            titulo: l.nomeVisto,
             explicacao:
                 l.favorita ? '${tr('Favorita')} · ${detalheEstado(l, agora)}' : detalheEstado(l, agora),
             icone: l.favorita ? const Icon(Icons.star_rounded, size: 18, color: Tokens.aviso) : null,

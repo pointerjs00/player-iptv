@@ -128,7 +128,7 @@ void main() {
       expect(cartao, findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('B Sport TV')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('Continuar a ver')), findsOneWidget);
-      expect(find.descendant(of: cartao, matching: find.textContaining(b.nomeMostrado)), findsOneWidget);
+      expect(find.descendant(of: cartao, matching: find.textContaining('${b.nomeVisto} · ')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.textContaining('Canal 3')), findsOneWidget);
       expect(find.descendant(of: cartao, matching: find.text('Ver')), findsOneWidget);
     });
@@ -170,7 +170,7 @@ void main() {
       expect(find.text('Funciona'), findsOneWidget);
       // a lista C não tem cache: nenhuma contagem no cartão dela
       final c = find.ancestor(
-          of: find.textContaining(bib.listas[2].nomeMostrado), matching: find.byType(CartaoModerno));
+          of: find.text(bib.listas[2].nomeVisto), matching: find.byType(CartaoModerno));
       expect(c, findsOneWidget);
       expect(find.descendant(of: c, matching: find.textContaining('canais')), findsNothing);
     });

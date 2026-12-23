@@ -6,6 +6,7 @@ import '../../dados/biblioteca.dart';
 import '../../guia/programa.dart';
 import '../../idioma/idioma.dart';
 import '../conteudo/painel_canal.dart' show LogoCanal, intervaloPrograma;
+import '../conteudo/linha_canal.dart' show NomeCanal;
 import '../design/design.dart';
 import 'favoritos_inicio.dart';
 
@@ -62,11 +63,11 @@ class Destaque extends StatelessWidget {
   /// Onde está a imagem (o player cresce a partir daqui).
   final GlobalKey? chaveImagem;
 
-  /// A altura mínima: metade do ecrã na TV e no computador; no telemóvel, a imagem 16:9 e o texto.
+  /// A altura mínima: menos de metade do ecrã na TV e no computador (as listas ficam à vista); no telemóvel, a imagem 16:9 e o texto.
   static double alturaMinima(BuildContext context) {
     final e = MediaQuery.sizeOf(context);
     if (ecraTelemovel(context)) return math.min(e.width * 9 / 16 + 170, 440);
-    return (e.height * .52).clamp(230.0, 430.0);
+    return (e.height * (ecraTv(context) ? .4 : .44)).clamp(230.0, 380.0);
   }
 
   @override
@@ -166,15 +167,14 @@ class Destaque extends StatelessWidget {
     );
     final apoio = TextStyle(color: Tokens.texto2, fontSize: tv ? 15 : 14, fontWeight: FontWeight.w400);
     final detalhe = [
-      canal.lista.nomeMostrado,
+      canal.lista.nomeVisto,
       if (canal.numero != null) tr('Canal {0}', [canal.numero]),
       if (canal.grupo.isNotEmpty) canal.grupo,
     ].join(' · ');
-    final nome = Text(canal.nome,
-        key: const Key('continuar-canal'),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: p == null ? titulo : TextStyle(color: Tokens.texto, fontSize: tv ? 17 : 15.5, fontWeight: FontWeight.w600));
+    final nome = NomeCanal(canal.nome,
+        chave: const Key('continuar-canal'),
+        linhas: 2,
+        estilo: p == null ? titulo : TextStyle(color: Tokens.texto, fontSize: tv ? 17 : 15.5, fontWeight: FontWeight.w600));
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (p == null)
         Text(canal.ultimo ? tr('Continuar a ver') : tr('Nos favoritos'),
@@ -230,8 +230,8 @@ class Destaque extends StatelessWidget {
   Widget _botoes(bool tv, bool telemovel) {
     final ver = Semantics(
       label: canal.ultimo
-          ? tr('Continuar a ver {0}, {1}', [canal.nome, canal.lista.nomeMostrado])
-          : tr('Ver {0}, {1}', [canal.nome, canal.lista.nomeMostrado]),
+          ? tr('Continuar a ver {0}, {1}', [canal.nome, canal.lista.nomeVisto])
+          : tr('Ver {0}, {1}', [canal.nome, canal.lista.nomeVisto]),
       button: true,
       onTap: aoVer,
       excludeSemantics: true,
@@ -252,7 +252,7 @@ class Destaque extends StatelessWidget {
       foregroundColor: WidgetStatePropertyAll(Tokens.texto),
     );
     final lista = Semantics(
-      label: tr('Abrir a lista {0} neste canal', [canal.lista.nomeMostrado]),
+      label: tr('Abrir a lista {0} neste canal', [canal.lista.nomeVisto]),
       button: true,
       onTap: aoLista,
       excludeSemantics: true,

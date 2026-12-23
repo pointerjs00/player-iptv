@@ -6,6 +6,7 @@ import '../../guia/programa.dart';
 import '../../guia/servico_guia.dart';
 import '../../idioma/idioma.dart';
 import '../../modelo/canal.dart';
+import '../../modelo/nomes_lista.dart' show lerQualidade;
 import '../design/design.dart';
 
 /// "20:30" (hora local) de um instante em segundos.
@@ -278,9 +279,9 @@ class LogoCanal extends StatelessWidget {
   static final _pais = RegExp(r'^\s*[|\[(]?\s*[A-Za-z]{2}\s*[:|\])\-]+\s*(?=[^\s])');
 
   /// "PT: RTP 1 HD" → "R1": a 1.ª letra de até duas palavras (uma só palavra: as duas primeiras),
-  /// sem o país, que é igual em todos os canais do grupo.
+  /// sem o país nem a qualidade, que não distinguem os canais.
   static String iniciais(String nome) {
-    nome = nome.replaceFirst(_pais, '');
+    nome = nomeEQualidade(nome).$1;
     final alfanum = RegExp(r'[^\p{L}\p{N}]', unicode: true);
     final palavras = [
       for (final p in nome.split(RegExp(r'\s+')))
@@ -292,6 +293,9 @@ class LogoCanal extends StatelessWidget {
         : '${palavras[0].characters.first}${palavras[1].characters.first}';
     return r.toUpperCase();
   }
+
+  /// O nome sem o país à frente nem a qualidade do fim, e ela à parte: «PT: SIC FHD» → («SIC», [FHD]).
+  static (String, List<String>) nomeEQualidade(String nome) => lerQualidade(nome.replaceFirst(_pais, ''));
 
   static const _cores = [
     Color(0xFF0F5FD7), Color(0xFFC22A2A), Color(0xFF0D7280), Color(0xFF6A2FB3), //

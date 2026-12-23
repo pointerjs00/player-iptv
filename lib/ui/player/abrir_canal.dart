@@ -48,7 +48,7 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
   final atual = ValueNotifier(i);
   origem?.vale = () => atual.value == i;
   // o tempo visto (as estatísticas), por esta lista
-  final tempoVisto = contadorDeTempo(lista.id, lista.nomeMostrado);
+  final tempoVisto = contadorDeTempo(lista.id, lista.nomeVisto);
   final conta = lista.conta;
   final licoes = Preferencias.atual.faltaDica(Dica.player);
   await _mostrarPagina(
@@ -58,7 +58,7 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
       programaGuardado: programaGuardado,
       canais: canais,
       indice: i,
-      nomeLista: lista.nomeMostrado,
+      nomeLista: lista.nomeVisto,
       aviso: SinalPlayer.instancia.aviso,
       resolver: (c, {continuar = false}) => Protocolo.para(conta).fonte(conta, c),
       licoes: licoes,
@@ -108,9 +108,9 @@ Future<void> abrirFontes(BuildContext context, List<FonteCanal> fontes,
       aoRodar: aoRodar,
       canais: canais,
       indice: 0,
-      nomeLista: fontes.first.lista.nomeMostrado,
+      nomeLista: fontes.first.lista.nomeVisto,
       aviso: SinalPlayer.instancia.aviso,
-      listaDe: (c) => fontes[_indiceDe(fontes, c)].lista.nomeMostrado,
+      listaDe: (c) => fontes[_indiceDe(fontes, c)].lista.nomeVisto,
       trocaAutomatica: trocaAutomatica,
       aoFuncionar: aoFuncionar == null ? null : (i) => aoFuncionar(fontes[i]),
       resolver: (c, {continuar = false}) {
@@ -150,7 +150,7 @@ void Function(Canal canal, Duration tempo) tempoVistoDasFontes(List<FonteCanal> 
     final i = _indiceDe(fontes, c);
     if (i < 0) return;
     final l = fontes[i].lista;
-    (porLista[l.id] ??= criar(l.id, l.nomeMostrado))(c, d);
+    (porLista[l.id] ??= criar(l.id, l.nomeVisto))(c, d);
   };
 }
 

@@ -657,8 +657,12 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
         child: Scaffold(
           // no telemóvel o conteúdo passa por trás da barra (ver [margemFundo])
           extendBody: !largo,
+          // com a barra ao lado, ela vai até às bordas (a folga da câmara fica lá dentro)
           body: SafeArea(
-            bottom: largo,
+            left: !largo,
+            top: !largo,
+            right: !largo,
+            bottom: false,
             child: largo
                 ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Focus(
@@ -675,7 +679,19 @@ class _TelaPrincipalState extends State<TelaPrincipal> with SingleTickerProvider
                         aoEscolher: (s) => _mudar(s, focar: false),
                       ),
                     ),
-                    Expanded(child: FadeTransition(opacity: _opacidade, child: conteudo)),
+                    Expanded(
+                      child: SafeArea(
+                        left: false,
+                        // a folga da esquerda já ficou na barra
+                        child: Builder(
+                          builder: (context) => MediaQuery.removePadding(
+                            context: context,
+                            removeLeft: true,
+                            child: FadeTransition(opacity: _opacidade, child: conteudo),
+                          ),
+                        ),
+                      ),
+                    ),
                   ])
                 : FadeTransition(opacity: _opacidade, child: conteudo),
           ),
