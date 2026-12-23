@@ -19,6 +19,17 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.47', '2026-12-23', [
+    if (!edicaoPartilha)
+      'Ver TV: as tuas listas aparecem mais acima, logo ao abrir. O destaque ficou mais baixo e os jogos de hoje cabem numa só linha.'
+    else
+      'Ver TV: as tuas listas aparecem mais acima, logo ao abrir, e o destaque ficou mais baixo.',
+    'Ver TV: o tempo visto esta semana é agora um botão ao lado de «Listas». O gráfico dos 7 dias está nas Estatísticas.',
+    'Nomes das listas sem o código: só têm número quando há várias do mesmo servidor. Os ficheiros exportados mantêm o nome completo.',
+    'Quando uma lista falha, o cartão mostra o motivo no lugar da validade.',
+    'Telemóvel deitado: desapareceu a faixa preta do lado da câmara e, ao ver um canal, os botões ficam fora dela.',
+    'Visual mais limpo: a qualidade dos canais numa etiqueta, fundo sem riscas e títulos mais consistentes.',
+  ]),
   Novidades('1.0.46', '2026-12-23', [
     'Lista aberta: ecrã novo no computador e na TV, em três colunas, com a imagem do canal grande e sempre no mesmo sítio.',
     'Lista aberta: nomes mais limpos, grupos arrumados por país e grupos fixados no topo (botão direito, toque longo ou OK mantido).',

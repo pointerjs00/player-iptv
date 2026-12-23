@@ -2539,6 +2539,20 @@ const textosIngles = <String, String>{
       'Manager: with more than 200 playlists, checking stops once 100 work (you can change this) and skips the ones that failed less than 3 days ago.',
   'Gestor: a verificação já não pára enquanto vês um canal. Só espera o servidor da lista que estás a ver.':
       'Manager: checking no longer stops while you watch a channel. Only the server of the playlist you are watching waits.',
+  'Ver TV: as tuas listas aparecem mais acima, logo ao abrir. O destaque ficou mais baixo e os jogos de hoje cabem numa só linha.':
+      'Watch TV: your lists appear higher up, as soon as you open it. The highlight is shorter and today’s games fit on a single line.',
+  'Ver TV: as tuas listas aparecem mais acima, logo ao abrir, e o destaque ficou mais baixo.':
+      'Watch TV: your lists appear higher up, as soon as you open it, and the highlight is shorter.',
+  'Ver TV: o tempo visto esta semana é agora um botão ao lado de «Listas». O gráfico dos 7 dias está nas Estatísticas.':
+      'Watch TV: the time watched this week is now a button next to “Lists”. The 7-day chart is in Statistics.',
+  'Nomes das listas sem o código: só têm número quando há várias do mesmo servidor. Os ficheiros exportados mantêm o nome completo.':
+      'List names without the code: they only have a number when there are several from the same server. Exported files keep the full name.',
+  'Quando uma lista falha, o cartão mostra o motivo no lugar da validade.':
+      'When a list fails, its card shows the reason instead of the expiry date.',
+  'Telemóvel deitado: desapareceu a faixa preta do lado da câmara e, ao ver um canal, os botões ficam fora dela.':
+      'Phone in landscape: the black strip on the camera side is gone and, when watching a channel, the buttons stay clear of the camera.',
+  'Visual mais limpo: a qualidade dos canais numa etiqueta, fundo sem riscas e títulos mais consistentes.':
+      'Cleaner look: channel quality in a label, a background without stripes and more consistent titles.',
   'Lista aberta: ecrã novo no computador e na TV, em três colunas, com a imagem do canal grande e sempre no mesmo sítio.':
       'Open list: new screen on computer and TV, in three columns, with a large channel picture that always stays in the same place.',
   'Lista aberta: nomes mais limpos, grupos arrumados por país e grupos fixados no topo (botão direito, toque longo ou OK mantido).':
