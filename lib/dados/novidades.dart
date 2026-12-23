@@ -19,6 +19,16 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.46', '2026-12-23', [
+    'Lista aberta: ecrã novo no computador e na TV, em três colunas, com a imagem do canal grande e sempre no mesmo sítio.',
+    'Lista aberta: nomes mais limpos, grupos arrumados por país e grupos fixados no topo (botão direito, toque longo ou OK mantido).',
+    'Lista aberta: uma só pesquisa para grupos, canais e programas, e «Ordem e filtros» num só menu.',
+    'Definições novas: têm pesquisa, mostram o valor de cada opção e explicam cada escolha.',
+    '«Aprender a usar», em Definições › Ajuda e sobre: os gestos e as teclas do teu aparelho, por temas.',
+    'Introdução para quem começa: da primeira lista até um canal a dar, com dicas curtas ao ver o primeiro canal. Podes revê-la em Definições.',
+    'Gestor: «Ver já», a imagem do canal e a paragem nas 100 listas aparecem agora em todas as verificações, não só em «Atualizar tudo».',
+    'Ao ver um canal: deslizar devagar para cima já não vai para o canal anterior em vez do seguinte.',
+  ]),
   Novidades('1.0.45', '2026-12-23', [
     'Gestor: cartão novo, com as listas que funcionam, as verificadas, as que faltam e o tempo restante.',
     'Gestor: «Ver já» mostra as listas que já funcionam, com uma imagem do canal, para veres enquanto as outras se verificam.',

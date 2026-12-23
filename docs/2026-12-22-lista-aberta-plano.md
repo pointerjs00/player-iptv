@@ -293,7 +293,7 @@ Pedido do João: antes de publicar a 1.0.46, a app tem de ter uma introdução p
 
 - [x] Maquete em `docs/maquetes/2026-12-23-introducao-definicoes/` (telemóvel, Windows e TV), 142 provas aos percursos sem falhas.
 - [x] Aprovação do João (23/12).
-- [ ] Plano e passagem para a app (testes, inglês, fluidez medida, edição de partilha sem Jogos e sem fontes de origem).
+- [x] Plano e passagem para a app (testes, inglês, fluidez medida, edição de partilha sem Jogos e sem fontes de origem).
 - [ ] 1.0.46, só com pedido explícito (inclui `c9f5c77`).
 
 O que a maquete propõe: na primeira abertura sem listas, uma pergunta (já tenho uma lista / procurar por mim / trazer de outro aparelho), teste com barras de mira que acendem e abrem para o canal; três lições no player que saem quando se faz o gesto; uma dica em Ver TV e outra no Gestor; «Aprender a usar» por temas. Definições: pesquisa, valor atual à vista, folha/menu/painel com cada escolha explicada, miniaturas no formato da imagem, categorias Geral, Imagem e som, Verificação, Jogos, Dados guardados, Ajuda e sobre, Avançado. Nenhuma opção de hoje se perde.

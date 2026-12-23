@@ -2539,6 +2539,22 @@ const textosIngles = <String, String>{
       'Manager: with more than 200 playlists, checking stops once 100 work (you can change this) and skips the ones that failed less than 3 days ago.',
   'Gestor: a verificação já não pára enquanto vês um canal. Só espera o servidor da lista que estás a ver.':
       'Manager: checking no longer stops while you watch a channel. Only the server of the playlist you are watching waits.',
+  'Lista aberta: ecrã novo no computador e na TV, em três colunas, com a imagem do canal grande e sempre no mesmo sítio.':
+      'Open list: new screen on computer and TV, in three columns, with a large channel picture that always stays in the same place.',
+  'Lista aberta: nomes mais limpos, grupos arrumados por país e grupos fixados no topo (botão direito, toque longo ou OK mantido).':
+      'Open list: cleaner names, groups sorted by country and groups pinned to the top (right-click, long press or hold OK).',
+  'Lista aberta: uma só pesquisa para grupos, canais e programas, e «Ordem e filtros» num só menu.':
+      'Open list: one search for groups, channels and programmes, and “Sort and filter” in a single menu.',
+  'Definições novas: têm pesquisa, mostram o valor de cada opção e explicam cada escolha.':
+      'New Settings: they have search, show the value of each option and explain every choice.',
+  '«Aprender a usar», em Definições › Ajuda e sobre: os gestos e as teclas do teu aparelho, por temas.':
+      '“Learn how to use it”, in Settings › Help and about: the gestures and keys of your device, by topic.',
+  'Introdução para quem começa: da primeira lista até um canal a dar, com dicas curtas ao ver o primeiro canal. Podes revê-la em Definições.':
+      'Introduction for new users: from the first list to a channel playing, with short tips when watching the first channel. You can see it again in Settings.',
+  'Gestor: «Ver já», a imagem do canal e a paragem nas 100 listas aparecem agora em todas as verificações, não só em «Atualizar tudo».':
+      'Manager: “Watch now”, the channel picture and the stop at 100 lists now appear in every check, not only in “Update everything”.',
+  'Ao ver um canal: deslizar devagar para cima já não vai para o canal anterior em vez do seguinte.':
+      'Watching a channel: swiping up slowly no longer goes to the previous channel instead of the next one.',
   'Computador: com mais de 200 listas, verifica 16 ao mesmo tempo em vez de 8.':
       'Computer: with more than 200 playlists, checks 16 at the same time instead of 8.',
   'As que funcionam estão em Ver TV.':
