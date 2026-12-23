@@ -119,11 +119,11 @@ void main() {
           theme: temaApp(),
           home: Scaffold(body: TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs, jogos: jogos))));
       await t.pump();
-      expect(find.text('Ligação'), findsOneWidget);
+      expect(find.text('Imagem e som'), findsOneWidget);
       expect(find.text('Jogos'), findsNothing);
     }, skip: soNaPartilha != null);
 
-    testWidgets('procura versões novas: «Procurar atualizações» nas Definições', (t) async {
+    testWidgets('procura versões novas: «Atualizações» nas Definições', (t) async {
       t.view.physicalSize = const Size(1200, 1800);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -138,10 +138,10 @@ void main() {
       await t.pumpWidget(MaterialApp(
           theme: temaApp(), home: Scaffold(body: TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs))));
       await t.pump();
-      await t.tap(find.text('Sobre e licenças'));
+      await t.tap(find.text('Ajuda e sobre'));
       await t.pump();
-      expect(find.text('Ver novidades'), findsOneWidget);
-      expect(find.text('Procurar atualizações'), findsOneWidget);
+      expect(find.text('Novidades'), findsOneWidget);
+      expect(find.text('Atualizações'), findsOneWidget);
     }, skip: soNaPartilha != null);
 
     test('procura nas releases de partilha, com o endereço descodificado só ao procurar', () async {

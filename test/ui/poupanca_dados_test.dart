@@ -172,7 +172,7 @@ void main() {
     });
   });
 
-  group('Definições › Ligação', () {
+  group('Definições › Geral', () {
     late Directory pasta;
     setUp(() => pasta = Directory.systemTemp.createTempSync('poupar_defs'));
     tearDown(() {
@@ -192,7 +192,7 @@ void main() {
       });
       await t.pumpWidget(appTelemovel(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs, android: true)));
       await t.pump(const Duration(milliseconds: 400));
-      await t.tap(find.text('Ligação'));
+      await t.tap(find.byKey(const ValueKey('categoria-geral')));
       await t.pump(const Duration(milliseconds: 400));
       return prefs;
     }

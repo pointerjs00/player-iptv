@@ -1,64 +1,52 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show SemanticsAction, Tristate;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:player_iptv/dados/novidades.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/dados/copia_seguranca.dart';
 import 'package:player_iptv/dados/guardar_ficheiro.dart';
+import 'package:player_iptv/dados/novidades.dart';
 import 'package:player_iptv/dados/preferencias.dart';
+import 'package:player_iptv/desporto/preferencias_jogos.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/conta.dart';
+import 'package:player_iptv/protocolos/protocolo.dart';
+import 'package:player_iptv/rede/http.dart';
 import 'package:player_iptv/ui/definicoes/linha_opcao.dart';
+import 'package:player_iptv/ui/definicoes/miniatura_formato.dart';
+import 'package:player_iptv/ui/definicoes/opcao.dart';
+import 'package:player_iptv/ui/definicoes/opcoes.dart';
 import 'package:player_iptv/ui/definicoes/tela_definicoes.dart';
-import 'package:player_iptv/ui/design/ecra.dart';
-import 'package:player_iptv/ui/inicio/tela_inicio.dart';
+import 'package:player_iptv/ui/design/design.dart';
+import 'package:player_iptv/ui/design/escala_interface.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 import 'package:player_iptv/ui/realce_foco.dart';
 import 'package:player_iptv/ui/tema.dart';
-import 'package:player_iptv/protocolos/protocolo.dart';
-import 'package:player_iptv/rede/http.dart';
 import 'package:player_iptv/verificar/estado.dart';
 import 'package:player_iptv/verificar/servico.dart';
 import 'package:player_iptv/verificar/verificador.dart';
 
-Widget _app(Widget w) => MaterialApp(theme: temaApp(), builder: (_, c) => TemaConformeRealce(child: c!), home: w);
+import 'ajuda_dpad.dart';
 
-/// Os textos dentro do widget com o foco (ou a dica, num botão só com ícone).
-String _focado() {
-  final no = FocusManager.instance.primaryFocus;
-  final ctx = no?.context;
-  if (ctx == null || no is FocusScopeNode) return '';
-  final textos = <String>[];
-  void visitar(Element e) {
-    if (e.widget case Text(:final data?)) textos.add(data);
-    e.visitChildren(visitar);
-  }
+/// A linha de uma opção.
+Finder _op(String chave) => find.byKey(ValueKey(chave));
 
-  (ctx as Element).visitChildren(visitar);
-  return textos.join(' | ');
-}
+/// Uma categoria na lista, pelo nome.
+Finder _cat(String nome) =>
+    find.byKey(ValueKey('categoria-${CategoriaDefinicoes.values.firstWhere((c) => c.titulo == nome).name}'));
 
-/// O foco está dentro do widget que o [finder] encontra?
-bool _focoEm(WidgetTester t, Finder finder) {
-  final ctx = FocusManager.instance.primaryFocus?.context;
-  if (ctx == null || finder.evaluate().isEmpty) return false;
-  final alvo = t.element(finder.first);
-  var dentro = false;
-  ctx.visitAncestorElements((a) {
-    if (a == alvo) dentro = true;
-    return !dentro;
-  });
-  return dentro;
-}
-
-/// O chip `rotulo` da linha `linha` (há "Desligado" em mais de uma linha).
-Finder _chip(String linha, String rotulo) => find.descendant(
-    of: find.widgetWithText(LinhaOpcao, linha), matching: find.widgetWithText(ChoiceChip, rotulo));
+/// A app na TV: a casca, a 80 %.
+Widget _naCasca(Preferencias p, Widget definicoes) => MaterialApp(
+    theme: temaApp(),
+    builder: (_, c) => TemaConformeRealce(child: EscalaInterface(escala: escalaCompacto, child: c!)),
+    home: TelaPrincipal(
+        inicial: Seccao.definicoes, verTv: const SizedBox(), gestor: const SizedBox(), definicoes: definicoes));
 
 /// Fica preso até ao fim do teste: o serviço continua ocupado.
 class _Preso extends Verificador {
@@ -77,12 +65,14 @@ void main() {
   late Biblioteca bib;
   late AreaGestor area;
   late Preferencias prefs;
+  late PreferenciasJogos jogos;
 
   setUp(() async {
     pasta = Directory.systemTemp.createTempSync('defs');
     bib = await Biblioteca.abrir(pasta);
     area = await AreaGestor.abrir(pasta);
     prefs = await Preferencias.abrir(pasta);
+    jogos = await PreferenciasJogos.abrir(pasta);
   });
   tearDown(() {
     try {
@@ -90,341 +80,304 @@ void main() {
     } on FileSystemException {/* Windows */}
   });
 
+  TelaDefinicoes tela(
+          {bool android = false,
+          EscolherCopia? escolher,
+          Future<ResultadoGuardar> Function(String, List<int>)? guardar,
+          ServicoVerificacao? servico}) =>
+      TelaDefinicoes(
+          biblioteca: bib, area: area, preferencias: prefs, jogos: jogos, android: android, escolherCopia: escolher,
+          guardarCopia: guardar, servico: servico);
+
   Future<void> abrir(WidgetTester t,
-      {EscolherCopia? escolher, Future<ResultadoGuardar> Function(String, List<int>)? guardar}) async {
-    t.view.physicalSize = const Size(1000, 2400);
+      {bool android = false,
+      EscolherCopia? escolher,
+      Future<ResultadoGuardar> Function(String, List<int>)? guardar,
+      ServicoVerificacao? servico}) async {
+    t.view.physicalSize = const Size(1200, 1400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(_app(TelaDefinicoes(
-        biblioteca: bib, area: area, preferencias: prefs, escolherCopia: escolher, guardarCopia: guardar)));
+    // no computador há «Tamanho da interface»
+    debugDefaultTargetPlatformOverride = android ? null : TargetPlatform.windows;
+    await t.pumpWidget(appTeste(tela(android: android, escolher: escolher, guardar: guardar, servico: servico)));
     await t.pump(const Duration(milliseconds: 400));
+    debugDefaultTargetPlatformOverride = null;
   }
 
   Future<void> categoria(WidgetTester t, String nome) async {
-    await t.tap(find.text(nome));
-    await t.pump();
+    await t.tap(_cat(nome));
+    await t.pumpAndSettle();
   }
 
-  testWidgets('as 5 categorias existem e cada opção está numa delas', (t) async {
+  Future<void> carregar(WidgetTester t, String chave) async {
+    await t.ensureVisible(_op(chave));
+    await t.tapAt(t.getTopLeft(_op(chave)) + const Offset(40, 24));
+    await t.pumpAndSettle();
+  }
+
+  Future<void> procurar(WidgetTester t, String texto) async {
+    await t.tap(find.byType(TextField));
+    await t.pump();
+    await t.enterText(find.byType(TextField), texto);
+    await t.pumpAndSettle();
+  }
+
+  /// Os títulos das opções à vista, de cima para baixo.
+  List<String> titulos(WidgetTester t) => [for (final l in t.widgetList<LinhaOpcao>(find.byType(LinhaOpcao))) l.opcao.titulo];
+  Finder valor(String chave, String texto) => find.descendant(of: _op(chave), matching: find.text(texto));
+
+  /// O que uma categoria deve mostrar neste ecrã.
+  List<Opcao> opcoes(BuildContext context, CategoriaDefinicoes c) => OpcoesDefinicoes(
+      p: prefs, b: bib, jogos: jogos, android: true, mudar: (f) => f(), avisoPlayer: () => null,
+      avisoListas: () => null, acoes: const AcoesDefinicoes()).de(context, c);
+
+  /// O texto de uma cópia de segurança com uma lista.
+  Future<String> copiaDeOutra(WidgetTester t) async => (await t.runAsync(() async {
+        final o = await Biblioteca.abrir(Directory.systemTemp.createTempSync('defs2'));
+        await o.adicionar([Importada(contaDeLinha('http://outro.com/c/ 00:1A:79:00:00:02')!)]);
+        return utf8.decode(codificarCopia(o, area, prefs));
+      }))!;
+
+  testWidgets('as categorias, com o resumo do que está escolhido, e nenhuma opção se perde', (t) async {
     await abrir(t);
-    for (final s in ['Imagem e som', 'Verificação', 'Ligação', 'Dados guardados', 'Sobre e licenças']) {
-      expect(find.text(s), findsOneWidget);
+    for (final (nome, resumo) in [
+      ('Geral', 'Português, vídeo no destaque'),
+      ('Imagem e som', 'Ajustar, recua no direto'),
+      ('Verificação', '8 ao mesmo tempo, para às 100'),
+      ('Jogos', 'FHD'),
+      ('Dados guardados', 'Cópia e estatísticas'),
+      ('Ajuda e sobre', 'Versão $versaoApp'),
+      ('Avançado', 'Para quando algo falha'),
+    ]) {
+      expect(find.descendant(of: _cat(nome), matching: find.text(resumo)), findsOneWidget, reason: nome);
     }
-    final opcoes = {
-      'Imagem e som': ['Desentrelaçamento', 'Descodificação por hardware', 'Formato da imagem', 'Volume ao abrir'],
-      'Verificação': ['Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal', 'Canais de teste'],
-      'Ligação': ['User-agent'],
-      'Dados guardados': ['Exportar cópia', 'Importar cópia'],
-      'Sobre e licenças': ['Ver novidades', 'Ver licenças'],
+    const opcoes = {
+      'Geral': ['Idioma · Language', 'Tamanho da interface', 'Vídeo no destaque'],
+      'Imagem e som': ['Formato da imagem', 'Volume ao abrir', 'Recuar no direto', 'Espaço para recuar'],
+      'Verificação': [
+        'Parar quando houver', 'Começar pelas mais prováveis', 'Saltar as que falharam há pouco',
+        'Voltar a testar as inconclusivas', 'Canais de teste', 'Tempo por canal', 'Tempo limite por lista',
+        'Listas ao mesmo tempo', 'Dar prioridade ao canal que vês',
+      ],
+      'Jogos': [
+        'Equipas favoritas', 'Competições', 'Mostrar jogos sem canal', 'Esconder resultados', 'Qualidade preferida',
+        'Canais que corrigiste à mão',
+      ],
+      'Dados guardados': [
+        'Exportar cópia', 'Importar cópia', 'Contar o tempo de visualização', 'Apagar as estatísticas',
+      ],
+      'Ajuda e sobre': ['Novidades', 'Atualizações', 'Licenças'],
+      'Avançado': ['Desentrelaçamento', 'Descodificação por hardware', 'User-agent', 'Repor o Avançado'],
     };
     for (final e in opcoes.entries) {
       await categoria(t, e.key);
-      for (final o in e.value) {
-        expect(find.text(o), findsOneWidget, reason: '${e.key}: $o');
-      }
+      expect(titulos(t), e.value, reason: e.key);
+      expect(t.takeException(), isNull, reason: e.key);
     }
   });
 
-  testWidgets('Sobre e licenças: os botões levam só a largura deles e o texto fica com o resto', (t) async {
-    await abrir(t);
-    await categoria(t, 'Sobre e licenças');
-    for (final (texto, botao) in [
-      ('O player usa o mpv e o ffmpeg (GPLv3).', 'Ver licenças'),
-      ('Ver se há uma versão nova da app e instalá-la.', 'Procurar atualizações'),
-    ]) {
-      final linha = find.ancestor(of: find.text(texto), matching: find.byType(LinhaOpcao));
-      final larguraLinha = t.getSize(linha).width;
-      final larguraBotao = t.getSize(find.ancestor(of: find.text(botao), matching: find.byType(OutlinedButton))).width;
-      final larguraTexto = t.getSize(find.ancestor(of: find.text(texto), matching: find.byType(TextoOpcao))).width;
-      // antes: um Align à volta do botão ocupava 75 % da linha e o texto partia-se em 3 ou 4 linhas
-      expect(larguraTexto, greaterThan(larguraLinha - larguraBotao - 80), reason: botao);
-    }
-  });
+  testWidgets('só no Android: motor, túnel e descodificação; só na TV: ajustar o ecrã; só no telemóvel: poupar dados',
+      (t) async {
+    await abrir(t, android: true);
+    await categoria(t, 'Avançado');
+    expect(titulos(t), containsAll(['Motor do player', 'Modo túnel', 'Descodificação no Android']));
+    await categoria(t, 'Geral');
+    expect(titulos(t), contains('Poupar dados móveis'));
+    await categoria(t, 'Imagem e som');
+    expect(titulos(t), isNot(contains('Ajustar o ecrã ao canal')));
+    expect(titulos(t), isNot(contains('Volume ao abrir')), reason: 'no telemóvel o volume é o do sistema');
 
-  testWidgets('Sobre e licenças: "Ver novidades" abre o histórico e Voltar fecha-o', (t) async {
-    await abrir(t);
-    await categoria(t, 'Sobre e licenças');
-    await t.tap(find.text('Ver novidades'));
-    await t.pumpAndSettle();
-    expect(find.text('Versão ${versoesComNovidades().first.versao}'), findsOneWidget);
-    expect(find.text(versoesComNovidades().first.itens.first), findsOneWidget);
-    await t.pageBack();
-    await t.pumpAndSettle();
-    expect(find.text('Ver novidades'), findsOneWidget);
-  });
-
-  testWidgets('Imagem e som: explica cada opção e a taxa do ecrã só aparece na Android TV', (t) async {
-    await abrir(t);
-    expect(find.text('Evita riscas nos canais entrelaçados. Automático só o liga quando é preciso.'), findsOneWidget);
-    expect(find.text('Mais leve. Desliga se a imagem falhar.'), findsOneWidget);
-    expect(find.text('Vale para todos os canais'), findsOneWidget);
-    expect(find.text('Ajustar a taxa do ecrã ao canal'), findsNothing);
-    for (final m in ['Automático', 'Ligado', 'Desligado']) {
-      expect(_chip('Desentrelaçamento', m), findsOneWidget);
-    }
-    // Android, mas não TV (telemóvel, tablet): também não
-    await t.pumpWidget(_app(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs, android: true)));
-    await t.pump();
-    expect(find.text('Ajustar a taxa do ecrã ao canal'), findsNothing);
     EcraTv.nativo = true;
     addTearDown(() => EcraTv.nativo = false);
-    await t.pumpWidget(_app(TelaDefinicoes(
-        key: const ValueKey('tv'), biblioteca: bib, area: area, preferencias: prefs, android: true)));
-    await t.pump();
-    expect(find.text('Ajustar a taxa do ecrã ao canal'), findsOneWidget);
-    expect(find.text('Evita soluços nas imagens (Android TV). Ao mudar, a TV pode ficar preta uns segundos.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await abrir(t, android: true);
+    await categoria(t, 'Imagem e som');
+    expect(titulos(t), containsAll(['Ajustar o ecrã ao canal', 'Volume ao abrir']));
+    await categoria(t, 'Geral');
+    expect(titulos(t), isNot(contains('Poupar dados móveis')));
   });
 
-  testWidgets('Android: "Motor do player" (ExoPlayer / mpv) e "Modo túnel"; no Windows não aparecem', (t) async {
+  testWidgets('escolher: o menu abre ao pé da linha, muda, fecha e diz quando vale', (t) async {
     await abrir(t);
-    expect(find.text('Motor do player'), findsNothing);
-    expect(find.text('Modo túnel'), findsNothing);
-    await t.pumpWidget(_app(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs, android: true)));
-    await t.pump();
-    expect(find.text('Motor do player'), findsOneWidget);
-    expect(find.text('Modo túnel'), findsOneWidget);
-    expect(find.text('Só em aparelhos que o suportam. Pode ajudar a fluidez; se a imagem falhar, desliga.'),
-        findsOneWidget);
-    final mpv = t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'mpv'));
-    expect(mpv.selected, isTrue, reason: 'no telemóvel o mpv é a omissão');
-    expect(t.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Modo túnel')).value, isFalse);
-    await t.tap(find.widgetWithText(SwitchListTile, 'Modo túnel'));
-    await t.pump();
-    expect(prefs.modoTunel, isTrue);
-    await t.tap(find.widgetWithText(ChoiceChip, 'ExoPlayer'));
-    await t.pump();
-    expect(prefs.motorAndroid, MotorAndroid.exoplayer);
-    expect(find.text('Guardado · vale a partir do próximo canal'), findsOneWidget);
-  });
-
-  testWidgets('Android com o ExoPlayer: as opções só do mpv ficam desativadas, com "só no motor mpv"', (t) async {
-    t.view.physicalSize = const Size(1000, 2400);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    prefs.motorAndroid = MotorAndroid.exoplayer;
-    await t.pumpWidget(_app(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs, android: true)));
-    await t.pump();
-    expect(find.text('só no motor mpv'), findsNWidgets(3));
-    for (final m in ['Automático', 'Ligado', 'Desligado']) {
-      expect(t.widget<ChoiceChip>(_chip('Desentrelaçamento', m)).onSelected, isNull, reason: m);
-    }
-    for (final m in ['Direta (recomendada)', 'Compatível']) {
-      expect(t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, m)).onSelected, isNull, reason: m);
-    }
-    expect(t.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Descodificação por hardware')).onChanged,
-        isNull);
-    await t.tap(_chip('Desentrelaçamento', 'Desligado'));
-    await t.pump();
-    expect(prefs.modoDesentrelacamento, ModoDesentrelacamento.automatico, reason: 'desativada: não muda');
-    // com o mpv voltam a estar ativas
-    await t.tap(find.widgetWithText(ChoiceChip, 'mpv'));
-    await t.pump();
-    expect(find.text('só no motor mpv'), findsNothing);
-    expect(t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Compatível')).onSelected, isNotNull);
-    expect(t.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Descodificação por hardware')).onChanged,
-        isNotNull);
-  });
-
-  testWidgets('Imagem e som: «Recuar no direto» e «Espaço reservado» (só com Armazenamento), em linhas', (t) async {
-    await abrir(t);
-    expect(find.widgetWithText(LinhaOpcao, 'Recuar no direto'), findsOneWidget);
-    const armazenamento =
-        'Grava o canal no armazenamento interno para poderes recuar e pausar. Apagado ao mudar de canal.';
-    expect(find.text(armazenamento), findsOneWidget, reason: 'a explicação é a da escolha');
-    expect(find.widgetWithText(LinhaOpcao, 'Espaço reservado'), findsOneWidget);
-    expect(find.text('Quanto do armazenamento interno se usa, no máximo.'), findsOneWidget);
-    for (final r in ['Armazenamento', 'Memória', 'Desligado']) {
-      expect(_chip('Recuar no direto', r), findsOneWidget, reason: r);
-    }
-    expect(t.widget<ChoiceChip>(_chip('Recuar no direto', 'Armazenamento')).selected, isTrue, reason: 'a omissão');
-    for (final g in ['1 GB', '2 GB', '3 GB']) {
-      expect(_chip('Espaço reservado', g), findsOneWidget, reason: g);
-    }
-    expect(t.widget<ChoiceChip>(_chip('Espaço reservado', '2 GB')).selected, isTrue, reason: 'a omissão');
-    await t.tap(_chip('Espaço reservado', '3 GB'));
-    await t.pump();
-    expect(prefs.reservaDiretoGb, 3);
-    expect(find.text('Guardado · vale a partir do próximo canal'), findsOneWidget);
-    // Memória e Desligado não gravam: o espaço reservado sai
-    await t.tap(_chip('Recuar no direto', 'Memória'));
-    await t.pump();
-    expect(prefs.recuoDireto, RecuoDireto.memoria);
-    expect(find.text('Espaço reservado'), findsNothing);
-    expect(find.text('Guarda os últimos minutos em memória (menos tempo, sem usar o armazenamento).'), findsOneWidget);
-    expect(find.text(armazenamento), findsNothing);
-    await t.tap(_chip('Recuar no direto', 'Desligado'));
-    await t.pump();
-    expect(prefs.recuoDireto, RecuoDireto.desligado);
-    expect(find.text('Espaço reservado'), findsNothing);
-    expect(find.text('Sem recuo no direto.'), findsOneWidget);
-    await t.tap(_chip('Recuar no direto', 'Armazenamento'));
-    await t.pump();
-    expect(find.text('Espaço reservado'), findsOneWidget);
-    expect((prefs.recuoDireto, prefs.reservaDiretoGb), (RecuoDireto.armazenamento, 3));
-  });
-
-  testWidgets('mudar uma opção confirma: "Guardado" (e, no player, que vale a partir do próximo canal)', (t) async {
-    await abrir(t);
-    await t.tap(_chip('Desentrelaçamento', 'Desligado'));
-    await t.pump();
-    expect(prefs.modoDesentrelacamento, ModoDesentrelacamento.desligado);
-    expect(find.text('Guardado · vale a partir do próximo canal'), findsOneWidget);
-    await categoria(t, 'Verificação');
-    await t.ensureVisible(find.text('DAZN 1'));
-    await t.pump();
-    await t.tap(find.text('DAZN 1'));
-    await t.pump();
-    expect(find.text('Guardado · vale para as próximas listas'), findsOneWidget);
-    expect(bib.canaisTeste, containsAll(['rtp1', 'dazn1']));
-    await categoria(t, 'Ligação');
-    await t.tap(find.byType(TextField)); // o campo só se escreve depois de tocado
-    await t.pump();
-    await t.enterText(find.byType(TextField), 'X/1');
+    await categoria(t, 'Avançado');
+    expect(valor('desentrelacamento', 'Automático'), findsOneWidget);
+    await carregar(t, 'desentrelacamento');
+    final linha = t.getRect(_op('desentrelacamento'));
+    final resposta = t.getRect(find.text('Desligado'));
+    expect(resposta.left, greaterThan(linha.center.dx), reason: 'ao pé da linha, à direita');
+    await t.tap(find.text('Desligado'));
     await t.pumpAndSettle();
-    expect(find.text('Guardado'), findsOneWidget);
-  });
-
-  /// Só com o comando: TAB na primeira categoria e DIREITA para a primeira opção, o
-  /// desentrelaçamento ("Automático"): no telemóvel o tamanho da interface não aparece.
-  Future<void> entrarNasOpcoes(WidgetTester t) async {
-    await t.sendKeyEvent(LogicalKeyboardKey.tab);
-    await t.pump();
-    expect(_focado(), 'Imagem e som');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump();
-    expect(_focoEm(t, find.widgetWithText(ChoiceChip, 'Automático')), isTrue);
-  }
-
-  testWidgets('D-pad: escolher «Memória» tira «Espaço reservado» e o foco fica no chip', (t) async {
-    await abrir(t);
-    await entrarNasOpcoes(t);
-    // desce (BAIXO) até à linha «Recuar no direto»
-    final vistos = <String>[];
-    for (var i = 0; i < 20 && !_focoEm(t, find.widgetWithText(LinhaOpcao, 'Recuar no direto')); i++) {
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await t.pump();
-      vistos.add(_focado());
-    }
-    expect(_focoEm(t, _chip('Recuar no direto', 'Armazenamento')), isTrue, reason: vistos.join(' / '));
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump();
-    expect(_focoEm(t, _chip('Recuar no direto', 'Memória')), isTrue);
-    await t.sendKeyEvent(LogicalKeyboardKey.select);
-    await t.pump();
-    expect(prefs.recuoDireto, RecuoDireto.memoria);
-    expect(find.text('Espaço reservado'), findsNothing);
-    expect(_focoEm(t, _chip('Recuar no direto', 'Memória')), isTrue, reason: 'o foco não se perde');
-  });
-
-  testWidgets('mudar uma opção não tira o foco do sítio', (t) async {
-    await abrir(t);
-    await entrarNasOpcoes(t);
-    for (var i = 0; i < 2; i++) {
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await t.pump();
-    }
-    await t.sendKeyEvent(LogicalKeyboardKey.select); // Desligado
-    await t.pump();
     expect(prefs.modoDesentrelacamento, ModoDesentrelacamento.desligado);
+    expect(valor('desentrelacamento', 'Desligado'), findsOneWidget);
+    expect(find.text('Sempre, mesmo sem ser preciso'), findsNothing, reason: 'o menu fechou');
     expect(find.text('Guardado · vale a partir do próximo canal'), findsOneWidget);
-    expect(_focoEm(t, _chip('Desentrelaçamento', 'Desligado')), isTrue);
+    // escolher o que já estava não diz nada; Esc fecha sem mudar
+    await t.pump(const Duration(seconds: 10));
+    await carregar(t, 'desentrelacamento');
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(prefs.modoDesentrelacamento, ModoDesentrelacamento.desligado);
+    expect(find.textContaining('Guardado'), findsNothing);
   });
 
-  testWidgets('no telemóvel: uma lista de categorias e cada uma abre a sua página', (t) async {
-    t.view.physicalSize = const Size(400, 800);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(_app(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs)));
-    await t.pump();
-    for (final s in ['Imagem e som', 'Verificação', 'Ligação', 'Dados guardados', 'Sobre e licenças']) {
-      expect(find.text(s), findsOneWidget);
-    }
-    expect(find.text('Desentrelaçamento'), findsNothing);
-    await t.tap(find.text('Verificação'));
-    await t.pump();
-    expect(find.text('Listas ao mesmo tempo'), findsOneWidget);
-    expect(find.text('Verificação'), findsOneWidget, reason: 'o título da página');
-    expect(find.text('Imagem e som'), findsNothing);
-    await t.tap(find.byTooltip('Voltar'));
-    await t.pump();
-    expect(find.text('Listas ao mesmo tempo'), findsNothing);
-    expect(find.text('Imagem e som'), findsOneWidget);
-  });
-
-  testWidgets('D-pad: ESQUERDA da opção vai à categoria e DIREITA volta à opção', (t) async {
+  testWidgets('os formatos da imagem mostram o que cada um faz', (t) async {
     await abrir(t);
-    await entrarNasOpcoes(t);
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight); // "Ligado"
-    await t.pump();
-    expect(_focoEm(t, find.widgetWithText(ChoiceChip, 'Ligado')), isTrue);
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft); // volta ao "Automático"
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft); // o primeiro: sai para a categoria
-    await t.pump();
-    expect(_focado(), 'Imagem e som');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump();
-    expect(_focoEm(t, find.widgetWithText(ChoiceChip, 'Automático')), isTrue, reason: 'volta à opção de onde saiu');
-    // um interruptor (o cartão todo): ESQUERDA também vai à categoria
-    for (var i = 0; i < 3 && !_focado().contains('Descodificação por hardware'); i++) {
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await t.pump();
-    }
-    expect(_focado(), contains('Descodificação por hardware'));
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await t.pump();
-    expect(_focado(), 'Imagem e som');
+    await categoria(t, 'Imagem e som');
+    await carregar(t, 'formato');
+    expect(find.byType(MiniaturaFormato), findsNWidgets(FormatoImagem.values.length));
+    await t.tap(find.text('Enche o ecrã e deforma'));
+    await t.pumpAndSettle();
+    expect(prefs.formato, FormatoImagem.esticar);
   });
 
-  testWidgets('o tempo limite muda com as setas e fica gravado', (t) async {
+  testWidgets('com o ExoPlayer, o que só o mpv tem não muda e diz porquê', (t) async {
+    prefs.motorAndroid = MotorAndroid.exoplayer;
+    await abrir(t, android: true);
+    await categoria(t, 'Avançado');
+    expect(find.text('Só com o motor mpv'), findsNWidgets(3));
+    await carregar(t, 'hardware');
+    await carregar(t, 'desentrelacamento');
+    expect((prefs.hardware, prefs.modoDesentrelacamento), (true, ModoDesentrelacamento.automatico));
+    expect(find.text('Só o liga quando é preciso'), findsNothing, reason: 'não abre o menu');
+    await carregar(t, 'motor');
+    await t.tap(find.text('Abre formatos que o outro não abre'));
+    await t.pumpAndSettle();
+    expect(prefs.motorAndroid, MotorAndroid.mpv);
+    await t.pump(const Duration(seconds: 10));
+    expect(find.text('Só com o motor mpv'), findsNothing);
+    await carregar(t, 'hardware');
+    expect(prefs.hardware, isFalse);
+  });
+
+  testWidgets('«Espaço para recuar» só aparece com o Armazenamento', (t) async {
+    await abrir(t);
+    await categoria(t, 'Imagem e som');
+    expect(_op('espaco-recuar'), findsOneWidget);
+    await carregar(t, 'recuar');
+    await t.tap(find.text('Memória'));
+    await t.pumpAndSettle();
+    expect(prefs.recuoDireto, RecuoDireto.memoria);
+    expect(_op('espaco-recuar'), findsNothing);
+  });
+
+  testWidgets('um deslizador muda com o rato e fica gravado', (t) async {
     await abrir(t);
     await categoria(t, 'Verificação');
-    expect(find.text('8 s'), findsOneWidget);
-    await t.tap(find.text('+').last);
+    final barra = find.descendant(of: _op('tempo-canal'), matching: find.byType(Slider));
+    final r = t.getRect(barra);
+    await t.tapAt(Offset(r.right - 13, r.center.dy));
     await t.pump();
-    final v = prefs.timeoutVerificacao;
-    expect(v, 9);
+    expect(prefs.timeoutVerificacao, Preferencias.maxTimeoutVerificacao);
     // a gravação é IO real com continuações na zona do teste: alterna-se entre as duas
     for (var i = 0; i < 25; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
       await t.pump();
     }
     final m = jsonDecode(File('${pasta.path}${Platform.pathSeparator}preferencias.json').readAsStringSync()) as Map;
-    expect(m['timeoutVerificacao'], v);
+    expect(m['timeoutVerificacao'], Preferencias.maxTimeoutVerificacao);
   });
 
-  testWidgets('durante uma verificação os canais e o tempo limite mudam e dizem que valem para as próximas',
-      (t) async {
+  testWidgets('os canais de teste: vários, mas pelo menos um; a verificar, valem para as próximas', (t) async {
     await t.runAsync(() => area.adicionar([Importada(contaDeLinha('http://a.com/c/ 00:1A:79:00:00:01')!)]));
     final s = ServicoVerificacao(bib, colecao: area, verificador: _Preso());
-    t.view.physicalSize = const Size(1000, 2400);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(
-        _app(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs, servico: s)));
-    await t.pump(const Duration(milliseconds: 400));
-    await t.tap(find.text('Verificação'));
+    await abrir(t, servico: s);
+    await categoria(t, 'Verificação');
+    s.verificar(area.listas.first); // o verificador fica preso: o serviço está ocupado
     await t.pump();
-    // com a verificação a decorrer (o verificador fica preso: o serviço está ocupado)
-    s.verificar(area.listas.first);
+    await carregar(t, 'canais-teste');
+    await t.tap(find.text('RTP 1').last);
     await t.pump();
-    expect(find.textContaining('Não se mudam'), findsNothing);
+    expect(bib.canaisTeste, ['rtp1'], reason: 'o último não se tira');
+    expect(find.text('Escolhe pelo menos um canal.'), findsOneWidget);
     await t.tap(find.text('DAZN 1'));
     await t.pump();
-    expect(bib.canaisTeste, contains('dazn1'));
-    final antes = prefs.timeoutVerificacao;
-    await t.tap(find.text('+').last);
-    await t.pump();
-    expect(prefs.timeoutVerificacao, isNot(antes));
+    expect(find.text('Feito'), findsOneWidget, reason: 'o menu fica aberto');
+    await t.tap(find.text('Feito'));
+    await t.pumpAndSettle();
+    expect(bib.canaisTeste, ['rtp1', 'dazn1']);
+    expect(valor('canais-teste', 'RTP 1, DAZN 1'), findsOneWidget);
+    expect(find.text('Guardado · vale para as próximas listas'), findsOneWidget);
   });
 
-  testWidgets('o user-agent escrito fica nas preferências', (t) async {
+  testWidgets('o user-agent guarda-se, e «Repor o Avançado» volta tudo ao início (e só isso)', (t) async {
+    prefs.volume = 40;
     await abrir(t);
-    await categoria(t, 'Ligação');
-    await t.ensureVisible(find.byType(TextField));
-    await t.tap(find.byType(TextField));
+    await categoria(t, 'Avançado');
+    await carregar(t, 'user-agent');
+    await t.tap(find.byType(TextField).last); // no Android, só depois de tocado é que se escreve
     await t.pump();
-    await t.enterText(find.byType(TextField), 'MeuPlayer/3');
-    expect(prefs.userAgent, 'MeuPlayer/3');
+    await t.enterText(find.byType(TextField).last, 'Teste/3');
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(prefs.userAgent, 'Teste/3');
+    expect(valor('user-agent', 'Teste/3'), findsOneWidget);
+    prefs.hardware = false;
+    await carregar(t, 'repor-avancado');
+    expect((prefs.userAgent, prefs.hardware, prefs.volume), ('', true, 40));
+    expect(find.text('Avançado reposto'), findsOneWidget);
+  });
+
+  testWidgets('Jogos: as competições, a qualidade e as equipas', (t) async {
+    await abrir(t);
+    await categoria(t, 'Jogos');
+    await carregar(t, 'competicoes');
+    expect(find.text('Ligas'), findsOneWidget);
+    await t.tap(find.text('Liga Portugal Betclic'));
+    await t.pump();
+    expect(jogos.competicoes, isNot(contains('liga-portugal')));
+    await t.tap(find.text('Feito'));
+    await t.pumpAndSettle();
+    await carregar(t, 'qualidade');
+    await t.tap(find.text('4K'));
+    await t.pumpAndSettle();
+    expect(jogos.qualidade.name, 'uhd');
+    await carregar(t, 'equipas');
+    await t.tap(find.widgetWithText(TextField, 'Nome da equipa'));
+    await t.pump();
+    await t.enterText(find.widgetWithText(TextField, 'Nome da equipa'), 'Benfica');
+    await t.tap(find.text('Adicionar'));
+    await t.pumpAndSettle();
+    expect(jogos.equipasFavoritas, ['Benfica']);
+    await t.tap(find.text('Tirar'));
+    await t.pumpAndSettle();
+    expect(jogos.equipasFavoritas, isEmpty);
+  });
+
+  group('pesquisa', () {
+    testWidgets('mostra as opções por categoria, com o que se procurou realçado, e mudam-se logo ali', (t) async {
+      await abrir(t);
+      await procurar(t, 'mostrar jogos');
+      expect(titulos(t), ['Mostrar jogos sem canal']);
+      final titulo = t.widgetList<Text>(find.descendant(of: _op('jogos-sem-canal'), matching: find.byType(Text))).first;
+      final realce = (titulo.textSpan! as TextSpan).children!.cast<TextSpan>()[1];
+      expect((realce.text, realce.style!.color), ('Mostrar jogos', Tokens.anelFoco));
+      await carregar(t, 'jogos-sem-canal');
+      expect(jogos.mostrarSemCanal, isFalse);
+      // sem acentos e pela explicação também
+      await procurar(t, 'desentrelacamento');
+      expect(titulos(t), ['Desentrelaçamento']);
+      await procurar(t, 'language');
+      expect(titulos(t), ['Idioma · Language']);
+    });
+
+    testWidgets('nada encontrado diz o que experimentar; escolher uma categoria limpa a pesquisa', (t) async {
+      await abrir(t);
+      await procurar(t, 'xyz');
+      expect(find.textContaining('Nada com esse nome'), findsOneWidget);
+      await categoria(t, 'Geral');
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '');
+      expect(titulos(t), contains('Vídeo no destaque'));
+    });
+  });
+
+  testWidgets('Ajuda e sobre: as novidades abrem o histórico e Voltar fecha-o', (t) async {
+    await abrir(t);
+    await categoria(t, 'Ajuda e sobre');
+    await carregar(t, 'novidades');
+    expect(find.text('Versão ${versoesComNovidades().first.versao}'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(_op('novidades'), findsOneWidget);
   });
 
   testWidgets('exportar guarda um .json com a biblioteca', (t) async {
@@ -437,8 +390,7 @@ void main() {
       return const ResultadoGuardar('Transferências/x.json');
     });
     await categoria(t, 'Dados guardados');
-    await t.ensureVisible(find.text('Exportar cópia'));
-    await t.tap(find.text('Exportar cópia'));
+    await t.tap(_op('exportar'));
     await t.pump();
     expect(nome, endsWith('.json'));
     expect(texto, contains('nxtbox.uk'));
@@ -449,8 +401,7 @@ void main() {
     await t.runAsync(() => bib.adicionar([Importada(contaDeLinha('http://nxtbox.uk/c/ 00:1A:79:00:00:01')!)]));
     await abrir(t, escolher: () async => 'isto não é uma cópia');
     await categoria(t, 'Dados guardados');
-    await t.ensureVisible(find.text('Importar cópia'));
-    await t.tap(find.text('Importar cópia'));
+    await t.tap(_op('importar'));
     await t.pump();
     await t.pump();
     expect(find.textContaining('Nada foi alterado'), findsOneWidget);
@@ -458,99 +409,293 @@ void main() {
   });
 
   testWidgets('importar pede confirmação e Cancelar não muda nada', (t) async {
-    final outra = (await t.runAsync(() async {
-      final o = await Biblioteca.abrir(Directory.systemTemp.createTempSync('defs2'));
-      await o.adicionar([Importada(contaDeLinha('http://outro.com/c/ 00:1A:79:00:00:02')!)]);
-      return o;
-    }))!;
-    final texto = utf8.decode(codificarCopia(outra, area, prefs));
+    final texto = await copiaDeOutra(t);
     await abrir(t, escolher: () async => texto);
     await categoria(t, 'Dados guardados');
-    await t.ensureVisible(find.text('Importar cópia'));
-    await t.tap(find.text('Importar cópia'));
-    await t.pumpAndSettle();
+    await carregar(t, 'importar');
     expect(find.text('Importar cópia de segurança'), findsOneWidget);
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
     expect(bib.listas, isEmpty);
-    await t.tap(find.text('Importar cópia'));
-    await t.pumpAndSettle();
+    await carregar(t, 'importar');
     await t.tap(find.widgetWithText(FilledButton, 'Juntar'));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pump();
     expect(bib.listas, hasLength(1));
   });
 
-  testWidgets('na TV: a secção Definições abre-se com o comando e o foco fica visível', (t) async {
-    t.view.physicalSize = const Size(1280, 800);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final textoCopia = (await t.runAsync(() async {
-      final o = await Biblioteca.abrir(Directory.systemTemp.createTempSync('defs3'));
-      await o.adicionar([Importada(contaDeLinha('http://outro.com/c/ 00:1A:79:00:00:02')!)]);
-      return utf8.decode(codificarCopia(o, area, prefs));
-    }))!;
-    await t.pumpWidget(MediaQuery(
-        data: const MediaQueryData(size: Size(1280, 800), navigationMode: NavigationMode.directional),
-        child: _app(TelaPrincipal(
-      verTv: TelaInicio(biblioteca: bib, area: area),
-      gestor: const SizedBox(),
-      definicoes: TelaDefinicoes(
-          biblioteca: bib, area: area, preferencias: prefs, escolherCopia: () async => textoCopia),
-    ))));
-    await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Desentrelaçamento'), findsNothing, reason: 'começa em Ver TV');
-    // só com setas: ESQUERDA até à barra, BAIXO até "Definições" e OK
-    expect(_focado(), 'Ir para o Gestor');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+  testWidgets('leitor de ecrã: o interruptor diz se está ligado e o número muda-se', (t) async {
+    final h = t.ensureSemantics();
+    await abrir(t);
+    await categoria(t, 'Verificação');
+    final s = t.getSemantics(find.descendant(of: _op('pausar-ao-ver'), matching: find.byType(Semantics)).first);
+    expect(s.getSemanticsData().flagsCollection.isToggled, Tristate.isTrue);
+    final n = t.getSemantics(find.descendant(of: _op('listas-ao-mesmo-tempo'), matching: find.byType(Semantics)).first);
+    expect(n.getSemanticsData().value, '8');
+    n.owner!.performAction(n.id, SemanticsAction.increase);
     await t.pump();
-    for (var i = 0; i < 4 && _focado() != 'Definições'; i++) {
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await t.pump();
+    expect(prefs.listasEmSimultaneo, 9);
+    h.dispose();
+  });
+
+  group('comando da TV', () {
+    Future<void> abrirTv(WidgetTester t, {EscolherCopia? escolher}) async {
+      ecraTvTeste(t);
+      await t.pumpWidget(_naCasca(prefs, tela(android: true, escolher: escolher)));
+      await t.pump(const Duration(milliseconds: 400));
     }
-    expect(_focado(), 'Definições');
-    await t.sendKeyEvent(LogicalKeyboardKey.enter);
-    await t.pumpAndSettle();
-    expect(find.text('Desentrelaçamento'), findsOneWidget);
-    // DIREITA entra na secção
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump();
-    // o foco entra no ecrã, na primeira categoria
-    expect(_focado(), 'Imagem e som');
-    // só com setas: BAIXO até "Dados guardados", DIREITA para as opções, até "Importar cópia" e OK
-    for (var i = 0; i < 4 && _focado() != 'Dados guardados'; i++) {
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await t.pump();
+
+    /// Da barra para a categoria à vista.
+    Future<void> entrar(WidgetTester t) async {
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      for (var i = 0; i < 6 && textosFocados() != 'Definições'; i++) {
+        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      }
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      expect(textosFocados(), startsWith('Geral'));
     }
-    expect(_focado(), 'Dados guardados');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+
+    testWidgets('entra-se na categoria, e não na pesquisa; ▼ mostra as outras; ▶ e ◀ vão e voltam', (t) async {
+      await abrirTv(t);
+      await entrar(t);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      expect(textosFocados(), startsWith('Imagem e som'));
+      expect(titulos(t), contains('Formato da imagem'), reason: 'basta o foco para se ver');
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      expect(textosFocados(), startsWith('Formato da imagem'));
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
+      expect(textosFocados(), startsWith('Imagem e som'));
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      expect(textosFocados(), startsWith('Ajustar o ecrã ao canal'), reason: 'volta à opção de onde saiu');
+    });
+
+    for (final c in CategoriaDefinicoes.values) {
+      testWidgets('${c.name}: ▼ passa por todas as opções, sem buracos, e ▲ volta ao topo', (t) async {
+        prefs.motorAndroid = MotorAndroid.exoplayer; // com opções desativadas pelo meio
+        await abrirTv(t);
+        await entrar(t);
+        for (var i = 0; i < c.index; i++) {
+          await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+        }
+        await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+        final vistas = <String>[textosFocados().split(' | ').first];
+        for (var i = 0; i < 20; i++) {
+          await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+          final f = textosFocados().split(' | ').first;
+          if (f == vistas.last) break;
+          vistas.add(f);
+          final foco = FocusManager.instance.primaryFocus!.rect;
+          expect(foco.top >= 0 && foco.bottom <= 540, isTrue, reason: '$f à vista: $foco');
+        }
+        final contexto = t.element(find.byType(TelaDefinicoes));
+        expect(vistas, [for (final o in opcoes(contexto, c)) o.titulo]);
+        for (var i = 1; i < vistas.length; i++) {
+          await teclaDpad(t, LogicalKeyboardKey.arrowUp);
+        }
+        expect(textosFocados(), startsWith(vistas.first));
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets('um número: OK abre o painel, ◀ ▶ mudam-no até aos limites e OK volta à linha', (t) async {
+      await abrirTv(t);
+      await entrar(t);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      for (var i = 0; i < 6; i++) {
+        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      }
+      expect(textosFocados(), startsWith('Tempo limite por lista'));
+      expect(find.byType(Slider), findsNothing);
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      expect(find.text('◀ ▶ mudam o valor. OK fecha.'), findsOneWidget);
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      expect(prefs.tempoLimiteLista, 40);
+      for (var i = 0; i < 6; i++) {
+        await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
+      }
+      expect(prefs.tempoLimiteLista, Preferencias.minTempoLimiteLista);
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      expect(find.text('◀ ▶ mudam o valor. OK fecha.'), findsNothing);
+      expect(textosFocados(), startsWith('Tempo limite por lista'));
+      expect(textosFocados(), contains('10 s'));
+    });
+
+    testWidgets('escolher: o foco está na resposta atual, OK escolhe e volta à linha; Voltar não muda', (t) async {
+      await abrirTv(t);
+      await entrar(t);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      for (var i = 0; i < 3; i++) {
+        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      }
+      expect(textosFocados(), startsWith('Recuar no direto'));
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      expect(textosFocados(), startsWith('Armazenamento'));
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(prefs.recuoDireto, RecuoDireto.armazenamento);
+      expect(textosFocados(), startsWith('Recuar no direto'));
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      expect(prefs.recuoDireto, RecuoDireto.memoria);
+      expect(textosFocados(), startsWith('Recuar no direto'), reason: 'o foco não se perde');
+      await t.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('pesquisa: ▼ vai ao primeiro resultado, ◀ volta à pesquisa e Voltar limpa-a', (t) async {
+      await abrirTv(t);
+      await entrar(t);
+      await teclaDpad(t, LogicalKeyboardKey.arrowUp);
+      await teclaDpad(t, LogicalKeyboardKey.select); // começa a escrever
+      await t.enterText(find.byType(TextField), 'copia');
+      await t.pump(const Duration(milliseconds: 300));
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      expect(textosFocados(), startsWith('Exportar cópia'));
+      await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
+      expect(FocusManager.instance.primaryFocus!.debugLabel, 'Procurar nas definições');
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '');
+      expect(titulos(t), contains('Vídeo no destaque'));
+    });
+
+    testWidgets('as equipas: o campo só escreve com OK, e tirar uma não perde o foco', (t) async {
+      jogos.equipasFavoritas = ['Porto'];
+      await abrirTv(t);
+      await entrar(t);
+      for (var i = 0; i < 3; i++) {
+        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      }
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      EditableText campo() => t.widget<EditableText>(
+          find.descendant(of: find.widgetWithText(TextField, 'Nome da equipa'), matching: find.byType(EditableText)));
+      expect(campo().focusNode.hasPrimaryFocus, isTrue);
+      expect(campo().readOnly, isTrue, reason: 'só com o foco o teclado não aparece');
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      expect(campo().readOnly, isFalse);
+      await t.enterText(find.widgetWithText(TextField, 'Nome da equipa'), 'Benfica');
+      await teclaDpad(t, LogicalKeyboardKey.enter); // Enter físico junta-a
+      expect(jogos.equipasFavoritas, ['Porto', 'Benfica']);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      expect(textosFocados(), startsWith('Porto'));
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      expect(jogos.equipasFavoritas, ['Benfica']);
+      expect(campo().focusNode.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('importar uma cópia só com o comando; no fim o foco está na linha', (t) async {
+      final texto = await copiaDeOutra(t);
+      await abrirTv(t, escolher: () async => texto);
+      await entrar(t);
+      for (var i = 0; i < 4; i++) {
+        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      }
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+      expect(textosFocados(), startsWith('Importar cópia'));
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      await t.pumpAndSettle();
+      expect(textosFocados(), 'Cancelar', reason: 'o mais seguro');
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+      expect(textosFocados(), 'Juntar');
+      await teclaDpad(t, LogicalKeyboardKey.select);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pumpAndSettle();
+      expect(bib.listas, hasLength(1));
+      expect(textosFocados(), startsWith('Importar cópia'));
+    });
+  });
+
+  testWidgets('na TV (960×540, a 80 %), com a letra do sistema a 1,5x, nada transborda', (t) async {
+    ecraTvTeste(t);
+    t.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpWidget(_naCasca(prefs, tela(android: true)));
     await t.pump();
-    final botaoImportar = find.widgetWithText(OutlinedButton, 'Importar cópia');
-    // "Exportar cópia" e "Importar cópia" estão lado a lado: DIREITA
-    expect(_focoEm(t, find.widgetWithText(FilledButton, 'Exportar cópia')), isTrue);
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump();
-    expect(_focoEm(t, botaoImportar), isTrue);
-    await t.sendKeyEvent(LogicalKeyboardKey.select);
-    await t.pumpAndSettle();
-    // o diálogo abre com o foco em "Cancelar" (o mais seguro)
-    expect(find.text('Importar cópia de segurança'), findsOneWidget);
-    expect(_focoEm(t, find.widgetWithText(TextButton, 'Cancelar')), isTrue);
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await t.pump();
-    expect(_focoEm(t, find.widgetWithText(FilledButton, 'Juntar')), isTrue);
-    await t.sendKeyEvent(LogicalKeyboardKey.select);
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
-    await t.pumpAndSettle();
-    expect(bib.listas, hasLength(1));
-    // depois do diálogo o foco volta ao ecrã (não se perde)
-    expect(FocusManager.instance.primaryFocus?.context, isNotNull);
-    expect(_focoEm(t, botaoImportar), isTrue);
-    // Voltar: de volta a Ver TV
-    await t.binding.handlePopRoute();
-    await t.pumpAndSettle();
-    expect(find.text('Desentrelaçamento'), findsNothing);
-    expect(find.textContaining('OUTRO'), findsOneWidget, reason: 'Ver TV com a lista importada');
+    for (final c in CategoriaDefinicoes.values) {
+      await t.ensureVisible(_cat(c.titulo));
+      await categoria(t, c.titulo);
+      expect(t.takeException(), isNull, reason: c.name);
+    }
+  });
+
+  group('no telemóvel', () {
+    Future<void> abrirTelemovel(WidgetTester t, {double letra = 1}) async {
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      t.platformDispatcher.textScaleFactorTestValue = letra;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await t.pumpWidget(appTeste(tela(android: true)));
+      await t.pump();
+      debugDefaultTargetPlatformOverride = null;
+    }
+
+    testWidgets('uma lista de categorias; cada uma abre a sua página e Voltar volta', (t) async {
+      await abrirTelemovel(t);
+      expect(titulos(t), isEmpty);
+      await categoria(t, 'Verificação');
+      expect(titulos(t), contains('Parar quando houver'));
+      expect(_cat('Geral'), findsNothing);
+      await t.tap(find.byTooltip('Voltar'));
+      await t.pumpAndSettle();
+      expect(titulos(t), isEmpty);
+      expect(_cat('Geral'), findsOneWidget);
+    });
+
+    testWidgets('escolher abre uma folha de baixo', (t) async {
+      await abrirTelemovel(t);
+      await categoria(t, 'Imagem e som');
+      await carregar(t, 'recuar');
+      expect(find.byKey(const Key('pega-folha')), findsOneWidget);
+      await t.tap(find.text('Memória'));
+      await t.pumpAndSettle();
+      expect(prefs.recuoDireto, RecuoDireto.memoria);
+      expect(find.byKey(const Key('pega-folha')), findsNothing);
+    });
+
+    testWidgets('sem o tamanho da interface (não faria nada)', (t) async {
+      await abrirTelemovel(t);
+      await categoria(t, 'Geral');
+      expect(titulos(t), isNot(contains('Tamanho da interface')));
+    });
+
+    for (final letra in [1.0, 1.3, 2.0]) {
+      testWidgets('letra a $letra: nada transborda em nenhuma página nem painel', (t) async {
+        await abrirTelemovel(t, letra: letra);
+        for (final c in CategoriaDefinicoes.values) {
+          await t.scrollUntilVisible(_cat(c.titulo), 150, scrollable: find.byType(Scrollable).first);
+          await t.ensureVisible(_cat(c.titulo));
+          await t.pumpAndSettle();
+          await categoria(t, c.titulo);
+          final contexto = t.element(find.byType(TelaDefinicoes));
+          for (final o in opcoes(contexto, c)) {
+            await t.scrollUntilVisible(_op(o.chave), 200, scrollable: find.byType(Scrollable).first);
+            await t.pump();
+            expect(t.getSize(_op(o.chave)).height, greaterThanOrEqualTo(48));
+            if (o is OpcaoInterruptor || o is OpcaoAcao) continue;
+            await t.ensureVisible(_op(o.chave));
+            await t.pumpAndSettle();
+            await t.tapAt(t.getTopLeft(_op(o.chave)) + const Offset(40, 24));
+            await t.pumpAndSettle();
+            expect(t.takeException(), isNull, reason: o.chave);
+            await t.binding.handlePopRoute();
+            await t.pumpAndSettle();
+          }
+          expect(t.takeException(), isNull, reason: c.name);
+          await t.tap(find.byTooltip('Voltar'));
+          await t.pumpAndSettle();
+        }
+      });
+    }
   });
 }

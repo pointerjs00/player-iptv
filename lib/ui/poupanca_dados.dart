@@ -1,4 +1,4 @@
-/// Poupar dados móveis (Definições › Ligação): no telemóvel Android, com dados móveis ou numa
+/// Poupar dados móveis (Definições › Geral): no telemóvel Android, com dados móveis ou numa
 /// rede limitada, a app pergunta antes do que pode gastar muitos dados.
 library;
 
@@ -128,7 +128,7 @@ class PoupancaDados {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Agora não'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(botao)),
         ],
-        child: Text(tr('Podes desligar este aviso em Definições › Ligação › Poupar dados móveis.'),
+        child: Text(tr('Podes desligar este aviso em Definições › Geral › Poupar dados móveis.'),
             style: const TextStyle(fontSize: 13, color: Tokens.texto2)),
       ),
     );

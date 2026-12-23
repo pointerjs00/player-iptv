@@ -343,7 +343,7 @@ void main() {
       } on FileSystemException {/* Windows */}
     });
 
-    testWidgets('«Sobre»: «Procurar atualizações» procura e mostra o resultado', (t) async {
+    testWidgets('«Atualizações» procura e mostra o resultado', (t) async {
       ecraTvTeste(t, altura: 1080);
       final bib = (await t.runAsync(() => Biblioteca.abrir(pasta)))!;
       final area = (await t.runAsync(() => AreaGestor.abrir(pasta)))!;
@@ -359,9 +359,9 @@ void main() {
         ),
       ));
       await t.pump();
-      await t.tap(find.text('Sobre e licenças'));
+      await t.tap(find.text('Ajuda e sobre'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Procurar atualizações'));
+      await t.tap(find.byKey(const ValueKey('atualizacoes')));
       await t.pumpAndSettle();
       expect(find.text('Estás na versão mais recente (1.0.28).'), findsOneWidget);
     });

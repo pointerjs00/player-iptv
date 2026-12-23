@@ -155,7 +155,7 @@ void main() {
     });
   });
 
-  group('Definições › Imagem e som', () {
+  group('Definições › Geral', () {
     late Directory pasta;
     late Biblioteca bib;
     late AreaGestor area;
@@ -173,36 +173,27 @@ void main() {
       } on FileSystemException {/* Windows */}
     });
 
-    testWidgets('«Tamanho da interface» é a primeira opção; mudar aplica logo e o foco fica na opção', (t) async {
+    testWidgets('«Tamanho da interface»: mudar aplica logo e o foco fica na opção', (t) async {
       ecraTvTeste(t, largura: 1280, altura: 720);
       await t.pumpWidget(_appPrefs(prefs, TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs)));
       await t.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Tamanho da interface'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'Compacto'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'Normal'), findsOneWidget);
-      expect(t.getRect(find.text('Tamanho da interface')).top, lessThan(t.getRect(find.text('Desentrelaçamento')).top),
-          reason: 'a primeira opção');
       // a 80 %: a janela de 1280 lógicos é desenhada como se tivesse 1600
       expect(MediaQuery.sizeOf(t.element(find.text('Tamanho da interface'))).width, 1600);
 
-      // só com o comando: a categoria, DIREITA (Compacto), DIREITA (Normal), OK
-      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      // só com o comando: a linha, OK, BAIXO (Normal), OK
+      Focus.of(t.element(find.text('Tamanho da interface'))).requestFocus();
       await t.pump();
-      expect(textosFocados(), 'Imagem e som');
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await t.pump();
+      await teclaDpad(t, LogicalKeyboardKey.select);
       expect(textosFocados(), contains('Compacto'));
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await t.pump();
+      await teclaDpad(t, LogicalKeyboardKey.arrowDown);
       expect(textosFocados(), contains('Normal'));
-      await t.sendKeyEvent(LogicalKeyboardKey.select);
-      await t.pump();
+      await teclaDpad(t, LogicalKeyboardKey.select);
 
       expect(prefs.tamanhoInterface, TamanhoInterface.normal);
-      expect(find.text('Guardado'), findsOneWidget);
       expect(MediaQuery.sizeOf(t.element(find.text('Tamanho da interface'))).width, 1280, reason: 'aplicou logo');
-      expect(textosFocados(), contains('Normal'), reason: 'o foco fica na opção');
+      expect(textosFocados(), startsWith('Tamanho da interface'), reason: 'o foco fica na opção');
     });
   });
 }

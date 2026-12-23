@@ -7,7 +7,6 @@ import 'package:player_iptv/desporto/servico_jogos.dart';
 import 'package:player_iptv/ui/design/design.dart';
 import 'package:player_iptv/ui/jogos/linha_jogo.dart';
 import 'package:player_iptv/ui/jogos/painel_jogo.dart';
-import 'package:player_iptv/ui/definicoes/secao_jogos.dart';
 
 import 'ajuda_dpad.dart';
 import 'jogos_apoio.dart';
@@ -77,14 +76,6 @@ void main() {
     a.aplicar({});
     expect(a.esconderResultados, isFalse);
     await a.guardar();
-  });
-
-  testWidgets('o interruptor está nas Definições dos Jogos', (t) async {
-    await montar(t);
-    await t.pumpWidget(appTeste(Scaffold(body: SingleChildScrollView(child: SecaoJogos(preferencias: m.prefs)))));
-    await t.tap(find.text('Esconder resultados'));
-    await t.pump();
-    expect(m.prefs.esconderResultados, isTrue);
   });
 
   testWidgets('mudar de dia: os jogos entram do lado para onde se vai', (t) async {

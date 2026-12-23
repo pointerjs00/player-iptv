@@ -9,24 +9,22 @@ import '../../dados/biblioteca.dart';
 import '../../dados/copia_seguranca.dart';
 import '../../dados/estatisticas.dart';
 import '../../dados/guardar_ficheiro.dart';
-import '../../dados/novidades.dart';
 import '../../dados/preferencias.dart';
 import '../../edicao.dart';
 import '../../desporto/preferencias_jogos.dart';
 import '../../marca.dart';
+import '../../modelo/canal.dart' show semAcentos;
 import '../../rede/http.dart';
 import '../../verificar/servico.dart';
 import '../campo_tv.dart';
 import '../design/design.dart';
-import '../design/escala_interface.dart';
 import '../design/mensagens.dart';
-import '../player/configuracao_mpv.dart';
 import '../atualizar/fluxo_atualizar.dart';
 import '../novidades.dart';
 import '../principal/tela_principal.dart';
 import 'linha_opcao.dart';
-import 'opcoes_verificacao.dart';
-import 'secao_jogos.dart';
+import 'opcao.dart';
+import 'opcoes.dart';
 import '../escolher_ficheiros.dart';
 import '../realce_foco.dart';
 import '../../idioma/idioma.dart';
@@ -46,34 +44,9 @@ Future<String?> _escolherCopiaNativo() async {
   return utf8.decode(bytes, allowMalformed: true);
 }
 
-/// As categorias das Definições: cada opção está numa delas.
-enum _Categoria {
-  imagemSom('Imagem e som', Icons.tune_rounded),
-  verificacao('Verificação', Icons.timer_outlined),
-  ligacao('Ligação', Icons.wifi_rounded),
-  jogos('Jogos', Icons.sports_soccer_rounded),
-  copia('Dados guardados', Icons.save_outlined),
-  // em português diz também "Language", para quem procura o inglês
-  idioma('Idioma · Language', Icons.translate_rounded),
-  sobre('Sobre e licenças', Icons.info_outline_rounded);
-
-  const _Categoria(this._titulo, this.icone);
-  final String _titulo;
-  String get titulo => tr(_titulo);
-  final IconData icone;
-}
-
-/// O que se diz ao mudar uma opção: as do player só valem a partir do próximo canal.
-String get _guardado => tr('Guardado');
-/// A verificação lê as definições ao começar cada lista: o que muda vale para as que ainda não começaram.
-String get _guardadoListas => tr('Guardado · vale para as próximas listas');
-String get _guardadoPlayer => tr('Guardado · vale a partir do próximo canal');
-
-/// A nota das opções que só o mpv tem, com o ExoPlayer escolhido.
-String get _soNoMpv => tr('só no motor mpv');
-
-/// Definições por categorias (a lista à esquerda, as opções da categoria à direita; no telemóvel,
-/// uma lista que abre cada categoria). Cada opção explica-se e grava logo ao mudar.
+/// Definições por categorias, com pesquisa: a lista à esquerda e a página da categoria à direita; no
+/// telemóvel, uma lista que abre cada categoria. Cada opção (ver [OpcoesDefinicoes]) mostra o valor
+/// que tem e grava logo ao mudar.
 class TelaDefinicoes extends StatefulWidget {
   const TelaDefinicoes({
     super.key,
@@ -116,50 +89,99 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
   /// A partir desta largura a lista de categorias fica ao lado das opções.
   static const _larguraDuasColunas = 640.0;
 
-  late final _ua = TextEditingController(text: widget.preferencias.userAgent);
   bool _ocupado = false;
-  _Categoria _cat = _Categoria.imagemSom;
+  CategoriaDefinicoes _cat = CategoriaDefinicoes.geral;
 
   /// Estreito: a categoria está aberta (senão vê-se a lista de categorias).
   bool _aberta = false;
   bool _estreito = false;
 
-  final _focosCat = [for (final c in _Categoria.values) FocusNode(debugLabel: 'Categoria ${c.name}')];
+  final _focosCat = [for (final c in CategoriaDefinicoes.values) FocusNode(debugLabel: 'Categoria ${c.name}')];
 
   /// A área das opções (não recebe foco: serve para saber onde ele está).
   final _focoPainel = FocusNode(debugLabel: 'Opções', canRequestFocus: false, skipTraversal: true);
+  final _pesquisa = TextEditingController();
+  final _focoPesquisa = FocusNode(debugLabel: 'Procurar nas definições');
+
+  /// O que se procura, já sem acentos ('' = nada).
+  String _q = '';
 
   /// A opção onde se estava ao ir para a categoria (DIREITA volta a ela).
   FocusNode? _ultimaOpcao;
-  VoidCallback? _tirarVoltar;
+  VoidCallback? _tirarVoltar, _tirarEntrar;
 
   Preferencias get _p => widget.preferencias;
-
-  /// As categorias à vista («Jogos» só com as preferências dele).
-  List<_Categoria> get _categorias => [for (final c in _Categoria.values) if (c != _Categoria.jogos || (!edicaoPartilha && widget.jogos != null)) c];
   bool get _android => widget.android ?? Platform.isAndroid;
+
+  late final _fonte = FonteOpcoes(
+      Listenable.merge([_p, widget.biblioteca, if (!edicaoPartilha && widget.jogos != null) widget.jogos!]),
+      (context) => _opcoes.todas(context));
+
+  OpcoesDefinicoes get _opcoes => OpcoesDefinicoes(
+        p: _p,
+        b: widget.biblioteca,
+        jogos: edicaoPartilha ? null : widget.jogos,
+        android: _android,
+        mudar: _mudar,
+        // as opções do player só valem a partir do próximo canal; a verificação lê-as ao começar cada
+        // lista: o que muda vale para as que ainda não começaram
+        avisoPlayer: () => tr('Guardado · vale a partir do próximo canal'),
+        avisoListas: () => widget.servico?.ocupado ?? false ? tr('Guardado · vale para as próximas listas') : null,
+        acoes: AcoesDefinicoes(
+          exportar: _ocupado ? null : _exportar,
+          importar: _ocupado ? null : _importar,
+          apagarEstatisticas: _apagarEstatisticas,
+          limparAssociacoes: () {
+            widget.jogos?.limparAssociacoes();
+            _aviso(tr('Correções apagadas'), tipo: MensagemTipo.sucesso);
+          },
+          novidades: () => abrirNovidades(context),
+          atualizacoes: () => procurarAtualizacoes(context, a: widget.atualizador),
+          licencas: () => showLicensePage(context: context, applicationName: nomeApp),
+          reporAvancado: () {
+            _mudar(_p.reporAvancado);
+            _aviso(tr('Avançado reposto'), tipo: MensagemTipo.sucesso);
+          },
+        ),
+      );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _tirarVoltar ??= TelaPrincipal.aoVoltar(context, _voltar);
+    // entra-se na categoria à vista, e não na pesquisa que está por cima dela
+    _tirarEntrar ??= TelaPrincipal.aoEntrar(context, () => _focosCat[_cat.index].requestFocus());
   }
 
   @override
   void dispose() {
     _tirarVoltar?.call();
-    _ua.dispose();
-    for (final f in [..._focosCat, _focoPainel]) {
+    _tirarEntrar?.call();
+    _pesquisa.dispose();
+    for (final f in [..._focosCat, _focoPainel, _focoPesquisa]) {
       f.dispose();
     }
     super.dispose();
   }
 
-  /// Voltar, com uma categoria aberta no telemóvel, volta à lista de categorias.
+  /// Voltar: com uma categoria aberta no telemóvel, volta à lista de categorias; com uma pesquisa,
+  /// limpa-a.
   bool _voltar() {
+    if (_q.isNotEmpty) {
+      _limparPesquisa();
+      return true;
+    }
     if (!_aberta || !_estreito) return false;
     _fechar();
     return true;
+  }
+
+  void _limparPesquisa() {
+    setState(() {
+      _pesquisa.clear();
+      _q = '';
+    });
+    _focoPesquisa.requestFocus();
   }
 
   void _fechar() {
@@ -170,11 +192,13 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
     });
   }
 
-  void _escolher(_Categoria c, {bool abrir = false}) {
-    if (c == _cat && (!abrir || _aberta)) return;
+  void _escolher(CategoriaDefinicoes c, {bool abrir = false}) {
+    if (c == _cat && _q.isEmpty && (!abrir || _aberta)) return;
     setState(() {
-      if (c != _cat) _ultimaOpcao = null;
+      _ultimaOpcao = null;
       _cat = c;
+      _q = '';
+      _pesquisa.clear();
       if (abrir) _aberta = true;
     });
   }
@@ -184,11 +208,21 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
     mostrarMensagem(context, texto, tipo: tipo);
   }
 
-  /// Muda uma opção, grava e confirma ("Guardado"). Não mexe no foco.
-  void _mudou(VoidCallback f, {bool player = false, String? mensagem}) {
+  /// Muda uma opção e grava. Não mexe no foco.
+  void _mudar(VoidCallback f) {
     f();
     _p.guardar().catchError((Object _) {}); // as chaves ficam por gravar e voltam a tentar-se
-    if (mounted) mostrarMensagem(context, mensagem ?? (player ? _guardadoPlayer : _guardado), tipo: MensagemTipo.sucesso);
+  }
+
+  Future<void> _apagarEstatisticas() async {
+    final ok = await confirmar(context,
+        icone: Icons.delete_outline_rounded,
+        titulo: tr('Apagar as estatísticas?'),
+        texto: tr('O tempo de visualização guardado neste aparelho é apagado. Não se pode desfazer.'),
+        acao: tr('Apagar'));
+    if (!ok || !mounted) return;
+    await Estatisticas.atual.apagar();
+    _aviso(tr('Estatísticas apagadas'), tipo: MensagemTipo.sucesso);
   }
 
   Future<void> _exportar() async {
@@ -225,7 +259,6 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
           jogos: edicaoPartilha ? null : widget.jogos);
       _aviso(tr('Cópia importada: {0} em Ver TV, {1} no Gestor{2}{3}.', [r.listasPlayer, r.listasGestor, r.atualizadas > 0 ? tr(', {0} atualizadas', [r.atualizadas]) : '', r.removidas > 0 ? tr(', {0} removidas', [r.removidas]) : '']),
           tipo: MensagemTipo.sucesso);
-      _ua.text = _p.userAgent;
     } on ErroCopia catch (e) {
       _aviso(e.alterou ? e.mensagem : tr('{0} Nada foi alterado.', [e.mensagem]), tipo: MensagemTipo.erro);
     } on SemEscolhaDeFicheiros catch (e) {
@@ -275,21 +308,31 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
 
   // ---- teclado / comando ----
 
-  bool _haMais(FocusNode atual, bool Function(Rect o, Rect r) conta) => _focoPainel.traversalDescendants.any((n) {
-        if (n == atual || !n.canRequestFocus || n.skipTraversal || n.context == null) return false;
-        return conta(n.rect, atual.rect);
-      });
+  /// A opção mais acima à vista.
+  FocusNode? _primeiraOpcao() {
+    FocusNode? alvo;
+    for (final n in _focoPainel.traversalDescendants) {
+      if (!n.canRequestFocus || n.skipTraversal || n.context == null) continue;
+      if (alvo == null || n.rect.top < alvo.rect.top) alvo = n;
+    }
+    return alvo;
+  }
 
-  /// ESQUERDA numa opção sem mais nada à esquerda: vai à categoria.
+  /// ESQUERDA numa opção (cada linha é uma só): vai à categoria ou, a procurar, à pesquisa. BAIXO na
+  /// última fica nela.
   KeyEventResult _teclaPainel(FocusNode _, KeyEvent e) {
-    if (e is KeyUpEvent || _estreito || e.logicalKey != LogicalKeyboardKey.arrowLeft) return KeyEventResult.ignored;
+    if (e is KeyUpEvent || _estreito) return KeyEventResult.ignored;
     final atual = FocusManager.instance.primaryFocus;
     if (atual == null || !atual.ancestors.contains(_focoPainel)) return KeyEventResult.ignored;
-    if (_haMais(atual, (o, r) => o.center.dx <= r.left && o.top < r.bottom && o.bottom > r.top)) {
-      return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
+      // na última, fica: a procura direcional saltava para as categorias
+      final ha = _focoPainel.traversalDescendants
+          .any((n) => n.canRequestFocus && !n.skipTraversal && n.context != null && n.rect.top >= atual.rect.bottom);
+      return ha ? KeyEventResult.ignored : KeyEventResult.handled;
     }
+    if (e.logicalKey != LogicalKeyboardKey.arrowLeft) return KeyEventResult.ignored;
     _ultimaOpcao = atual;
-    _focosCat[_cat.index].requestFocus();
+    (_q.isEmpty ? _focosCat[_cat.index] : _focoPesquisa).requestFocus();
     return KeyEventResult.handled;
   }
 
@@ -297,375 +340,259 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
   KeyEventResult _teclaCategorias(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent || _estreito || e.logicalKey != LogicalKeyboardKey.arrowRight) return KeyEventResult.ignored;
     final antes = _ultimaOpcao;
-    FocusNode? alvo = antes != null &&
-            antes.context?.mounted == true &&
-            antes.canRequestFocus &&
-            antes.ancestors.contains(_focoPainel)
-        ? antes
-        : null;
-    if (alvo == null) {
-      for (final n in _focoPainel.traversalDescendants) {
-        if (!n.canRequestFocus || n.skipTraversal || n.context == null) continue;
-        final m = alvo?.rect;
-        if (m == null || n.rect.top < m.top - 4 || ((n.rect.top - m.top).abs() <= 4 && n.rect.left < m.left)) alvo = n;
-      }
-    }
+    final volta = antes != null &&
+        antes.context?.mounted == true &&
+        antes.canRequestFocus &&
+        antes.ancestors.contains(_focoPainel);
+    final alvo = volta ? antes : _primeiraOpcao();
     if (alvo == null) return KeyEventResult.ignored;
     alvo.requestFocus();
     return KeyEventResult.handled;
   }
 
+  /// BAIXO na pesquisa, com resultados: o primeiro deles.
+  bool _descerAosResultados() {
+    final alvo = _q.isEmpty ? null : _primeiraOpcao();
+    alvo?.requestFocus();
+    return alvo != null;
+  }
+
   // ---- peças ----
 
-  /// Uma opção: uma linha simples (ver [LinhaOpcao]). Com `nota` está desativada (a nota diz
-  /// porquê) e é a linha que recebe o foco (ver [_desativada]).
-  Widget _opcao(String titulo, String explicacao, {Widget? controlo, bool empilhar = false, String? nota}) =>
-      _desativada(
-          nota != null,
-          LinhaOpcao(titulo: titulo, explicacao: explicacao, controlo: controlo, empilhar: empilhar, nota: nota));
-
-  /// Uma opção desativada continua a receber o foco (no comando, CIMA/BAIXO passam por ela e lê-se
-  /// a nota; sem isso, várias seguidas deixavam um buraco que a procura direcional não salta).
-  Widget _desativada(bool sim, Widget linha) => !sim
-      ? linha
-      : RealceFoco(
-          raio: Tokens.raioBotao,
-          construir: (context, aoMudarFoco) => Focus(onFocusChange: aoMudarFoco, child: linha),
-        );
-
-  Future<void> _apagarEstatisticas() async {
-    final ok = await confirmar(context,
-        icone: Icons.delete_outline_rounded,
-        titulo: tr('Apagar as estatísticas?'),
-        texto: tr('O tempo de visualização guardado neste aparelho é apagado. Não se pode desfazer.'),
-        acao: tr('Apagar'));
-    if (!ok || !mounted) return;
-    await Estatisticas.atual.apagar();
-    if (mounted) mostrarMensagem(context, tr('Estatísticas apagadas'), tipo: MensagemTipo.sucesso);
-  }
-
-  /// Uma opção ligada/desligada do player (ver [InterruptorOpcao]).
-  Widget _interruptor(String titulo, String explicacao, bool valor, ValueChanged<bool> aoMudar, {String? nota}) =>
-      InterruptorOpcao(
-          titulo: titulo,
-          explicacao: explicacao,
-          valor: valor,
-          nota: nota,
-          aoMudar: (v) => _mudou(() => aoMudar(v), player: true));
-
-  /// `ativo` falso: as opções veem-se mas não mudam.
-  Widget _escolhas<T>(List<T> valores, String Function(T) rotulo, T atual, ValueChanged<T> aoEscolher,
-          {bool ativo = true}) =>
-      FiltrosDeslizantes.partidos(escolhido: valores.indexOf(atual), chips: [
-        for (final v in valores)
-          ChoiceChip(
-              label: Text(rotulo(v)), selected: atual == v, onSelected: ativo ? (_) => aoEscolher(v) : null),
-      ]);
-
-  Widget _deslizador(
-          {required double min,
-          required double max,
-          required int divisions,
-          required double value,
-          required String texto,
-          required ValueChanged<double> aoMudar}) =>
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 320),
-        child: Row(children: [
-          Expanded(
-              child: DeslizadorTv(
-                  min: min, max: max, divisions: divisions, value: value, label: texto, onChanged: aoMudar)),
-          const SizedBox(width: Tokens.e8),
-          Text(texto, style: const TextStyle(color: Tokens.texto2)),
-        ]),
+  Widget _campoPesquisa() => Padding(
+        padding: const EdgeInsets.symmetric(vertical: Tokens.e12),
+        child: CampoTv(
+          controller: _pesquisa,
+          focusNode: _focoPesquisa,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search_rounded),
+            hintText: tr('Procurar nas definições'),
+            hintMaxLines: 1,
+            suffixIcon: _q.isEmpty || ecraTv(context)
+                ? null
+                : IconButton(
+                    tooltip: tr('Limpar'), icon: const Icon(Icons.close_rounded), onPressed: _limparPesquisa),
+          ),
+          textInputAction: TextInputAction.search,
+          onChanged: (v) => setState(() {
+            _q = semAcentos(v.trim());
+            _ultimaOpcao = null;
+          }),
+          aoDescer: _descerAosResultados,
+          aoSeta: (k, aEscrever) =>
+              k == LogicalKeyboardKey.arrowRight && !aEscrever && !_estreito && _descerAosResultados(),
+        ),
       );
 
-  /// As opções de cada categoria.
-  List<Widget> _opcoes(_Categoria c, bool ocupado) {
-    final b = widget.biblioteca;
-    switch (c) {
-      case _Categoria.imagemSom:
-        // no Android com o ExoPlayer, o que só o mpv tem fica à vista mas desativado
-        final soMpv = _android && _p.motorAndroid == MotorAndroid.exoplayer ? _soNoMpv : null;
-        return [
-          // no telemóvel a escala é sempre 100 %: a opção não faria nada
-          if (escalaPara(context, TamanhoInterface.compacto) != 1)
-            _opcao(tr('Tamanho da interface'), tr('Compacto mostra mais em cada ecrã (80 % na TV e no Windows).'),
-                controlo: _escolhas(TamanhoInterface.values, (t) => t.rotulo, _p.tamanhoInterface,
-                    (t) => _mudou(() => _p.tamanhoInterface = t))),
-          if (_android) ...[
-            _opcao(tr('Motor do player'),
-                tr('O ExoPlayer é o mais fluido. Se um canal não abrir nele, abre sozinho no mpv.'),
-                controlo: _escolhas(MotorAndroid.values, (m) => m.rotulo, _p.motorAndroid,
-                    (m) => _mudou(() => _p.motorAndroid = m, player: true))),
-            _interruptor(tr('Modo túnel'),
-                tr('Só em aparelhos que o suportam. Pode ajudar a fluidez; se a imagem falhar, desliga.'),
-                _p.modoTunel, (v) => _p.modoTunel = v),
-          ],
-          _opcao(
-              tr('Desentrelaçamento'),
-              tr('Evita riscas nos canais entrelaçados. Automático só o liga quando é preciso.{0}', [_android ? tr(' Na descodificação Direta, um direto entrelaçado reabre em Compatível.') : '']),
-              nota: soMpv,
-              controlo: _escolhas(ModoDesentrelacamento.values, (m) => m.rotulo, _p.modoDesentrelacamento,
-                  (m) => _mudou(() => _p.modoDesentrelacamento = m, player: true),
-                  ativo: soMpv == null)),
-          _interruptor(tr('Descodificação por hardware'), tr('Mais leve. Desliga se a imagem falhar.'), _p.hardware,
-              (v) => _p.hardware = v, nota: soMpv),
-          if (_android) ...[
-            // só na TV: no telemóvel não há taxa do ecrã a ajustar
-            if (ecraTv(context))
-              _interruptor(tr('Ajustar a taxa do ecrã ao canal'), tr('Evita soluços nas imagens (Android TV). Ao mudar, a TV pode ficar preta uns segundos.'),
-                  _p.ajustarTaxaEcra, (v) => _p.ajustarTaxaEcra = v),
-            _opcao(tr('Descodificação no Android'),
-                tr('Direta é a mais leve. Compatível serve se o direto mostrar ecrã preto ou cores erradas.'),
-                nota: soMpv,
-                controlo: _escolhas(ModoDescodificacao.values, (m) => m.rotulo, _p.modoAndroid,
-                    (m) => _mudou(() => _p.modoAndroid = m, player: true),
-                    ativo: soMpv == null)),
-          ],
-          _opcao(tr('Formato da imagem'), tr('Vale para todos os canais'),
-              empilhar: true,
-              controlo: _escolhas(FormatoImagem.values, (f) => f.rotulo, _p.formato,
-                  (f) => _mudou(() => _p.formato = f, player: true))),
-          // no telemóvel Android o volume é sempre o do sistema (a barra do canal e os deslizes
-          // mudam-no): o do player não se escolhe
-          if (!_android || EcraTv.nativo)
-            _opcao(tr('Volume ao abrir'), tr('O volume com que cada canal começa.'),
-                controlo: _deslizador(
-                    min: 0,
-                    max: 100,
-                    divisions: 20,
-                    value: _p.volume,
-                    texto: '${_p.volume.round()} %',
-                    aoMudar: (v) => _mudou(() => _p.volume = v, player: true))),
-          // a explicação é a da escolha atual
-          _opcao(tr('Recuar no direto'), _p.recuoDireto.descricao,
-              controlo: _escolhas(RecuoDireto.values, (r) => r.rotulo, _p.recuoDireto,
-                  (r) => _mudou(() => _p.recuoDireto = r, player: true))),
-          // só o Armazenamento grava
-          if (_p.recuoDireto == RecuoDireto.armazenamento)
-            _opcao(tr('Espaço reservado'), tr('Quanto do armazenamento interno se usa, no máximo.'),
-                controlo: _escolhas(
-                    [for (var g = Preferencias.minReservaDiretoGb; g <= Preferencias.maxReservaDiretoGb; g++) g],
-                    (g) => '$g GB',
-                    _p.reservaDiretoGb,
-                    (g) => _mudou(() => _p.reservaDiretoGb = g, player: true))),
-          InterruptorOpcao(
-              titulo: tr('Vídeo no destaque de Ver TV'),
-              explicacao: tr('O canal em destaque começa a dar sem som. Com dados móveis ou uma verificação a correr, fica só a imagem.'),
-              valor: _p.videoNoDestaque,
-              aoMudar: (v) => _mudou(() => _p.videoNoDestaque = v)),
-        ];
-      case _Categoria.verificacao:
-        return opcoesVerificacao(context, _p, b, (f) => _mudou(f, mensagem: _guardadoListas));
-      case _Categoria.ligacao:
-        return [
-          // só no telemóvel Android (a TV e o computador estão quase sempre numa rede fixa)
-          if (_android && !EcraTv.nativo)
-            _interruptor(
-                tr('Poupar dados móveis'),
-                tr('Com dados móveis ou numa rede limitada, pergunta antes de descarregar a programação de todos os canais, carregar os canais de uma lista ou verificar listas.'),
-                _p.pouparDados,
-                (v) => _p.pouparDados = v),
-          _opcao(tr('User-agent'), tr('Opcional: nos pedidos das listas M3U e Xtream (o Stalker mantém o da box MAG).'),
-              empilhar: true,
-              controlo: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                CampoTv(
-                  controller: _ua,
-                  decoration:
-                      InputDecoration(labelText: tr('User-agent personalizado'), hintText: tr('Em branco: o do VLC')),
-                  onChanged: (v) => _mudou(() => _p.userAgent = v),
-                ),
-                const SizedBox(height: Tokens.e8),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    _ua.clear();
-                    _mudou(() => _p.userAgent = '');
-                  },
-                  icon: const Icon(Icons.restart_alt_rounded),
-                  label: Text(tr('Repor o por omissão')),
-                ),
-              ])),
-        ];
-      case _Categoria.jogos:
-        final j = widget.jogos;
-        return [if (!edicaoPartilha && j != null) SecaoJogos(preferencias: j)];
-      case _Categoria.copia:
-        return [
-          _opcao(tr('Cópia de segurança'),
-              tr('Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarda-o em local seguro.'),
-              empilhar: true,
-              controlo: Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
-                FilledButton.icon(
-                  onPressed: () {
-                    if (!_ocupado) _exportar();
-                  },
-                  icon: const Icon(Icons.upload_file_rounded),
-                  label: Text(tr('Exportar cópia')),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    if (!_ocupado) _importar();
-                  },
-                  icon: const Icon(Icons.download_rounded),
-                  label: Text(tr('Importar cópia')),
-                ),
-              ])),
-          // as estatísticas do Início («A tua semana»): só neste aparelho
-          _interruptor(
-              tr('Contar o tempo de visualização'),
-              tr('Para as estatísticas do Início (horas vistas, canais mais vistos). Ficam só neste aparelho.'),
-              _p.contarTempo,
-              (v) => _p.contarTempo = v),
-          _opcao(tr('Apagar as estatísticas'), tr('Esquece todo o tempo de visualização guardado.'),
-              controlo: OutlinedButton.icon(
-                  key: const Key('apagar-estatisticas'),
-                  onPressed: _apagarEstatisticas,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  label: Text(tr('Apagar')),
-                )),
-        ];
-      case _Categoria.idioma:
-        return [
-          _opcao(tr('Idioma da aplicação'), tr('Os textos de todos os ecrãs mudam logo.'),
-              controlo: _escolhas(Idioma.values, (i) => i.rotulo, _p.idioma, (i) => _mudou(() => _p.idioma = i))),
-        ];
-      case _Categoria.sobre:
-        return [
-          _opcao(tr('Novidades'), tr('O que mudou em cada versão. Esta é a {0}.', [versaoApp]),
-              controlo: OutlinedButton.icon(
-                onPressed: () => abrirNovidades(context),
-                icon: const Icon(Icons.new_releases_outlined),
-                label: Text(tr('Ver novidades')),
-              )),
-          _opcao(tr('Atualizações'), tr('Ver se há uma versão nova da app e instalá-la.'),
-              controlo: OutlinedButton.icon(
-                onPressed: () => procurarAtualizacoes(context, a: widget.atualizador),
-                icon: const Icon(Icons.system_update_rounded),
-                label: Text(tr('Procurar atualizações')),
-              )),
-          _opcao(tr('Licenças'), tr('O player usa o mpv e o ffmpeg (GPLv3).'),
-              controlo: OutlinedButton.icon(
-                onPressed: () => showLicensePage(context: context, applicationName: nomeApp),
-                icon: const Icon(Icons.description_outlined),
-                label: Text(tr('Ver licenças')),
-              )),
-        ];
+  /// As opções que têm o que se procurou no título, na explicação ou no valor, por categoria.
+  List<Widget> _resultados(BuildContext context, OpcoesDefinicoes o) {
+    final de = <Opcao, String>{
+      for (final c in o.categorias)
+        for (final x in o.de(context, c))
+          if ([x.titulo, x.explicacao, x.valor, c.titulo].any((t) => semAcentos(t).contains(_q))) x: c.titulo,
+    };
+    if (de.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 26, horizontal: Tokens.e4),
+          child: Text(tr('Nada com esse nome. Experimenta «volume», «idioma» ou «cópia».'),
+              style: TextStyle(fontSize: letraOpcao(context), height: 1.4, color: Tokens.texto2)),
+        ),
+      ];
     }
+    return caixasDeOpcoes(context, _fonte, de.keys.toList(), q: _q, titulo: (x) => de[x]!);
   }
 
-  /// Um separador fino entre cada duas linhas.
-  List<Widget> _comSeparadores(List<Widget> linhas) =>
-      [for (var i = 0; i < linhas.length; i++) ...[if (i > 0) const SeparadorOpcao(), linhas[i]]];
+  TextStyle _estiloTitulo(BuildContext context) => TextStyle(
+      fontFamily: Tokens.letraTitulos,
+      fontSize: ecraTv(context) ? 30 : 28,
+      height: 1.2,
+      fontWeight: FontWeight.w600,
+      color: Tokens.texto);
 
-  Widget _painel(_Categoria c, bool ocupado) => Focus(
+  /// O que está à direita (ou, no telemóvel, a página aberta): a categoria ou os resultados.
+  List<Widget> _pagina(BuildContext context, OpcoesDefinicoes o, {bool titulo = true}) => _q.isNotEmpty
+      ? _resultados(context, o)
+      : [
+          if (titulo) Semantics(header: true, child: Text(_cat.titulo, style: _estiloTitulo(context))),
+          if (_cat.nota case final n?)
+            Padding(
+              padding: const EdgeInsets.only(top: Tokens.e4),
+              child: Text(n, style: TextStyle(fontSize: letraExplicacao(context) + .5, color: Tokens.texto2)),
+            ),
+          ...caixasDeOpcoes(context, _fonte, o.de(context, _cat)),
+        ];
+
+  Widget _painel(Widget child) => Focus(
         focusNode: _focoPainel,
         canRequestFocus: false,
         skipTraversal: true,
         includeSemantics: false,
         onKeyEvent: _teclaPainel,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              key: ValueKey(c),
-              padding: const EdgeInsets.all(Tokens.e16) + EdgeInsets.only(bottom: margemFundo(context)),
-              children: _comSeparadores(_opcoes(c, ocupado)),
-            ),
-          ),
-        ),
+        child: child,
       );
 
-  /// Uma categoria na lista: com a barra azul à esquerda quando é a ativa.
-  Widget _linhaCategoria(_Categoria c, {required bool largo}) {
-    final ativa = largo && c == _cat;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Tokens.e8),
-      child: Stack(children: [
-        RealceFoco(
-          raio: Tokens.raioBotao,
-          construir: (context, aoMudarFoco) => ListTile(
+  /// Uma categoria na lista: o ícone, o nome e o que está escolhido nela.
+  Widget _linhaCategoria(CategoriaDefinicoes c, OpcoesDefinicoes o, {required bool largo}) {
+    final ativa = largo && c == _cat && _q.isEmpty;
+    final tv = ecraTv(context);
+    final raio = BorderRadius.circular(largo ? 15 : Tokens.raioCartao);
+    return RealceFoco(
+      raio: largo ? 15 : Tokens.raioCartao,
+      construir: (context, aoMudarFoco) => Semantics(
+        selected: largo ? ativa : null,
+        child: Material(
+          color: ativa ? Tokens.filtroEscolhido : Colors.transparent,
+          borderRadius: raio,
+          child: InkWell(
+            key: ValueKey('categoria-${c.name}'),
             focusNode: _focosCat[c.index],
-            selected: ativa,
-            selectedColor: Colors.white,
-            selectedTileColor: Tokens.acento2,
-            iconColor: Tokens.texto2,
-            textColor: Tokens.texto2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Tokens.raioBotao)),
-            leading: Icon(c.icone),
-            title: Text(c.titulo, style: const TextStyle(fontWeight: FontWeight.w500)),
-            trailing: largo ? null : const Icon(Icons.chevron_right_rounded),
+            borderRadius: raio,
+            hoverColor: const Color(0x0DFFFFFF),
             onFocusChange: (f) {
               aoMudarFoco(f);
               if (f && largo) _escolher(c);
             },
             onTap: () => _escolher(c, abrir: !largo),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: largo ? 58 : 66),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: largo ? 10 : 14, vertical: Tokens.e8),
+                child: Row(children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                        color: ativa ? const Color(0x29FFFFFF) : const Color(0x1F8EC5FF),
+                        borderRadius: BorderRadius.circular(11)),
+                    child: Icon(c.icone, size: 21, color: ativa ? Tokens.texto : Tokens.anelFoco),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.titulo,
+                            style: TextStyle(
+                                fontSize: tv ? 18 : 15.5, fontWeight: FontWeight.w600, color: Tokens.texto)),
+                        Text(o.resumo(c),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: tv ? 15 : 13.5,
+                                color: ativa ? const Color(0xFFCFE0FF) : Tokens.texto2)),
+                      ],
+                    ),
+                  ),
+                  if (!largo) const Icon(Icons.chevron_right_rounded, color: Tokens.texto2),
+                ]),
+              ),
+            ),
           ),
         ),
-        if (ativa)
-          Positioned(
-            left: 0,
-            top: Tokens.e8,
-            bottom: Tokens.e8,
-            child: Container(
-                width: 4,
-                decoration: BoxDecoration(color: Tokens.anelFoco, borderRadius: BorderRadius.circular(2))),
-          ),
-      ]),
+      ),
     );
   }
 
-  Widget _listaCategorias({required bool largo}) => Focus(
+  Widget _colunaCategorias(OpcoesDefinicoes o) => Focus(
         canRequestFocus: false,
         skipTraversal: true,
         includeSemantics: false,
         onKeyEvent: _teclaCategorias,
         child: ListView(
-          padding: const EdgeInsets.all(Tokens.e16) + EdgeInsets.only(bottom: margemFundo(context)),
-          children: [for (final c in _categorias) _linhaCategoria(c, largo: largo)],
+          padding: EdgeInsets.fromLTRB(Tokens.e24, Tokens.e24, Tokens.e12, Tokens.e24 + margemFundo(context)),
+          children: [
+            Semantics(header: true, child: Text(tr('Definições'), style: _estiloTitulo(context))),
+            _campoPesquisa(),
+            for (final c in o.categorias)
+              Padding(
+                padding: EdgeInsets.only(top: c == CategoriaDefinicoes.avancado ? 14 : 3),
+                child: _linhaCategoria(c, o, largo: true),
+              ),
+          ],
         ),
       );
+
+  Widget _largo(OpcoesDefinicoes o) => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(width: ecraTv(context) ? 350 : 318, child: _colunaCategorias(o)),
+        Expanded(
+          child: EntradaDeLado(
+            chave: _q.isEmpty ? _cat : 'pesquisa',
+            sentido: 1,
+            deBaixo: true,
+            child: _painel(ListView(
+              key: ValueKey(_q.isEmpty ? _cat : _q),
+              padding: EdgeInsets.fromLTRB(Tokens.e24, Tokens.e24, Tokens.e32, Tokens.e32 + margemFundo(context)),
+              children: [
+                for (final w in _pagina(context, o))
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(width: 760, child: w),
+                  ),
+              ],
+            )),
+          ),
+        ),
+      ]);
+
+  Widget _listaTelemovel(OpcoesDefinicoes o) => _painel(ListView(
+        key: const PageStorageKey('definicoes'),
+        padding: EdgeInsets.fromLTRB(Tokens.e16, Tokens.e16, Tokens.e16, Tokens.e16 + margemFundo(context)),
+        children: [
+          Semantics(header: true, child: Text(tr('Definições'), style: _estiloTitulo(context))),
+          _campoPesquisa(),
+          if (_q.isNotEmpty)
+            ..._resultados(context, o)
+          else ...[
+            CaixaDefinicoes([
+              for (final c in o.categorias)
+                if (c != CategoriaDefinicoes.avancado) _linhaCategoria(c, o, largo: false),
+            ]),
+            const SizedBox(height: 14),
+            CaixaDefinicoes([_linhaCategoria(CategoriaDefinicoes.avancado, o, largo: false)]),
+          ],
+        ],
+      ));
+
+  Widget _paginaTelemovel(OpcoesDefinicoes o) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e8, Tokens.e16, 0),
+          child: Row(children: [
+            IconButton(onPressed: _fechar, tooltip: tr('Voltar'), icon: const Icon(Icons.arrow_back)),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(_cat.titulo,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: _estiloTitulo(context).copyWith(fontSize: 22)),
+              ),
+            ),
+          ]),
+        ),
+        Expanded(
+          child: _painel(ListView(
+            key: ValueKey(_cat),
+            padding: EdgeInsets.fromLTRB(Tokens.e16, 0, Tokens.e16, Tokens.e16 + margemFundo(context)),
+            children: _pagina(context, o, titulo: false),
+          )),
+        ),
+      ]);
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
         body: ListenableBuilder(
-          listenable: Listenable.merge([_p, widget.biblioteca, if (widget.servico != null) widget.servico!]),
+          listenable: _fonte.ouvir,
           builder: (context, _) {
-            final ocupado = widget.servico?.ocupado ?? false;
+            final o = _opcoes;
             return LayoutBuilder(builder: (context, c) {
               _estreito = c.maxWidth < _larguraDuasColunas;
-              if (!_estreito) {
-                return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(width: 260, child: _listaCategorias(largo: true)),
-                  Expanded(child: _painel(_cat, ocupado)),
-                ]);
-              }
-              if (!_aberta) {
-                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(Tokens.e16, Tokens.e16, Tokens.e16, 0),
-                    child: Text(tr('Definições'), style: TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 24, fontWeight: FontWeight.w600)),
-                  ),
-                  Expanded(child: _listaCategorias(largo: false)),
-                ]);
-              }
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e8, Tokens.e16, 0),
-                  child: Row(children: [
-                    IconButton(onPressed: _fechar, tooltip: tr('Voltar'), icon: const Icon(Icons.arrow_back)),
-                    Expanded(
-                      child: Text(_cat.titulo,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontFamily: Tokens.letraTitulos, fontSize: 21, fontWeight: FontWeight.w600)),
-                    ),
-                  ]),
-                ),
-                Expanded(child: _painel(_cat, ocupado)),
-              ]);
+              if (!_estreito) return _largo(o);
+              return EntradaDeLado(
+                chave: _aberta,
+                sentido: _aberta ? 1 : -1,
+                child: _aberta ? _paginaTelemovel(o) : _listaTelemovel(o),
+              );
             });
           },
         ),

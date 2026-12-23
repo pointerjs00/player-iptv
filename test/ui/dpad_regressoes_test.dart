@@ -4,15 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
-import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/importar/importar.dart';
 import 'package:player_iptv/modelo/canal.dart';
 import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/ui/conteudo/tela_conteudo.dart';
 import 'package:player_iptv/ui/design/barra_teclas.dart';
-import 'package:player_iptv/ui/definicoes/tela_definicoes.dart';
 import 'package:player_iptv/ui/design/design.dart';
 import 'package:player_iptv/ui/inicio/tela_inicio.dart';
 import 'package:player_iptv/ui/player/painel_definicoes.dart';
@@ -208,125 +205,6 @@ void main() {
     await t.pump();
     expect(bib.listas.single.favoritos, {'1', '3'});
     expect(textosFocados(), contains('Tres'), reason: 'o foco não se perde');
-  });
-
-  group('Definições: CIMA/BAIXO andam sempre entre as definições', () {
-    /// Uma identificação do controlo com o foco (o texto, ou o tipo do widget se não tem texto).
-    String id() {
-      final ctx = FocusManager.instance.primaryFocus?.context;
-      if (ctx == null) return '';
-      if (ctx.findAncestorWidgetOfExactType<Slider>() != null) return 'Slider@${ctx.hashCode}';
-      final f = textosFocados();
-      return f.isNotEmpty ? f : '${ctx.widget.runtimeType}@${ctx.hashCode}';
-    }
-
-    Future<(Preferencias, Biblioteca)> abrirTv(WidgetTester t) async {
-      ecraTvTeste(t);
-      final (area, prefs) = (await t.runAsync(() async => (await AreaGestor.abrir(pasta), await Preferencias.abrir(pasta))))!;
-      await t.pumpWidget(appTeste(TelaDefinicoes(biblioteca: bib, area: area, preferencias: prefs, android: true)));
-      await t.pump(const Duration(milliseconds: 400));
-      // só com o comando: a primeira categoria
-      await teclaDpad(t, LogicalKeyboardKey.tab);
-      expect(id(), 'Imagem e som');
-      return (prefs, bib);
-    }
-
-    /// Da categoria atual para a primeira opção e daí até ao deslizador (BAIXO) e de volta ao topo (CIMA).
-    Future<List<String>> descerEsubir(WidgetTester t, Preferencias prefs) async {
-      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
-      final topo = id();
-      // a linha de escolhas (Wrap) da primeira opção: com várias lado a lado, CIMA chega a qualquer uma
-      // (pelos textos: ao descer, a lista larga a linha e volta a construí-la)
-      String? linhaFocada() {
-        Element? w;
-        FocusManager.instance.primaryFocus?.context?.visitAncestorElements((a) {
-          if (a.widget is Wrap) w = a;
-          return w == null;
-        });
-        if (w == null) return null;
-        final textos = <String>[];
-        void visitar(Element e) {
-          if (e.widget case Text(:final data?)) textos.add(data);
-          e.visitChildren(visitar);
-        }
-
-        w!.visitChildren(visitar);
-        return textos.join(' | ');
-      }
-
-      final linhaDoTopo = linhaFocada();
-      bool noTopo() => id() == topo || (linhaDoTopo != null && linhaFocada() == linhaDoTopo);
-      final timeout = prefs.timeoutVerificacao, volume = prefs.volume;
-      final descer = <String>[topo];
-      for (var i = 0; i < 40 && !descer.last.startsWith('Slider'); i++) {
-        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-        descer.add(id());
-        // a mesma paragem duas vezes seguidas = BAIXO preso
-        expect(descer[descer.length - 1], isNot(descer[descer.length - 2]), reason: 'BAIXO preso: $descer');
-      }
-      expect(descer.last, startsWith('Slider'), reason: 'BAIXO chega ao deslizador: $descer');
-      expect(prefs.timeoutVerificacao, timeout, reason: 'CIMA/BAIXO não mudam o tempo limite');
-      expect(prefs.volume, volume, reason: 'CIMA/BAIXO não mudam o volume');
-      // CIMA até ao topo
-      final subir = <String>[descer.last];
-      for (var i = 0; i < 40 && !noTopo(); i++) {
-        await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-        expect(id(), isNot(subir.last), reason: 'CIMA preso: $subir');
-        subir.add(id());
-      }
-      expect(noTopo(), isTrue, reason: 'CIMA volta ao topo ($topo): $subir');
-      // ESQUERDA/DIREITA no deslizador continuam a mudar o valor
-      for (var i = 0; i < 40 && !id().startsWith('Slider'); i++) {
-        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-      }
-      expect(id(), startsWith('Slider'));
-      return descer;
-    }
-
-    testWidgets('no Android TV (navegação "tradicional") nenhum controlo prende CIMA/BAIXO (Imagem e som)', (t) async {
-      final (prefs, _) = await abrirTv(t);
-      final descer = await descerEsubir(t, prefs);
-      expect(descer.where((d) => d.startsWith('Slider')), hasLength(1), reason: 'o do volume: $descer');
-      final volume = prefs.volume;
-      await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
-      expect(prefs.volume, volume - 5);
-      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
-      expect(prefs.volume, volume);
-    });
-
-    testWidgets('no Android TV nenhum controlo prende CIMA/BAIXO (Verificação)', (t) async {
-      final (prefs, _) = await abrirTv(t);
-      await teclaDpad(t, LogicalKeyboardKey.arrowDown); // a categoria Verificação
-      expect(id(), 'Verificação');
-      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
-      final descer = <String>[id()];
-      final (listas, limite, timeout) = (prefs.listasEmSimultaneo, prefs.tempoLimiteLista, prefs.timeoutVerificacao);
-      for (var i = 0; i < 6; i++) {
-        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-        descer.add(id());
-        expect(descer[descer.length - 1], isNot(descer[descer.length - 2]), reason: 'BAIXO preso: $descer');
-      }
-      expect(descer.skip(3).take(3).map((d) => d.split(' | ').first),
-          ['Listas ao mesmo tempo', 'Tempo limite por lista', 'Tempo por canal'],
-          reason: 'BAIXO passa pelos seletores: $descer');
-      // e chega aos canais de teste (os chips)
-      expect(find.ancestor(of: find.text(descer.last.split(' | ').first), matching: find.byType(FilterChip)),
-          findsOneWidget, reason: 'o fim são os canais de teste: $descer');
-      expect((prefs.listasEmSimultaneo, prefs.tempoLimiteLista, prefs.timeoutVerificacao), (listas, limite, timeout),
-          reason: 'CIMA/BAIXO não mudam os valores');
-      for (var i = 0; i < 6; i++) {
-        await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-      }
-      expect(id(), descer.first, reason: 'CIMA volta ao topo');
-      for (var i = 0; i < 5; i++) {
-        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-      }
-      await teclaDpad(t, LogicalKeyboardKey.select); // OK: entra na edição
-      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
-      expect(prefs.timeoutVerificacao, timeout + 1);
-      await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
-      expect(prefs.timeoutVerificacao, timeout);
-    });
   });
 
   testWidgets('Painel de definições do player: CIMA/BAIXO passam por todos os tipos de item; '

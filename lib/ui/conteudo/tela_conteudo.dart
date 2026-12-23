@@ -15,6 +15,7 @@ import '../../protocolos/protocolo.dart';
 import '../../rede/http.dart';
 import '../campo_tv.dart';
 import '../design/design.dart';
+import '../design/texto_realcado.dart';
 import '../player/abrir_canal.dart';
 import '../poupanca_dados.dart';
 import '../realce_foco.dart';
@@ -1380,7 +1381,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   onTap: () => _escolherGrupo(g),
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 14, vertical: ecraTelemovel(context) ? 13 : 8),
-                    child: _comRealce(_nomeGrupo(g), q,
+                    child: textoRealcado(_nomeGrupo(g), q,
                         TextStyle(fontSize: tv ? 17 : 14, fontWeight: FontWeight.w500, height: 1.25)),
                   ),
                 ),
@@ -1709,7 +1710,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
             return ListTile(
               key: g != null && g == _grupo ? chaveEscolhido : null,
               selected: g == _grupo,
-              title: _comRealce(_nomeGrupo(g), g == null ? '' : busca,
+              title: textoRealcado(_nomeGrupo(g), g == null ? '' : busca,
                   TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: escondido ? Tokens.texto2 : null),
                   linhas: 2),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1862,24 +1863,6 @@ class _TelaConteudoState extends State<TelaConteudo> {
           aoDescer: _descerAosCanais,
         ),
       );
-
-  /// O texto com a parte encontrada (`q`, já sem acentos) em [Tokens.anelFoco]; sem ela, só o texto.
-  Widget _comRealce(String texto, String q, TextStyle estilo, {int linhas = 1}) {
-    final normal = q.isEmpty ? '' : semAcentos(texto);
-    // só quando as posições batem certo (tirar os acentos quase nunca muda o comprimento)
-    final i = normal.length == texto.length ? normal.indexOf(q) : -1;
-    if (i < 0) return Text(texto, maxLines: linhas, overflow: TextOverflow.ellipsis, style: estilo);
-    return Text.rich(
-      TextSpan(children: [
-        TextSpan(text: texto.substring(0, i)),
-        TextSpan(text: texto.substring(i, i + q.length), style: const TextStyle(color: Tokens.anelFoco)),
-        TextSpan(text: texto.substring(i + q.length)),
-      ]),
-      maxLines: linhas,
-      overflow: TextOverflow.ellipsis,
-      style: estilo,
-    );
-  }
 
   /// Por cima dos canais: o grupo (com pesquisa, «Resultados»), `i de n` (i = o canal com o foco; no
   /// telemóvel, quantos são) e «Ordem e filtros».
@@ -2087,7 +2070,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   larguraNumero: larguraNumero,
                   altura: altura,
                   favorito: widget.lista.favoritos.contains(c.id),
-                  titulo: _comRealce(
+                  titulo: textoRealcado(
                       nome,
                       q,
                       TextStyle(
@@ -2187,7 +2170,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final achado = pesquisa ? _pelPrograma[c.id] : null;
     if (achado != null) {
       final t = achado.programa.titulo;
-      return _comRealce(achado.aDar ? tr('A dar: {0}', [t]) : tr('A seguir: {0}', [t]), q, estilo);
+      return textoRealcado(achado.aDar ? tr('A dar: {0}', [t]) : tr('A seguir: {0}', [t]), q, estilo);
     }
     if (pesquisa) return Text(_nomeGrupo(c.grupo), maxLines: 1, overflow: TextOverflow.ellipsis, style: estilo);
     final g = _guia;

@@ -235,12 +235,15 @@ class TransicaoSuaveBuilder extends PageTransitionsBuilder {
 }
 
 /// O conteúdo que troca com sentido (o dia seguinte, a secção de baixo): quando [chave] muda, o novo
-/// entra uns píxeis de lado, do lado de [sentido] (1 = da direita, -1 = da esquerda).
+/// entra uns píxeis de lado, do lado de [sentido] (1 = da direita, -1 = da esquerda); com [deBaixo],
+/// de baixo.
 class EntradaDeLado extends StatefulWidget {
-  const EntradaDeLado({super.key, required this.chave, required this.sentido, required this.child});
+  const EntradaDeLado(
+      {super.key, required this.chave, required this.sentido, required this.child, this.deBaixo = false});
   final Object chave;
   final int sentido;
   final Widget child;
+  final bool deBaixo;
 
   static const distancia = 28.0;
 
@@ -269,8 +272,14 @@ class _EntradaDeLadoState extends State<EntradaDeLado> with SingleTickerProvider
         opacity: _curva.drive(Tween(begin: .2, end: 1.0)),
         child: AnimatedBuilder(
           animation: _curva,
-          builder: (_, filho) => Transform.translate(
-              offset: Offset(widget.sentido.sign * EntradaDeLado.distancia * (1 - _curva.value), 0), child: filho),
+          builder: (_, filho) {
+            final falta = 1 - _curva.value;
+            return Transform.translate(
+                offset: widget.deBaixo
+                    ? Offset(0, 10 * falta)
+                    : Offset(widget.sentido.sign * EntradaDeLado.distancia * falta, 0),
+                child: filho);
+          },
           child: widget.child,
         ),
       );

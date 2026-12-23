@@ -178,10 +178,11 @@ void main() {
           definicoes: TelaDefinicoes(biblioteca: a.bib, area: a.area, preferencias: Preferencias.omissao(), android: true),
           inicial: Seccao.definicoes)));
       await t.pump();
-      await aoFim(t, find.byType(ListTile));
-      expect(t.getRect(find.byType(ListTile).last).bottom, lessThanOrEqualTo(topo(t)));
+      await aoFim(t, find.byKey(const ValueKey('categoria-geral')));
+      final ultima = find.byKey(const ValueKey('categoria-avancado'));
+      expect(t.getRect(ultima).bottom, lessThanOrEqualTo(topo(t)));
       // e dentro de uma categoria
-      await t.tap(find.byType(ListTile).last);
+      await t.tap(ultima);
       await t.pump(const Duration(milliseconds: 400));
       final lista = t.widget<ListView>(find.byType(ListView).last);
       expect(lista.padding!.resolve(TextDirection.ltr).bottom, greaterThanOrEqualTo(420 - topo(t)));

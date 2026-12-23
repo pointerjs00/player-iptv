@@ -286,12 +286,8 @@ const textosIngles = <String, String>{
       'Loading the channels',
   'A atualizar os canais':
       'Updating the channels',
-  '‹ Início':
-      '‹ Home',
   'Opções dos canais':
       'Channel options',
-  'Ordem: {0}':
-      'Order: {0}',
   'Mais opções':
       'More options',
   'Ordem: da lista':
@@ -320,12 +316,6 @@ const textosIngles = <String, String>{
       'Search groups',
   'Nenhum grupo':
       'No group',
-  'Pesquisar canais ou número':
-      'Search channels or number',
-  'Pesquisar em {0}':
-      'Search in {0}',
-  'Filtrar grupos':
-      'Filter groups',
   'Nenhum canal.':
       'No channels.',
   'Tirar dos favoritos':
@@ -376,8 +366,6 @@ const textosIngles = <String, String>{
       'Merge',
   'Tamanho da interface':
       'Interface size',
-  'Compacto mostra mais em cada ecrã (80 % na TV e no Windows).':
-      'Compact shows more on each screen (80 % on TV and Windows).',
   'Motor do player':
       'Playback engine',
   'O ExoPlayer é o mais fluido. Se um canal não abrir nele, abre sozinho no mpv.':
@@ -388,16 +376,12 @@ const textosIngles = <String, String>{
       'Only on devices that support it. May help smoothness; if the picture fails, turn it off.',
   'Desentrelaçamento':
       'Deinterlacing',
-  'Evita riscas nos canais entrelaçados. Automático só o liga quando é preciso.{0}':
-      'Avoids stripes on interlaced channels. Automatic only turns it on when needed.{0}',
   'Descodificação por hardware':
       'Hardware decoding',
   'Mais leve. Desliga se a imagem falhar.':
       'Lighter. Turn it off if the picture fails.',
   'Ajustar a taxa do ecrã ao canal':
       'Match the screen refresh rate to the channel',
-  'Evita soluços nas imagens (Android TV). Ao mudar, a TV pode ficar preta uns segundos.':
-      'Avoids stutter in the picture (Android TV). When it switches, the TV may go black for a few seconds.',
   'Descodificação no Android':
       'Decoding on Android',
   'Direta é a mais leve. Compatível serve se o direto mostrar ecrã preto ou cores erradas.':
@@ -412,14 +396,10 @@ const textosIngles = <String, String>{
       'The volume each channel starts with.',
   'Recuar no direto':
       'Rewind in live TV',
-  'Espaço reservado':
-      'Reserved space',
   'Quanto do armazenamento interno se usa, no máximo.':
       'The most internal storage that is used.',
   'Listas ao mesmo tempo':
       'Lists at the same time',
-  'Quantas listas se verificam em simultâneo (1 a 20). Mais é mais rápido, mas pesa na rede. No computador, com mais de 200 listas, o 8 passa a 16.':
-      'How many lists are checked at once (1 to 20). More is faster, but loads the network. On a computer, with more than 200 lists, 8 becomes 16.',
   'Saltar as que falharam há pouco': 'Skip the ones that failed recently',
   '«Atualizar tudo» não repete as que falharam nos últimos 3 dias. As de Ver TV verificam-se sempre.':
       '“Update everything” does not repeat lists that failed in the last 3 days. The ones in Watch TV are always checked.',
@@ -440,8 +420,6 @@ const textosIngles = <String, String>{
       'Test channels',
   'A lista funciona se um deles abrir.':
       'The list works if one of them opens.',
-  'Com uma verificação a decorrer, as mudanças valem para as próximas listas.{0}':
-      'With a check running, changes apply to the next lists.{0}',
   'User-agent':
       'User agent',
   'Opcional: nos pedidos das listas M3U e Xtream (o Stalker mantém o da box MAG).':
@@ -450,10 +428,6 @@ const textosIngles = <String, String>{
       'Custom user agent',
   'Em branco: o do VLC':
       'Blank: VLC\'s',
-  'Repor o por omissão':
-      'Restore the default',
-  'Guarda as listas, favoritos, resultados, o Gestor e as definições num ficheiro .json. O ficheiro inclui as credenciais das listas: guarda-o em local seguro.':
-      'Saves the lists, favourites, results, the Manager and the settings to a .json file. The file includes the list credentials: keep it somewhere safe.',
   'Exportar cópia':
       'Export backup',
   'Importar cópia':
@@ -462,14 +436,10 @@ const textosIngles = <String, String>{
       'What\'s new',
   'O que mudou em cada versão. Esta é a {0}.':
       'What changed in each version. This is {0}.',
-  'Ver novidades':
-      'See what\'s new',
   'Licenças':
       'Licences',
   'O player usa o mpv e o ffmpeg (GPLv3).':
       'The player uses mpv and ffmpeg (GPLv3).',
-  'Ver licenças':
-      'See licences',
   'Definições':
       'Settings',
   'Voltar':
@@ -788,8 +758,6 @@ const textosIngles = <String, String>{
       'Sort the lists',
   'As favoritas ficam sempre à frente.':
       'Favourites always stay in front.',
-  'Às {0}':
-    'At {0}',
   'Canal {0}':
       'Channel {0}',
   'Continuar a ver {0}, {1}':
@@ -1201,8 +1169,6 @@ const textosIngles = <String, String>{
       ', plus the settings',
   ' Na descodificação Direta, um direto entrelaçado reabre em Compatível.':
       ' With Direct decoding, an interlaced live channel reopens in Compatible.',
-  ' OK para mudar um valor, depois ← →; ↑ ↓ mudam de opção.':
-      ' OK to change a value, then ← →; ↑ ↓ move between options.',
   'Continuar já':
       'Continue now',
   '1 lista':
@@ -1289,8 +1255,6 @@ const textosIngles = <String, String>{
       'mark',
   'Idioma · Language':
       'Language',
-  'Idioma da aplicação':
-      'App language',
   'Os textos de todos os ecrãs mudam logo.':
       'The text on every screen changes right away.',
   '{0} (sistema)':
@@ -1356,8 +1320,6 @@ const textosIngles = <String, String>{
       'Loading the TV guide: searching by programme is not complete yet.',
   'Esta lista não tem a programação de todos os canais: a pesquisa é só pelo nome.':
       'This list has no TV guide for all channels: search is by name only.',
-  '{0} pelo programa':
-      '{0} by programme',
   'A dar: {0}':
       'On now: {0}',
   'A seguir: {0}':
@@ -1377,8 +1339,6 @@ const textosIngles = <String, String>{
   // poupar dados móveis
   'Poupar dados móveis':
       'Save mobile data',
-  'Com dados móveis ou numa rede limitada, pergunta antes de descarregar a programação de todos os canais, carregar os canais de uma lista ou verificar listas.':
-      'On mobile data or a metered network, asks before downloading the TV guide for all channels, loading a list\'s channels or checking lists.',
   'Estás a usar dados móveis':
       'You are on mobile data',
   'Estás numa rede limitada':
@@ -1395,8 +1355,6 @@ const textosIngles = <String, String>{
       'Check the list? It downloads its channels and tests some: it can use several MB.',
   'Verificar {0} listas? Cada uma descarrega os canais e testa alguns: pode gastar muitos MB.':
       'Check {0} lists? Each one downloads its channels and tests some: it can use many MB.',
-  'Podes desligar este aviso em Definições › Ligação › Poupar dados móveis.':
-      'You can turn this off in Settings › Connection › Save mobile data.',
   'Agora não':
       'Not now',
   'carregamento adiado para poupar dados móveis':
@@ -1480,8 +1438,6 @@ const textosIngles = <String, String>{
       'By day of the week · 30 days',
   'Por hora do dia · 30 dias':
       'By hour of the day · 30 days',
-  'Os dados ficam só neste aparelho. Desligam-se ou apagam-se em Definições › Imagem e som.':
-      'The data stays on this device only. Turn it off or delete it in Settings › Picture and sound.',
   'Apagar':
       'Delete',
   'Ver TV: «A tua semana» mostra as horas vistas, um gráfico dos últimos 7 dias e os canais mais vistos; abre as Estatísticas completas (30 dias, por dia da semana e por hora).':
@@ -1769,12 +1725,6 @@ const textosIngles = <String, String>{
       'Remove',
   'As competições que aparecem nos Jogos.':
       'The competitions shown in Matches.',
-  'Associações de canais':
-      'Channel associations',
-  'Os canais que marcaste à mão no «Onde ver» («Este não é o canal»).':
-      'The channels you marked by hand in “Where to watch” (“This is not the channel”).',
-  'Associações apagadas':
-      'Associations cleared',
   'Atualizar os jogos e as grelhas dos canais? São várias dezenas de pedidos pequenos.':
       'Update the matches and the channel schedules? It takes several dozen small requests.',
   'Novo ecrã «Jogos»: os jogos das tuas competições (Liga Portugal, Champions, as grandes ligas e as seleções) e os canais portugueses onde dão, com a hora, o resultado ao vivo e o filtro por dia.':
@@ -1872,10 +1822,6 @@ const textosIngles = <String, String>{
       '1 source failed',
   '1 fonte falhou. Em Detalhes podes tentar outra vez.':
       '1 source failed. You can try again in Details.',
-  '1 funciona e está em Ver TV.':
-      '1 works and is in Watch TV.',
-  '1 já funciona e está em Ver TV':
-      '1 works and is in Watch TV already',
   '1 lista encontrada':
       '1 list found',
   '1 lista guardada.':
@@ -1890,8 +1836,6 @@ const textosIngles = <String, String>{
       '1 is new.',
   'A decorrer…':
       'Running…',
-  'A enviar as primeiras para Ver TV':
-      'Sending the first ones to Watch TV',
   'A lista já está na fila.':
       'The list is already queued.',
   'A procurar listas':
@@ -1904,8 +1848,6 @@ const textosIngles = <String, String>{
       'The only list',
   'Ainda estão a ser verificadas. Espera pelo resultado para as enviar.':
       'They are still being checked. Wait for the result to send them.',
-  'Ainda nenhuma a funcionar':
-      'None working yet',
   'Ainda não há listas aqui. Usa «Atualizar tudo», ou junta-as com um dos botões acima.':
       'No lists here yet. Use “Update everything”, or add them with one of the buttons above.',
   'Arranjar listas para hoje':
@@ -1930,8 +1872,6 @@ const textosIngles = <String, String>{
       'Cancel this check',
   'Cola primeiro as listas, uma por linha.':
       'Paste the lists first, one per line.',
-  'Começar pelas que têm mais hipóteses':
-      'Start with the most likely ones',
   'Como verificar':
       'How to check',
   'Continuar ({0})':
@@ -2054,8 +1994,6 @@ const textosIngles = <String, String>{
       'What is tested',
   'Onde procurar':
       'Where to look',
-  'Parada: {0} de {1} verificadas':
-      'Stopped: {0} of {1} checked',
   'Podes fechar isto e continuar a usar a app: tudo segue sozinho e avisa quando termina.':
       'You can close this and keep using the app: everything carries on by itself and tells you when it finishes.',
   'Primeiro as que funcionaram há pouco e as novas; as que falharam ficam para o fim.':
@@ -2076,8 +2014,6 @@ const textosIngles = <String, String>{
       'Search Telegram',
   'Pronto: 1 lista a funcionar em Ver TV':
       'Ready: 1 working list in Watch TV',
-  'Pronto: nenhuma certa, mas há inconclusivas':
-      'Ready: none confirmed, but some are inconclusive',
   'Pronto: {0} listas a funcionar em Ver TV':
       'Ready: {0} working lists in Watch TV',
   'Remover {0}':
@@ -2176,10 +2112,6 @@ const textosIngles = <String, String>{
       '{0} sources failed',
   '{0} fontes falharam. Em Detalhes podes tentar outra vez.':
       '{0} sources failed. You can try again in Details.',
-  '{0} funcionam e estão em Ver TV.':
-      '{0} work and are in Watch TV.',
-  '{0} já funcionam e estão em Ver TV':
-      '{0} work and are in Watch TV already',
   '{0} listas encontradas':
       '{0} lists found',
   '{0} listas guardadas.':
@@ -2204,8 +2136,6 @@ const textosIngles = <String, String>{
       '{0}, source {1} of {2}. {3} found.',
   '{0}, só desta vez':
       '{0}, just this once',
-  '{0}. Podes sair deste ecrã, continua sozinha.':
-      '{0}. You can leave this screen, it carries on by itself.',
   'Com imagem: {0}':
       'With picture: {0}',
   'Sem imagem: {0}':
@@ -2258,12 +2188,6 @@ const textosIngles = <String, String>{
       'remove',
   'Dados guardados':
       'Saved data',
-  '1 de {0} funciona':
-      '1 of {0} works',
-  '{0} de {1} funcionam':
-      '{0} of {1} work',
-  'Envia para Ver TV as que funcionam e já as podes ver.':
-      'Send the working ones to Watch TV and start watching.',
   'este aparelho não conseguiu descodificar o vídeo':
       'this device could not decode the video',
   'canal':
@@ -2299,8 +2223,6 @@ const textosIngles = <String, String>{
       'Watch {0}, {1}',
   'Favorito':
       'Favourite',
-  'Vídeo no destaque de Ver TV':
-      'Video in the Watch TV highlight',
   'O canal em destaque começa a dar sem som. Com dados móveis ou uma verificação a correr, fica só a imagem.':
       'The highlighted channel starts playing without sound. On mobile data or while a check is running, only the picture is shown.',
   'Abrir a lista {0} neste canal':
@@ -2825,4 +2747,152 @@ const textosIngles = <String, String>{
       'From the list',
   'Fixado':
       'Pinned',
+  '1 equipa':
+      '1 team',
+  '{0} equipas':
+      '{0} teams',
+  'A app':
+      'The app',
+  'A mais leve':
+      'The lightest',
+  'Abre formatos que o outro não abre':
+      'Opens formats the other one can’t',
+  'Ajustar o ecrã ao canal':
+      'Match the screen to the channel',
+  'Aproxima o centro':
+      'Zooms in on the centre',
+  'Avançado reposto':
+      'Advanced settings reset',
+  'Canais que corrigiste à mão':
+      'Channels you corrected by hand',
+  'Começar pelas mais prováveis':
+      'Start with the most likely ones',
+  'Como o Gestor testa as listas. Também abre em «Como verificar».':
+      'How the Manager tests lists. Also opens from “How to check”.',
+  'Correções apagadas':
+      'Corrections cleared',
+  'Cópia e estatísticas':
+      'Backup and statistics',
+  'Direto':
+      'Live TV',
+  'Enche o ecrã e corta as margens':
+      'Fills the screen and crops the edges',
+  'Enche o ecrã e deforma':
+      'Fills the screen and distorts',
+  'Espaço para recuar':
+      'Space for rewinding',
+  'Evita soluços. A TV pode ficar preta uns segundos ao mudar.':
+      'Avoids stutter. The TV may go black for a few seconds when it switches.',
+  'Exportar':
+      'Export',
+  'Importar':
+      'Import',
+  'Imagem':
+      'Picture',
+  'Internet':
+      'Internet',
+  'Som':
+      'Sound',
+  'Fora do Wi-Fi, pergunta antes de descarregar a programação, carregar os canais de uma lista ou verificar listas.':
+      'Away from Wi-Fi, asks before downloading the TV guide, loading a list’s channels or checking lists.',
+  'Junta ao que tens ou substitui tudo.':
+      'Adds to what you have or replaces everything.',
+  'Letras e botões maiores':
+      'Larger text and buttons',
+  'Listas, favoritos, resultados, o Gestor e as definições num ficheiro. Inclui as credenciais das listas: guarda-o em local seguro.':
+      'Lists, favourites, results, the Manager and settings in one file. It includes the lists’ credentials: keep it somewhere safe.',
+  'Mais é mais rápido, mas pesa na rede. No computador, com mais de 200 listas, o 8 passa a 16.':
+      'More is faster but heavier on the network. On a computer, with more than 200 lists, 8 becomes 16.',
+  'Mostra a imagem inteira':
+      'Shows the whole picture',
+  'Mostra mais em cada ecrã':
+      'Shows more on each screen',
+  'Nada com esse nome. Experimenta «volume», «idioma» ou «cópia».':
+      'Nothing with that name. Try “volume”, “language” or “backup”.',
+  'Nenhum':
+      'None',
+  'Nunca':
+      'Never',
+  'O do VLC':
+      'VLC’s',
+  'O mais fluido':
+      'The smoothest',
+  'O que aparece':
+      'What is shown',
+  'O que vês':
+      'What you watch',
+  'O tamanho das letras e dos botões.':
+      'The size of text and buttons.',
+  'O teste':
+      'The test',
+  'Obriga ao formato largo':
+      'Forces widescreen',
+  'Onde ver':
+      'Where to watch',
+  'Os dados ficam só neste aparelho. Desligam-se ou apagam-se em Definições › Dados guardados.':
+      'The data stays on this device only. Turn it off or delete it in Settings › Saved data.',
+  'Os que marcaste no «Onde ver» com «Este não é o canal».':
+      'The ones you marked in “Where to watch” with “This is not the channel”.',
+  'Para canais antigos':
+      'For older channels',
+  'Para quando algo falha':
+      'For when something fails',
+  'Para voltares atrás num canal que está a dar.':
+      'To go back on a channel that is on air.',
+  'Pede uma boa ligação':
+      'Needs a good connection',
+  'Podes desligar este aviso em Definições › Geral › Poupar dados móveis.':
+      'You can turn this notice off in Settings › General › Save mobile data.',
+  'Procurar nas definições':
+      'Search settings',
+  'Que listas':
+      'Which lists',
+  'Repor':
+      'Reset',
+  'Repor o Avançado':
+      'Reset Advanced',
+  'Se vires o ecrã preto ou cores erradas':
+      'If you see a black screen or wrong colours',
+  'Sempre, mesmo sem ser preciso':
+      'Always, even when not needed',
+  'Sobre a app':
+      'About the app',
+  'Só com o motor mpv':
+      'Only with the mpv engine',
+  'Só o liga quando é preciso':
+      'Turns on only when needed',
+  'Só precisas disto se a imagem falhar ou se te pedirem um valor.':
+      'You only need this if the picture fails or someone asks you for a value.',
+  'Tira as riscas de alguns canais.{0}':
+      'Removes the lines on some channels.{0}',
+  'Usar o do VLC':
+      'Use VLC’s',
+  'Vale para todos os canais.':
+      'Applies to every channel.',
+  'Volta aos valores de origem, só nesta página.':
+      'Back to the original values, on this page only.',
+  'Vídeo no destaque':
+      'Video in the featured area',
+  'destaque sem vídeo':
+      'featured without video',
+  'para às {0}':
+      'stops at {0}',
+  'recua no direto':
+      'rewinds live TV',
+  'sem recuar':
+      'no rewinding',
+  'todas':
+      'all',
+  'vídeo no destaque':
+      'featured with video',
+  '{0} ao mesmo tempo':
+      '{0} at a time',
+  '◀ ▶ mudam o valor. OK fecha.':
+      '◀ ▶ change the value. OK closes.',
+  'Geral':
+      'General',
+  'Ajuda e sobre':
+      'Help and about',
+  'Avançado':
+      'Advanced',
 };

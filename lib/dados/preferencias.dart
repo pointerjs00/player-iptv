@@ -161,7 +161,8 @@ class Preferencias extends ChangeNotifier {
   /// O motor por omissão: o ExoPlayer na TV, o mpv no telemóvel. O ajuste da taxa do ecrã vem
   /// desligado (mudar o modo deixa a TV preta uns segundos): só quem o ligar.
   Preferencias._(this._pasta, {required bool tv})
-      : _ajustarTaxaEcra = false,
+      : _tv = tv,
+        _ajustarTaxaEcra = false,
         _motorAndroid = tv ? MotorAndroid.exoplayer : MotorAndroid.mpv;
 
   /// Sem ficheiro (testes, ou antes de [abrir]): os valores por omissão.
@@ -197,6 +198,9 @@ class Preferencias extends ChangeNotifier {
   static const _antigo = 'preferencias_player.json';
 
   final Directory? _pasta;
+
+  /// Numa TV, o motor de origem é outro.
+  final bool _tv;
 
   ModoDesentrelacamento _modoDesentrelacamento = ModoDesentrelacamento.automatico;
   FormatoImagem _formato = FormatoImagem.ajustar;
@@ -467,6 +471,16 @@ class Preferencias extends ChangeNotifier {
     var n = v.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '').trim();
     if (n.length > 200) n = n.substring(0, 200);
     _mudar('userAgent', _userAgent != n, () => _userAgent = n);
+  }
+
+  /// Definições › Avançado: volta tudo aos valores de origem.
+  void reporAvancado() {
+    motorAndroid = _tv ? MotorAndroid.exoplayer : MotorAndroid.mpv;
+    modoTunel = false;
+    modoAndroid = ModoDescodificacao.direto;
+    modoDesentrelacamento = ModoDesentrelacamento.automatico;
+    hardware = true;
+    userAgent = '';
   }
 
   /// O tamanho da interface (Compacto por omissão): ver `escalaPara`.

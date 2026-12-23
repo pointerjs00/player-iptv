@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../dados/biblioteca.dart';
 import '../../dados/preferencias.dart';
 import '../../idioma/idioma.dart';
-import '../definicoes/opcoes_verificacao.dart';
+import '../definicoes/linha_opcao.dart';
+import '../definicoes/opcao.dart';
+import '../definicoes/opcoes.dart';
 import '../design/design.dart';
 import 'tela_como_verifica.dart';
 
@@ -22,6 +24,9 @@ class _ComoVerificar extends StatelessWidget {
     preferencias.guardar().catchError((Object _) {}); // ficam por gravar e voltam a tentar-se
   }
 
+  FonteOpcoes get _fonte => FonteOpcoes(
+      Listenable.merge([preferencias, biblioteca]), (_) => opcoesVerificacao(preferencias, biblioteca, _mudar));
+
   @override
   Widget build(BuildContext context) => Janela(
         titulo: tr('Como verificar'),
@@ -31,10 +36,10 @@ class _ComoVerificar extends StatelessWidget {
           FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Feito'))),
         ],
         child: ListenableBuilder(
-          listenable: Listenable.merge([preferencias, biblioteca]),
+          listenable: _fonte.ouvir,
           builder: (context, _) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: opcoesVerificacao(context, preferencias, biblioteca, _mudar)),
+              children: caixasDeOpcoes(context, _fonte, _fonte.ler(context))),
         ),
       );
 }

@@ -318,4 +318,6 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **Decisões minhas:** a pesquisa é na lista inteira, com qualquer grupo escolhido (como na maquete); em «Todos os canais» o «PT: » fica, porque distingue países; o filtro «Favoritos» só aparece se houver favoritos; no telemóvel os fixados vão à frente na fila e na folha; as folhas de baixo passaram ao azul da app.
 
-**Próximo passo:** D1, as Definições novas. Desenho em `docs/maquetes/2026-12-23-introducao-definicoes/dados.js` (`CATS`, `OP`); código atual em `lib/ui/definicoes/`. Nenhuma opção de hoje se pode perder.
+**D1 feita:** Definições novas (`opcao.dart`, `opcoes.dart`, `linha_opcao.dart`, `painel_opcao.dart`, `campos_opcao.dart`, `miniatura_formato.dart`), suite 2183/2183, imagens vistas nos três formatos, traduções sem uso apagadas.
+
+**Próximo passo:** D2, «Aprender a usar» (`dados.js`, `GUIA`): entrada no grupo «Aprender» de «Ajuda e sobre» e cartão no topo das Definições no telemóvel. Conferir cada gesto e tecla com `lib/ui/player/maquina_controlos.dart` e `controlos_player.dart`.

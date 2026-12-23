@@ -164,23 +164,25 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('Idioma · Language'));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Idioma da aplicação'), findsOneWidget);
+    expect(find.text('Os textos de todos os ecrãs mudam logo.'), findsWidgets);
 
     await t.tap(find.text('English'));
     await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
     expect(idiomaApp.value, Idioma.en);
     // o ecrã fica onde estava, já em inglês (também a barra das secções)
-    expect(find.text('App language'), findsOneWidget);
-    expect(find.text('Language'), findsWidgets);
+    expect(find.text('The text on every screen changes right away.'), findsWidgets);
     expect(find.text('Settings'), findsWidgets);
     expect(find.text('Watch TV'), findsWidgets);
     expect(find.text('Definições'), findsNothing);
     expect(find.text('Ver TV'), findsNothing);
     expect(t.widget<MaterialApp>(find.byType(MaterialApp)).locale, const Locale('en', 'US'));
 
+    await t.tap(find.byKey(const ValueKey('idioma')));
+    await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.text('Português'));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Idioma da aplicação'), findsOneWidget);
+    expect(find.text('Os textos de todos os ecrãs mudam logo.'), findsWidgets);
     expect(find.text('Ver TV'), findsWidgets);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));

@@ -105,7 +105,7 @@ class _TelaEstatisticasState extends State<TelaEstatisticas> {
                       ]),
                       Padding(
                         padding: const EdgeInsets.only(top: Tokens.e16),
-                        child: Text(tr('Os dados ficam só neste aparelho. Desligam-se ou apagam-se em Definições › Imagem e som.'),
+                        child: Text(tr('Os dados ficam só neste aparelho. Desligam-se ou apagam-se em Definições › Dados guardados.'),
                             style: const TextStyle(color: Tokens.texto2, fontSize: 13)),
                       ),
                     ],

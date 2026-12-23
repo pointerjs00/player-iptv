@@ -92,6 +92,19 @@ ThemeData temaApp({bool realceFoco = true}) {
           fontFamily: Tokens.letraTitulos, fontSize: 20, fontWeight: FontWeight.w600, color: Tokens.texto),
       contentTextStyle: TextStyle(fontFamily: Tokens.letra, fontSize: 15, height: 1.4, color: Tokens.texto),
     ),
+    switchTheme: SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith(
+          (e) => e.contains(WidgetState.selected) ? Tokens.acento : const Color(0xFF2B3F6B)),
+      thumbColor: WidgetStateProperty.resolveWith(
+          (e) => e.contains(WidgetState.selected) ? Colors.white : const Color(0xFFC3D2EA)),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    // a pista azul e sem os pontos de cada passo
+    sliderTheme: const SliderThemeData(
+      inactiveTrackColor: Color(0xFF2B3F6B),
+      activeTickMarkColor: Colors.transparent,
+      inactiveTickMarkColor: Colors.transparent,
+    ),
     // as folhas de baixo com o azul da app (as do Material eram cinzentas)
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Tokens.superficie,
