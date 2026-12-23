@@ -2617,6 +2617,6 @@ const textosIngles = <String, String>{
       'Manager: with more than 200 playlists, checking stops once 100 work (you can change this) and skips the ones that failed less than 3 days ago.',
   'Gestor: a verificação já não pára enquanto vês um canal. Só espera o servidor da lista que estás a ver.':
       'Manager: checking no longer stops while you watch a channel. Only the server of the playlist you are watching waits.',
-  'Computador: verifica até 16 listas ao mesmo tempo.':
-      'Computer: checks up to 16 playlists at the same time.',
+  'Computador: com mais de 200 listas, verifica 16 ao mesmo tempo em vez de 8.':
+      'Computer: with more than 200 playlists, checks 16 at the same time instead of 8.',
 };

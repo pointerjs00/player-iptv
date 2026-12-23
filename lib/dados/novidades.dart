@@ -26,7 +26,7 @@ const historicoNovidades = <Novidades>[
     'Gestor: Detalhes novos. Toca num motivo, servidor ou fonte para veres essas listas.',
     'Gestor: com mais de 200 listas, a verificação pára quando houver 100 a funcionar (podes mudar) e salta as que falharam há menos de 3 dias.',
     'Gestor: a verificação já não pára enquanto vês um canal. Só espera o servidor da lista que estás a ver.',
-    'Computador: verifica até 16 listas ao mesmo tempo.',
+    'Computador: com mais de 200 listas, verifica 16 ao mesmo tempo em vez de 8.',
   ]),
   Novidades('1.0.44', '2026-12-22', [
     'Gestor: a verificação é mais rápida. Quando um servidor falha quase sempre, as outras listas dele ficam para o fim e testam-se uma só vez.',
