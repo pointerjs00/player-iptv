@@ -305,6 +305,7 @@ O que a maquete propõe: na primeira abertura sem listas, uma pergunta (já tenh
 O João acha a imagem do destaque pequena (e só cresce no topo da lista); quer o ecrã ajustado, com a imagem onde está.
 
 - [x] Maquete em `docs/maquetes/2026-12-23-lista-preview/` (Windows em janela e maximizado, TV): três colunas; imagem 16:9 fixa no canto de cima à direita (42 % da largura, 46 % maximizado), programa e «A seguir» por baixo; a lista usa a altura toda ao lado; a pesquisa e o ⋮ passam para cima da lista. O telemóvel não tem esta imagem e fica como está.
+- [x] 2.ª versão da maquete, a pedido do João (grupos, canais, filtros e pesquisa): grupos com «Todos / Favoritos / Vistos», fixados e agrupados por país; nomes sem o prefixo repetido e em letra normal; iniciais em cor quando a lista dá o mesmo logótipo a todos; barra do programa por baixo do nome; uma só pesquisa (grupos, canais, programas); «Ordem e filtros» num menu, com os ativos à vista. Novidades: fixar grupos (alfinete ou botão direito; na TV, OK mantido no grupo) e filtros «Com programação», «Favoritos», «HD e 4K».
 - [ ] Aprovação do João; depois `_corpoLargo` em `lib/ui/conteudo/tela_conteudo.dart` e `destaque_lista.dart` (sai o encolher: `_encolhido`, `_parou`, `_Encolher`, `MedidasLista.pousar`).
 
 **Próximo passo:** esperar a aprovação das duas maquetes (esta e a da introdução e Definições) e passá-las para a app antes da 1.0.46.
