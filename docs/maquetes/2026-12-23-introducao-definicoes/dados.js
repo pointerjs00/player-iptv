@@ -1,0 +1,53 @@
+/* As opções de hoje, arrumadas de novo. s: em que aparelhos (p telemóvel, w Windows, t TV). */
+const val={};
+const CATS=[
+ ['geral','Geral','app'],['som','Imagem e som','imagem'],['ver','Verificação','ver'],['jogos','Jogos','bola'],['dados','Dados guardados','caixa'],['ajuda','Ajuda e sobre','info'],['av','Avançado','chave']];
+const OP=[
+ {c:'geral',g:'A app',k:'lingua',t:'Idioma',d:'Os textos de todos os ecrãs mudam logo.',o:[['Português'],['English']]},
+ {c:'geral',g:'A app',k:'tam',s:'wt',t:'Tamanho da interface',d:'O tamanho das letras e dos botões.',o:[['Compacto','Mostra mais em cada ecrã'],['Normal','Letras e botões maiores']]},
+ {c:'geral',g:'Ver TV',k:'dest',t:'Vídeo no destaque',d:'O canal em destaque começa a dar, sem som.',sw:1},
+ {c:'geral',g:'Internet',k:'poupar',s:'p',t:'Poupar dados móveis',d:'Pergunta antes de descarregar muito fora do Wi‑Fi.',sw:0},
+ {c:'som',g:'Imagem',k:'fmt',t:'Formato da imagem',d:'Vale para todos os canais.',fmt:1,o:[['Ajustar','Mostra a imagem inteira'],['Preencher','Enche o ecrã e corta as margens'],['Esticar','Enche o ecrã e deforma'],['16:9','Obriga ao formato largo'],['4:3','Para canais antigos'],['Zoom','Aproxima o centro']]},
+ {c:'som',g:'Imagem',k:'taxa',s:'t',t:'Ajustar o ecrã ao canal',d:'Evita soluços. A TV pode ficar preta uns segundos ao mudar.',sw:1},
+ {c:'som',g:'Som',k:'vol',s:'wt',t:'Volume ao abrir',d:'O volume com que cada canal começa.',sl:[0,100,5,80,'%']},
+ {c:'som',g:'Direto',k:'rec',t:'Recuar no direto',d:'Para voltares atrás num canal que está a dar.',o:[['Armazenamento','Recua mais tempo. Usa espaço do aparelho'],['Memória','Recua poucos minutos, sem gastar espaço'],['Desligado','Só o que está a dar agora']]},
+ {c:'som',g:'Direto',k:'esp',t:'Espaço para recuar',d:'O máximo que o direto pode ocupar.',sl:[1,8,1,2,'GB'],so:()=>val.rec==0},
+ {c:'ver',g:'Que listas',k:'parar',t:'Parar quando houver',d:'Só com mais de 200 listas. As outras ficam por verificar.',i:1,o:[['50 a funcionar'],['100 a funcionar'],['200 a funcionar'],['Verificar todas']]},
+ {c:'ver',g:'Que listas',k:'pri',t:'Começar pelas mais prováveis',d:'As que funcionaram há pouco e as novas vão primeiro.',sw:1},
+ {c:'ver',g:'Que listas',k:'salta',t:'Saltar as que falharam há pouco',d:'«Atualizar tudo» não as repete durante 3 dias.',sw:1},
+ {c:'ver',g:'Que listas',k:'inc',t:'Voltar a testar as inconclusivas',d:'Uma segunda volta no fim, com mais tempo.',sw:1},
+ {c:'ver',g:'O teste',k:'ct',t:'Canais de teste',d:'A lista funciona se um deles abrir.',m:1,o:[['Canal Um'],['Canal Dois'],['Notícias 24'],['Desporto 1']]},
+ {c:'ver',g:'O teste',k:'tc',t:'Tempo por canal',d:'Quanto se espera por cada canal de teste.',sl:[5,60,5,15,'s']},
+ {c:'ver',g:'O teste',k:'tl',t:'Tempo limite por lista',d:'Passado este tempo, a lista fica inconclusiva.',sl:[30,300,30,120,'s']},
+ {c:'ver',g:'Velocidade',k:'par',t:'Listas ao mesmo tempo',d:'Mais é mais rápido, mas pesa na rede.',sl:[1,20,1,8,'']},
+ {c:'ver',g:'Velocidade',k:'cede',t:'Dar prioridade ao canal que vês',d:'As outras listas continuam, mais devagar.',sw:1},
+ {c:'jogos',g:'O que aparece',k:'eq',t:'Equipas favoritas',d:'Ficam em destaque nos jogos.',m:1,o:[['Vila Torre'],['Atlético da Barra'],['União do Cais'],['Real Serra']]},
+ {c:'jogos',g:'O que aparece',k:'comp',t:'Competições',d:'As que aparecem em Jogos.',m:1,o:[['Liga Nacional','Ligas'],['Segunda Liga','Ligas'],['Taça do País','Taças'],['Liga do Continente','Competições europeias'],['Mundial','Seleções'],['Circuito de ténis','Ténis']]},
+ {c:'jogos',g:'O que aparece',k:'sem',t:'Mostrar jogos sem canal',d:'Também os que ainda não têm canal anunciado.',sw:0},
+ {c:'jogos',g:'O que aparece',k:'esc',t:'Esconder resultados',d:'Para veres o jogo mais tarde sem saberes como acabou.',sw:0},
+ {c:'jogos',g:'Onde ver',k:'qual',t:'Qualidade preferida',d:'Entre canais igualmente fiáveis, experimenta esta primeiro.',i:1,o:[['4K','Pede uma boa ligação'],['Full HD'],['HD'],['SD','A mais leve']]},
+ {c:'jogos',g:'Onde ver',k:'assoc',t:'Canais que corrigiste à mão',d:'Os que marcaste com «Este não é o canal».',ac:'Limpar',r:'Correções apagadas'},
+ {c:'dados',g:'Cópia de segurança',k:'exp',t:'Exportar cópia',d:'Listas, favoritos e definições num ficheiro. Inclui as credenciais: guarda‑o em local seguro.',ac:'Exportar',r:'Cópia guardada'},
+ {c:'dados',g:'Cópia de segurança',k:'imp',t:'Importar cópia',d:'Junta ao que tens ou substitui tudo.',ac:'Importar',r:'Abre o ficheiro e pergunta se junta ou substitui'},
+ {c:'dados',g:'O que vês',k:'conta',t:'Contar o tempo de visualização',d:'Para «A tua semana». Fica só neste aparelho.',sw:1},
+ {c:'dados',g:'O que vês',k:'apaga',t:'Apagar as estatísticas',d:'Esquece o tempo de visualização guardado.',ac:'Apagar',mau:1,r:'Pergunta antes de apagar'},
+ {c:'ajuda',g:'Aprender',k:'guia',t:'Aprender a usar',d:'Os gestos e os botões, tema a tema.',ir:'guia'},
+ {c:'ajuda',g:'Aprender',k:'rever',t:'Ver a introdução outra vez',d:'As tuas listas ficam como estão.',ir:'intro'},
+ {c:'ajuda',g:'Aprender',k:'dicas',t:'Dicas na primeira vez',d:'Uma ajuda curta quando abres algo novo.',sw:1},
+ {c:'ajuda',g:'Sobre a app',k:'nov',t:'Novidades',d:'O que mudou em cada versão.',ac:'Ver',r:'Abre as novidades, como hoje'},
+ {c:'ajuda',g:'Sobre a app',k:'atu',t:'Atualizações',d:'Tens a versão mais recente.',ac:'Procurar',r:'Tens a versão mais recente'},
+ {c:'ajuda',g:'Sobre a app',k:'lic',t:'Licenças',d:'O player usa o mpv e o ffmpeg (GPLv3).',ac:'Ver',r:'Abre as licenças, como hoje'},
+ {c:'av',g:'Player',k:'motor',s:'pt',t:'Motor do player',d:'Se um canal não abrir no ExoPlayer, abre sozinho no mpv.',o:[['ExoPlayer','O mais fluido'],['mpv','Abre formatos que o outro não abre']]},
+ {c:'av',g:'Player',k:'tunel',s:'pt',t:'Modo túnel',d:'Pode ajudar a fluidez. Se a imagem falhar, desliga.',sw:0},
+ {c:'av',g:'Player',k:'desc',s:'pt',t:'Descodificação',d:'Como o aparelho trata a imagem.',mpv:1,o:[['Direta','A mais leve. Recomendada'],['Compatível','Se vires o ecrã preto ou cores erradas']]},
+ {c:'av',g:'Player',k:'desen',t:'Desentrelaçamento',d:'Tira as riscas de alguns canais.',mpv:1,o:[['Automático','Só o liga quando é preciso'],['Ligado','Sempre, mesmo sem ser preciso'],['Desligado','Nunca']]},
+ {c:'av',g:'Player',k:'hw',t:'Descodificação por hardware',d:'Mais leve. Desliga se a imagem falhar.',mpv:1,sw:1},
+ {c:'av',g:'Ligação',k:'ua',t:'User‑agent',d:'Vai nos pedidos das listas M3U e Xtream. Em branco, usa o do VLC.',tx:1},
+ {c:'av',g:'Ligação',k:'repor',t:'Repor o Avançado',d:'Volta aos valores de origem só nesta página.',ac:'Repor',r:'Avançado reposto'}];
+/* o guia: gesto certo em cada aparelho */
+const GUIA=[
+ ['ver','Ver TV','tv','As tuas listas e os teus canais',{p:[['Tocar','Abre a lista ou o canal'],['Manter o dedo','Opções: favorito, editar, remover'],['Puxar para baixo','Atualiza a programação']],w:[['Enter','Abre a lista ou o canal'],['Botão direito','Opções: favorito, editar, remover'],['Ctrl F','Procura um canal'],['F2','Edita a lista']],t:[['OK','Abre a lista ou o canal'],['OK mantido','Opções: favorito, editar, remover'],['◀','Vai aos grupos e ao menu']]}],
+ ['play','Player','play','Mudar de canal, volume e recuar',{p:[['Tocar','Mostra e esconde os comandos'],['Deslizar no meio','Muda de canal'],['Deslizar à direita','Muda o volume'],['Deslizar à esquerda','Muda o brilho']],w:[['▲ ▼','Mudam de canal'],['◀ ▶','Recuam e avançam no direto'],['L','Abre a lista de canais'],['F11','Ecrã inteiro']],t:[['OK','Mostra os comandos'],['▲ ▼','Mudam de canal'],['◀ ▶','Recuam e avançam no direto'],['0 a 9','Vai ao canal com esse número']]}],
+ ['gestor','Gestor','caixa','Encontrar listas que funcionam',{p:[['Atualizar tudo','Procura listas novas e testa‑as'],['Ver já','Abre uma lista enquanto o resto continua'],['Enviar','Põe as que marcaste em Ver TV']],w:[['Atualizar tudo','Procura listas novas e testa‑as'],['Ver já','Abre uma lista enquanto o resto continua'],['Enviar para Ver TV','Põe lá as que marcaste']],t:[['Atualizar tudo','Procura listas novas e testa‑as'],['Ver já','Abre uma lista enquanto o resto continua'],['▶','Ações da lista onde estás']]}],
+ ['jogos','Jogos','bola','Que canal dá cada jogo',{p:[['Tocar no jogo','Mostra os canais que o dão'],['Este não é o canal','Corrige o canal, e a app lembra‑se']],w:[['Enter no jogo','Mostra os canais que o dão'],['Este não é o canal','Corrige o canal, e a app lembra‑se']],t:[['OK no jogo','Mostra os canais que o dão'],['Este não é o canal','Corrige o canal, e a app lembra‑se']]}],
+ ['outro','Outro aparelho','troca','Levar as listas para a TV ou o telemóvel',{p:[['Exportar cópia','Aqui, em Dados guardados'],['Importar cópia','No outro aparelho, no mesmo sítio']],w:[['Exportar cópia','Aqui, em Dados guardados'],['Importar cópia','No outro aparelho, no mesmo sítio']],t:[['Exportar cópia','No outro aparelho, em Dados guardados'],['Importar cópia','Aqui, no mesmo sítio']]}]];

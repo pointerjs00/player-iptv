@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<title>Maquete da introdução e das Definições</title>
+<meta name="claude:search" content="Maquete interativa de uma app de televisão em direto, em telemóvel, Windows e TV. Mostra a introdução da primeira abertura, desde escolher como começar até ao primeiro canal a dar, as dicas dentro do player e o guia para aprender a usar. Mostra também o ecrã de Definições novo, com pesquisa, valores à vista e escolhas explicadas. Ecrã escuro, azul, com barras de mira técnica.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="page.css"><link rel="stylesheet" href="intro.css">
+</head><body>
+<header>
+  <h1>Maquete: introdução e Definições</h1>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Ecrã" id="segV"><button data-v="intro">Introdução</button><button data-v="defs">Definições</button></div>
+    <div class="seg" role="group" aria-label="Aparelho" id="segDev"><button data-v="phone">Telemóvel</button><button data-v="win">Windows</button><button data-v="tv">TV</button></div>
+  </div>
+</header>
+<div id="stage"><div id="fit"><div id="dev"></div></div></div>
+<div id="remote" hidden>
+  <button data-k="Escape">Voltar</button>
+  <div class="pad"><button data-k="ArrowUp" aria-label="Cima">▲</button><button data-k="ArrowLeft" aria-label="Esquerda">◀</button><button data-k="Enter">OK</button><button data-k="ArrowRight" aria-label="Direita">▶</button><button data-k="ArrowDown" aria-label="Baixo">▼</button></div>
+  <p>Também com as setas, Enter e Esc.</p>
+</div>
+<section id="try"><h2>Experimentar</h2><div id="tries"></div><p class="note">Os canais, listas e endereços são inventados e o teste demora menos do que na realidade. Todas as opções que a app tem hoje estão nas Definições novas.</p></section>
+<script src="video.js"></script><script src="dados.js"></script><script src="intro.js"></script>
+</body></html>

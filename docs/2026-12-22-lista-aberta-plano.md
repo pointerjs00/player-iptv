@@ -285,4 +285,17 @@ Android.
   3 dias só se saltam ao juntar, nunca as marcadas à mão nem quando são todas. No Gestor, o aviso do fim não aparece (o cartão já o diz).
   Consequência: pedir outra verificação depois do fim começa uma ronda nova (esvazia «Ver já»).
 
-**Próximo passo:** perguntar ao João se publica a 1.0.46.
+**Próximo passo:** ver a secção «Introdução e Definições» (a 1.0.46 só se publica depois dela).
+
+## Introdução e Definições (pedido de 23/12/2026)
+
+Pedido do João: antes de publicar a 1.0.46, a app tem de ter uma introdução para aprender a usá-la, e o design das Definições tem de ser modernizado.
+
+- [x] Maquete em `docs/maquetes/2026-12-23-introducao-definicoes/` (telemóvel, Windows e TV), 142 provas aos percursos sem falhas.
+- [ ] Aprovação do João.
+- [ ] Plano e passagem para a app (testes, inglês, fluidez medida, edição de partilha sem Jogos e sem fontes de origem).
+- [ ] 1.0.46, só com pedido explícito (inclui `c9f5c77`).
+
+O que a maquete propõe: na primeira abertura sem listas, uma pergunta (já tenho uma lista / procurar por mim / trazer de outro aparelho), teste com barras de mira que acendem e abrem para o canal; três lições no player que saem quando se faz o gesto; uma dica em Ver TV e outra no Gestor; «Aprender a usar» por temas. Definições: pesquisa, valor atual à vista, folha/menu/painel com cada escolha explicada, miniaturas no formato da imagem, categorias Geral, Imagem e som, Verificação, Jogos, Dados guardados, Ajuda e sobre, Avançado. Nenhuma opção de hoje se perde.
+
+**Próximo passo:** esperar a aprovação da maquete; depois escrever o plano e começar pelas Definições (`lib/ui/definicoes/tela_definicoes.dart`) e pela primeira abertura (`TelaInicio._vazio`, `lib/ui/inicio/tela_inicio.dart`).
