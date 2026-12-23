@@ -120,7 +120,7 @@ void main() {
     await t.enterText(campo, 'portugal');
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();
-    expect(find.text('Canais · 1'), findsOneWidget);
+    expect(find.text('1 de 1'), findsOneWidget);
   });
 
   testWidgets('abrir um canal que não chega a dar imagem não o põe nos vistos', (t) async {

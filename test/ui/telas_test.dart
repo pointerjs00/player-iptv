@@ -122,7 +122,7 @@ void main() {
       await t.pump();
     }
 
-    testWidgets('grupos à esquerda, canais do grupo à direita; sem grupo, pesquisa em todos', (t) async {
+    testWidgets('grupos à esquerda, canais do grupo ao lado; a pesquisa é em todos', (t) async {
       _tamanho(t, 1200, 800);
       final l = await preparar(t);
       await mostrar(t, l);
@@ -131,37 +131,30 @@ void main() {
       await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Portugal')));
       await t.pump();
       expect(find.text('1 de 2'), findsOneWidget);
-      expect(find.text('PT: RTP 1 HD'), findsOneWidget);
+      expect(find.text('RTP 1'), findsOneWidget);
       expect(find.text('BBC One'), findsNothing);
 
-      await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('UK')));
+      await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Reino Unido')));
       await t.pump();
       expect(find.text('BBC One'), findsOneWidget);
-      // com um grupo escolhido, a pesquisa só procura nele
+      // com um grupo escolhido, a pesquisa procura em todos
       await _escrever(t, find.byKey(const Key('pesquisa-canais')), 'rtp');
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('UK · 0'), findsOneWidget);
+      expect(find.text('1 de 2'), findsOneWidget);
 
-      // sem grupo, a pesquisa procura em todos e ignora acentos
+      // e ignora acentos
       await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Todos os canais')));
       await t.pumpAndSettle();
       await _escrever(t, find.byKey(const Key('pesquisa-canais')), 'rtp acores');
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Canais · 1'), findsOneWidget);
+      expect(find.text('1 de 1'), findsOneWidget);
       await _escrever(t, find.byKey(const Key('pesquisa-canais')), 'cnn');
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Canais · 0'), findsOneWidget);
+      expect(find.text('Nada com esse nome nesta lista.'), findsOneWidget);
       await _escrever(t, find.byKey(const Key('pesquisa-canais')), 'rtp');
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Canais · 2'), findsOneWidget);
+      expect(find.text('1 de 2'), findsOneWidget);
       expect(find.text('RTP Açores'), findsOneWidget);
-
-      // o filtro dos grupos só mexe nos grupos
-      await _escrever(t, find.byKey(const Key('filtro-grupos')), 'desp');
-      await t.pump(const Duration(milliseconds: 200));
-      final grupos = find.byKey(const Key('lista-grupos'));
-      expect(find.descendant(of: grupos, matching: find.text('Portugal')), findsNothing);
-      expect(find.descendant(of: grupos, matching: find.text('Desporto')), findsOneWidget);
     });
 
     testWidgets('favoritos aparecem num grupo próprio e abrir passa a lista do grupo', (t) async {
@@ -178,9 +171,9 @@ void main() {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await t.pump();
       expect(bib.listas.single.favoritos, {'1'});
-      expect(find.text(grupoFavoritos), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Favoritos')), findsOneWidget);
 
-      await t.tap(find.text('PT: SIC'));
+      await t.tap(find.text('SIC'));
       expect(aberto!.$1.map((c) => c.id), ['1', '2']);
       expect(aberto!.$2, 1);
     });
@@ -193,7 +186,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 50));
       expect(find.text('1 de 5'), findsOneWidget, reason: 'ainda «Todos os canais», sem filtrar');
       await t.pump(const Duration(milliseconds: 150));
-      expect(find.text('Canais · 2'), findsOneWidget);
+      expect(find.text('1 de 2'), findsOneWidget);
     });
 
     testWidgets('I5: com 100 mil canais, cada rebuild (favorito) não volta a percorrer os nomes', (t) async {
@@ -215,7 +208,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 200));
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
       await t.pump();
-      expect(find.text('Canais · 11'), findsOneWidget);
+      expect(find.text('1 de 11'), findsOneWidget);
       for (var k = 0; k < 5; k++) {
         await t.tap(find.byTooltip(k.isEven ? 'Pôr nos favoritos' : 'Tirar dos favoritos').first);
         await t.pump();
@@ -236,14 +229,14 @@ void main() {
       // a cache ainda não foi lida (IO real fora do runAsync): está a carregar
       await t.pumpWidget(_app(TelaConteudo(biblioteca: bib, lista: l)));
       expect(find.byType(EsqueletoBrilho), findsOneWidget);
-      expect(find.text('PT: RTP 1 HD'), findsNothing);
+      expect(find.text('PT: RTP 1'), findsNothing);
       // a leitura tem vários passos de IO real: cada um precisa de tempo real e de um pump
       for (var i = 0; i < 30 && find.byType(EsqueletoBrilho).evaluate().isNotEmpty; i++) {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await t.pump();
       }
       expect(find.byType(EsqueletoBrilho), findsNothing);
-      expect(find.text('PT: RTP 1 HD'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('lista-canais')), matching: find.text('PT: RTP 1')), findsOneWidget);
       // cabeçalho: nome da lista, estado da última verificação e validade
       expect(find.text(l.nomeMostrado), findsWidgets);
       expect(find.descendant(of: find.byType(PilulaEstado), matching: find.text('Funciona')), findsOneWidget);
@@ -302,8 +295,8 @@ void main() {
         return null;
       });
       // foco no 1.º canal e OK
-      final tile = find.widgetWithText(ListTile, 'PT: RTP 1 HD');
-      Focus.of(t.element(find.descendant(of: tile, matching: find.text('PT: RTP 1 HD')))).requestFocus();
+      final tile = find.widgetWithText(ListTile, 'PT: RTP 1');
+      Focus.of(t.element(find.descendant(of: tile, matching: find.text('PT: RTP 1')))).requestFocus();
       await t.pump();
       await t.sendKeyEvent(LogicalKeyboardKey.enter);
       await t.pump();

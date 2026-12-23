@@ -223,7 +223,7 @@ String comecoRepetido(List<Canal> canais) {
 }
 
 final _qualidade = RegExp(
-    r'^(.*\S)[\s|\-_]+[\[(]?(4K|UHD|FHD|HD|SD|HEVC|H\.?265|RAW|1080P|720P)[\])]?\s*$', caseSensitive: false, dotAll: true);
+    r'^(.*\S)[\s|\-_]+[\[(]?(4K\+?|UHD|FHD|HD\+?|SD|HEVC|H\.?265|RAW|1080P|720P)[\])]?\s*$', caseSensitive: false, dotAll: true);
 
 /// O nome sem a qualidade do fim, e ela à parte: «Sport TV 1 FHD» → («Sport TV 1», [FHD]).
 (String, List<String>) lerQualidade(String nome) {
@@ -239,6 +239,11 @@ final _qualidade = RegExp(
   }
   return e.isEmpty ? (nome, e) : (t.trim(), e);
 }
+
+final _hd = RegExp(r'(?:^|[^A-Z0-9])(?:4K|UHD|FHD|HD|1080P|720P)\+?(?:$|[^A-Z0-9])', caseSensitive: false);
+
+/// O nome diz que o canal é HD ou mais?
+bool dizHd(String nome) => _hd.hasMatch(letrasNormais(nome));
 
 /// O logótipo que quase todos os [canais] têm (a bandeira do país, a marca do vendedor): não
 /// distingue nada. '' se não houver.

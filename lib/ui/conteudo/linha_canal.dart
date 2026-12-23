@@ -9,9 +9,9 @@ import '../realce_foco.dart';
 import 'opcoes_conteudo.dart';
 import 'painel_canal.dart';
 
-/// Um canal na lista aberta: número, logótipo, nome (e o programa a dar), quanto dele já passou e a
-/// estrela. É uma só paragem do foco. Tem o seu próprio [FocusNode], que põe em [focos] pela posição:
-/// quem muda o foco vai buscá-lo aí, sem refazer a lista.
+/// Um canal na lista aberta: logótipo, nome com a qualidade, o programa a dar (com a hora a que acaba e
+/// quanto já passou), a estrela e o número (no telemóvel, o número vem primeiro). É uma só paragem do
+/// foco. Tem o seu próprio [FocusNode], que põe em [focos] pela posição: quem muda o foco vai buscá-lo aí, sem refazer a lista.
 class LinhaCanal extends StatefulWidget {
   const LinhaCanal({
     super.key,
@@ -27,6 +27,8 @@ class LinhaCanal extends StatefulWidget {
     required this.aoAbrir,
     required this.aoFavorito,
     required this.aoMenu,
+    this.etiquetas = const [],
+    this.semLogo = false,
     this.subtitulo,
     this.programa,
     this.aoRato,
@@ -42,6 +44,12 @@ class LinhaCanal extends StatefulWidget {
   final Widget titulo;
   final Widget? subtitulo;
 
+  /// A qualidade («HD», «4K»), em etiquetas a seguir ao nome.
+  final List<String> etiquetas;
+
+  /// O logótipo é igual em todos os canais do grupo: mostram-se as iniciais.
+  final bool semLogo;
+
   /// Do programa a dar: quanto já passou (0 a 1) e a hora a que acaba.
   final (double, String)? programa;
   final Map<int, FocusNode> focos;
@@ -56,7 +64,7 @@ class LinhaCanal extends StatefulWidget {
   /// Toque longo no telemóvel (sem isto, o toque longo põe e tira dos favoritos).
   final VoidCallback? aoDetalhes;
 
-  static double tamanhoLogo(BuildContext context) => ecraTv(context) ? 44 : (ecraTelemovel(context) ? 40 : 36);
+  static double tamanhoLogo(BuildContext context) => ecraTv(context) ? 48 : (ecraTelemovel(context) ? 40 : 42);
 
   @override
   State<LinhaCanal> createState() => _LinhaCanalState();
@@ -110,12 +118,33 @@ class _LinhaCanalState extends State<LinhaCanal> {
           // não junta a margem de toque)
           constraints: telemovel
               ? const BoxConstraints(minWidth: Tokens.alvoToque, minHeight: Tokens.alvoToque)
-              : null,
-          padding: telemovel ? EdgeInsets.zero : null,
+              : const BoxConstraints.tightFor(width: 38, height: 40),
+          padding: EdgeInsets.zero,
         ),
       ),
     );
     final p = telemovel ? null : w.programa;
+    final Widget titulo = w.etiquetas.isEmpty
+        ? w.titulo
+        : Row(children: [
+            Flexible(child: w.titulo),
+            for (final e in w.etiquetas.take(2)) ...[const SizedBox(width: 7), EtiquetaQualidade(e)],
+          ]);
+    final subtitulo = p == null
+        ? w.subtitulo
+        : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: w.subtitulo ?? const SizedBox.shrink()),
+              const SizedBox(width: Tokens.e8),
+              Text(p.$2,
+                  key: const Key('linha-fim'),
+                  style: TextStyle(color: Tokens.texto2, fontSize: tv ? 15.5 : 13, height: 1.25,
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+            ]),
+            const SizedBox(height: 5),
+            LinearProgressIndicator(value: p.$1, minHeight: 2, borderRadius: BorderRadius.circular(1),
+                color: Tokens.anelFoco, backgroundColor: const Color(0x21FFFFFF)),
+          ]);
     final linha = Stack(children: [
       RealceFoco(
         construir: (_, aoMudarFoco) => ListTile(
@@ -125,49 +154,36 @@ class _LinhaCanalState extends State<LinhaCanal> {
             aoMudarFoco(f);
             if (f) w.aoFocar();
           },
-          contentPadding:
-              EdgeInsets.only(left: (telemovel ? Tokens.e8 : Tokens.e16) + w.larguraNumero, right: telemovel ? 0 : Tokens.e4),
-          leading: LogoCanal(w.canal.logo, w.canal.nome, tamanho: logo),
+          contentPadding: telemovel
+              ? EdgeInsets.only(left: Tokens.e8 + w.larguraNumero)
+              : EdgeInsets.only(left: 9, right: Tokens.e12 + w.larguraNumero),
+          leading: LogoCanal(w.semLogo ? '' : w.canal.logo, w.canal.nome, tamanho: logo),
           // o logótipo ao meio da linha, à altura do número (também com o nome em 2 linhas)
           titleAlignment: ListTileTitleAlignment.center,
           // a linha ocupa a altura toda: com ou sem programa, tudo fica ao meio
           minTileHeight: w.altura,
           minVerticalPadding: 0,
           minLeadingWidth: logo,
-          horizontalTitleGap: telemovel ? 10 : null,
-          title: w.titulo,
-          subtitle: w.subtitulo,
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (p != null) ...[
-              SizedBox(
-                width: tv ? 90 : 80,
-                child: LinearProgressIndicator(value: p.$1, minHeight: 3, color: Tokens.anelFoco,
-                    backgroundColor: const Color(0x2EFFFFFF)),
-              ),
-              const SizedBox(width: 10),
-              Text(p.$2,
-                  key: const Key('linha-fim'),
-                  style: TextStyle(color: Tokens.texto2, fontSize: tv ? 15 : 13,
-                      fontFeatures: const [FontFeature.tabularFigures()])),
-              const SizedBox(width: Tokens.e4),
-            ],
-            estrela,
-          ]),
+          horizontalTitleGap: telemovel ? 10 : 13,
+          title: titulo,
+          subtitle: subtitulo,
+          trailing: estrela,
           onTap: w.aoAbrir,
           // no telemóvel o toque longo abre os detalhes (com os favoritos lá dentro)
           onLongPress: w.aoDetalhes ?? w.aoFavorito,
         ),
       ),
-      // o número fica por cima da margem esquerda da linha (fora do ListTile: não faz parte do que
+      // o número fica por cima da margem da linha (fora do ListTile: não faz parte do que
       // recebe o foco)
       Positioned(
-        left: telemovel ? Tokens.e8 : Tokens.e16,
+        left: telemovel ? Tokens.e8 : null,
+        right: telemovel ? null : Tokens.e12,
         top: 0,
         bottom: 0,
         width: w.larguraNumero - Tokens.e8,
         child: IgnorePointer(
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: telemovel ? Alignment.centerLeft : Alignment.centerRight,
             child: Text(w.numero, maxLines: 1, softWrap: false, overflow: TextOverflow.visible,
                 style: TextStyle(color: Tokens.texto2, fontSize: tv ? 16 : 14,
                     fontFeatures: const [FontFeature.tabularFigures()])),
@@ -186,6 +202,21 @@ class _LinhaCanalState extends State<LinhaCanal> {
       ),
     );
   }
+}
+
+/// A qualidade do canal ao lado do nome: «HD», «4K».
+class EtiquetaQualidade extends StatelessWidget {
+  const EtiquetaQualidade(this.texto, {super.key});
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2.5),
+        decoration: BoxDecoration(color: Tokens.anelFoco.withValues(alpha: .14), borderRadius: BorderRadius.circular(5)),
+        child: Text(texto, maxLines: 1,
+            style: TextStyle(color: Tokens.anelFoco, fontSize: ecraTv(context) ? 13 : 10.5, fontWeight: FontWeight.w600,
+                height: 1.1)),
+      );
 }
 
 /// O fundo azul do grupo escolhido, a deslizar de um para outro por trás da lista deles. Pinta-se
@@ -288,7 +319,8 @@ class _FilaGruposState extends State<FilaGrupos> {
   /// procura-se do princípio, um ecrã de cada vez.
   void _mostrar([int passo = 0]) => WidgetsBinding.instance
     ..addPostFrameCallback((_) {
-      if (!mounted || !_rolar.hasClients) return;
+      // com pesquisa nenhum está escolhido: a fila fica onde está
+      if (!mounted || !_rolar.hasClients || widget.escolhido < 0) return;
       final c = _chaveEscolhido.currentContext;
       if (c != null) return mostrarSuave(c, alignment: .3);
       final p = _rolar.position;

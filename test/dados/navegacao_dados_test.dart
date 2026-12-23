@@ -58,6 +58,18 @@ void main() {
       expect(r.listas.last.ordemCanais, OrdemCanais.lista);
     });
 
+    test('os grupos fixados persistem, pela ordem em que se fixaram', () async {
+      final b = await Biblioteca.abrir(pasta);
+      await b.adicionar([_imp('http://a.com/l.m3u'), _imp('http://b.com/l.m3u')]);
+      final a = b.listas.first.id;
+      for (final (g, sim) in [('UK', true), ('Desporto', true), ('PT', true), ('PT', true), ('UK', false)]) {
+        await b.fixarGrupo(a, g, sim);
+      }
+      final r = await Biblioteca.abrir(pasta);
+      expect(r.listas.first.gruposFixados, ['Desporto', 'PT']);
+      expect(r.listas.last.gruposFixados, isEmpty);
+    });
+
     test('ordenarCanais: A–Z sem acentos nem maiúsculas; "lista" mantém a ordem', () {
       const cs = [
         Canal(id: '1', nome: 'sic', grupo: 'G'),
@@ -97,6 +109,7 @@ void main() {
       final area = await AreaGestor.abrir(pasta);
       await b.adicionar([_imp('http://a.com/l.m3u'), _imp('http://b.com/l.m3u')]);
       await b.esconderGrupo(b.listas.last.id, 'Adultos', true);
+      await b.fixarGrupo(b.listas.last.id, 'Filmes', true);
       await b.definirOrdem(b.listas.last.id, OrdemCanais.az);
       await b.registarVisto(b.listas.last.id, _rtp);
       return (b, area);
@@ -110,6 +123,7 @@ void main() {
           biblioteca: b2, area: await AreaGestor.abrir(pasta2), preferencias: Preferencias.omissao());
       final r = await Biblioteca.abrir(pasta2);
       expect(r.listas.last.gruposEscondidos, {'Adultos'});
+      expect(r.listas.last.gruposFixados, ['Filmes']);
       expect(r.listas.last.ordemCanais, OrdemCanais.az);
       expect(r.ultimoVisto!.lista, r.listas.last.id);
       expect(r.ultimoVisto!.canal, 'c1');
@@ -126,6 +140,7 @@ void main() {
           biblioteca: b2, area: await AreaGestor.abrir(pasta2), preferencias: Preferencias.omissao());
       final l = b2.porId(local)!;
       expect(l.gruposEscondidos, {'UK', 'Adultos'});
+      expect(l.gruposFixados, ['Filmes']);
       expect(l.ordemCanais, OrdemCanais.az);
       expect(b2.ultimoVisto!.lista, local, reason: 'sem último visto local, fica o do ficheiro (na lista local)');
     });

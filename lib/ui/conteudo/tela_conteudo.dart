@@ -10,6 +10,7 @@ import '../../dados/biblioteca.dart';
 import '../../guia/servico_guia.dart';
 import '../../modelo/canal.dart';
 import '../../modelo/conta.dart';
+import '../../modelo/nomes_lista.dart';
 import '../../protocolos/protocolo.dart';
 import '../../rede/http.dart';
 import '../campo_tv.dart';
@@ -19,10 +20,12 @@ import '../poupanca_dados.dart';
 import '../realce_foco.dart';
 import '../inicio/destaque.dart' show CanalDestaque, SemImagemDestaque;
 import '../inicio/video_destaque.dart';
+import 'coluna_grupos.dart';
 import 'destaque_lista.dart';
 import 'linha_canal.dart';
 import 'medidas_lista.dart';
 import 'opcoes_conteudo.dart';
+import 'ordem_filtros.dart';
 import 'painel_canal.dart';
 import '../tema.dart';
 import '../../verificar/estado.dart';
@@ -56,10 +59,10 @@ typedef AbrirLista = Future<ConteudoLista> Function(Conta conta, {Cancelamento? 
 Future<ConteudoLista> _abrirPeloProtocolo(Conta conta, {Cancelamento? cancelamento, Aviso? aviso}) =>
     Protocolo.para(conta).abrir(conta, cancelamento: cancelamento, aviso: aviso);
 
-/// O conteúdo de uma lista. Na TV e no computador: os grupos à esquerda e os canais à direita, com o
-/// canal em destaque por cima deles; ao descer, o destaque encolhe para uma faixa ([MedidasLista]).
-/// No telemóvel: os grupos numa fila e os canais por baixo. «Filtrar grupos» só mexe nos grupos;
-/// «Pesquisar canais ou número» procura em todos (sem acentos nem maiúsculas).
+/// O conteúdo de uma lista. Na TV e no computador, três colunas: os grupos, os canais e, à direita, a
+/// imagem do canal em destaque com o programa por baixo ([MedidasColunas]). No telemóvel: os grupos numa
+/// fila e os canais por baixo. A pesquisa procura grupos, canais e programas na lista inteira (sem
+/// acentos nem maiúsculas).
 class TelaConteudo extends StatefulWidget {
   const TelaConteudo({super.key, required this.biblioteca, required this.lista, this.abrir,
       this.atualizar = false, AbrirLista? abrirLista, this.dns = resolverDns, this.continuar, this.mostrar,
@@ -114,7 +117,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   final _focoCancelar = FocusNode(debugLabel: 'Cancelar o carregamento');
   FocusNode? _focoAntes;
 
-  /// O grupo escolhido (null = nenhum: "Todos os canais"). A pesquisa dos canais procura só nele.
+  /// O grupo escolhido (null = nenhum: "Todos os canais"). A pesquisa procura em todos.
   /// Mudar de grupo (por qualquer caminho) leva a lista dos canais ao topo.
   String? get _grupo => _grupoEscolhido;
   set _grupo(String? g) {
@@ -128,26 +131,31 @@ class _TelaConteudoState extends State<TelaConteudo> {
 
   String? _grupoEscolhido;
 
-  /// A pesquisa dos canais (já com o atraso de [_pesquisar]) e o filtro dos grupos (idem).
+  /// A pesquisa (já com o atraso de [_pesquisar]).
   String _q = '';
-  String _qGrupos = '';
   final _textoPesquisa = TextEditingController();
   final _focoPesquisa = FocusNode(debugLabel: 'Pesquisa dos canais');
-  final _textoGrupos = TextEditingController();
-  final _focoFiltroGrupos = FocusNode(debugLabel: 'Filtro dos grupos');
+  final _focoOrdem = FocusNode(debugLabel: 'Ordem e filtros');
+  final _focoGrupoAchado = FocusNode(debugLabel: 'Primeiro grupo encontrado');
 
-  /// Há texto num campo (já, sem o atraso): o Voltar limpa-o e a barra de teclas muda.
+  /// Há texto na pesquisa (já, sem o atraso): o Voltar limpa-o e a barra de teclas muda.
   bool _comTexto = false;
-  bool _comTextoGrupos = false;
+
+  /// O que se pediu para ver só (enquanto este ecrã está aberto).
+  final _so = <FiltroCanais>{};
+
+  /// Os países abertos na coluna dos grupos.
+  final _abertos = <String>{};
 
   bool get _pesquisaCanais => _q.trim().isNotEmpty;
-  bool get _pesquisaGrupos => _qGrupos.trim().isNotEmpty;
   Map<String, int> _contagens = const {};
 
   // feitos uma vez por lista (com 100 mil canais, refazê-los a cada build congela a TV)
   Map<String, List<Canal>> _porGrupo = const {};
   Map<String, List<int>> _posicoesPorGrupo = const {}; // as posições em `canais` (para os nomes sem acentos)
   Map<String, String> _gruposSemAcentos = const {}; // para a pesquisa nos grupos
+  Map<String, NomeGrupo> _gruposLidos = const {}; // o país e o nome para mostrar
+  final _bandeiras = <String, String>{}; // por grupo, o logótipo que é igual em quase todos
   List<String>? _nomes; // os nomes sem acentos, pela ordem de `canais`
   Int32List? _ordemAz; // as posições em `canais` por ordem A–Z (dos nomes sem acentos)
   Int32List? _lugarAz; // o lugar de cada posição na ordem A–Z (para ordenar um grupo sem refazer nomes)
@@ -155,7 +163,6 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// A lista à vista devia estar A–Z mas a ordem ainda não está feita: mostra-se a original.
   bool _aOrdenar = false;
   Timer? _atrasoPesquisa;
-  Timer? _atrasoFiltro;
   int _versaoFavoritos = 0;
   String? _chaveVisiveis;
   List<Canal> _visiveis = const [];
@@ -166,11 +173,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// O foco de cada canal construído, pela posição na lista à vista (ver [LinhaCanal]).
   final _focosCanais = <int, FocusNode>{};
 
-  /// As contas da lista à vista e do destaque por cima dela (feitas com o tamanho do ecrã).
-  MedidasLista _medidas = const MedidasLista(curso: 0, linha: 56, margem: _margemLista);
-
-  /// Quanto o destaque já encolheu: 0 inteiro, 1 em faixa. Só isto muda enquanto a lista anda.
-  final _encolhido = ValueNotifier<double>(0);
+  /// As contas da lista à vista.
+  MedidasLista _medidas = const MedidasLista(linha: 60, margem: _margemLista);
 
   /// A coluna dos canais (não recebe o foco: diz se o foco está num canal).
   final _focoColunaCanais = FocusNode(debugLabel: 'Coluna dos canais', canRequestFocus: false, skipTraversal: true);
@@ -185,12 +189,22 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// O foco de cada grupo (depois de esconder um, o foco passa ao grupo escolhido).
   final _focosGrupos = <String, FocusNode>{};
   FocusNode _focoGrupo(String g) => _focosGrupos.putIfAbsent(g, () => FocusNode(debugLabel: 'Grupo $g'));
+  final _focosPaises = <String, FocusNode>{};
+  FocusNode _focoPais(String p) => _focosPaises.putIfAbsent(p, () => FocusNode(debugLabel: 'País $p'));
 
   /// O foco da linha "Todos os canais" (sem grupo escolhido).
   final _focoTodos = FocusNode(debugLabel: 'Todos os canais');
 
-  /// O foco da linha do grupo escolhido ("Todos os canais", sem grupo); null se não estiver à vista.
-  FocusNode? get _focoEscolhido => _grupo == null ? _focoTodos : _focosGrupos[_grupo];
+  /// O foco da linha do grupo escolhido («Todos os canais», sem grupo; a do país dele, se está fechado);
+  /// null se não estiver à vista.
+  FocusNode? get _focoEscolhido {
+    final g = _grupo;
+    if (g == null) return _focoTodos;
+    final f = _focosGrupos[g];
+    if (f?.context != null) return f;
+    final p = _focosPaises[_gruposLidos[g]?.pais];
+    return p?.context != null ? p : f;
+  }
 
   /// O canal com o foco na lista visível (0 = o primeiro): o "i" do "i de n".
   /// Quem mostra isto ouve-o diretamente: mudar de canal não refaz o ecrã (com o comando preso são
@@ -234,7 +248,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// A altura de cada canal: maior na TV (vê-se de longe), e a crescer com a letra do sistema. No
   /// telemóvel o nome vai até duas linhas (e, com pesquisa, o grupo por baixo).
   double _alturaCanal() {
-    if (!ecraTelemovel(context)) return ((ecraTv(context) ? 60 : 52) * math.max(1, fatorTexto(context))).ceilToDouble();
+    if (!ecraTelemovel(context)) {
+      final base = ecraTv(context) ? 72 : (MediaQuery.sizeOf(context).width < 1600 ? 60 : 62);
+      return (base * math.max(1, fatorTexto(context))).ceilToDouble();
+    }
     // o nome (15) em duas linhas e, com pesquisa, o grupo (12); a altura de cada linha de texto
     // nos ListTile (Material 3) é 1,5 vezes a letra; mais 8 em cima e em baixo
     final comLinha = _pesquisaCanais || _guia != null;
@@ -296,10 +313,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
     if (mounted) setState(() {});
   }
 
-  void _aoRolar() {
-    _andou();
-    if (_scrollCanais.hasClients) _encolhido.value = _medidas.progresso(_scrollCanais.offset);
-  }
+  void _aoRolar() => _andou();
 
   /// O foco chegou a um canal: passa a ser o do destaque.
   void _destacar(Canal c) {
@@ -317,7 +331,6 @@ class _TelaConteudoState extends State<TelaConteudo> {
     _animacaoEntrada?.removeStatusListener(_aoEntrar);
     _cancelamento?.cancelar();
     _atrasoPesquisa?.cancel();
-    _atrasoFiltro?.cancel();
     _atrasoDigitos?.cancel();
     _atrasoRato?.cancel();
     _parada?.cancel();
@@ -327,19 +340,18 @@ class _TelaConteudoState extends State<TelaConteudo> {
     _canalTexto.dispose();
     _canalImagem.dispose();
     _emDestaque.dispose();
-    _encolhido.dispose();
     _aAndar.dispose();
     _scrollCanais.dispose();
     _scrollGrupos.dispose();
-    _textoGrupos.dispose();
-    _focoFiltroGrupos.dispose();
+    _focoOrdem.dispose();
+    _focoGrupoAchado.dispose();
     _focoColunaGrupos.dispose();
     _focoColunaCanais.dispose();
     _focoCancelar.dispose();
     _textoPesquisa.dispose();
     _focoPesquisa.dispose();
     _focoTodos.dispose();
-    for (final f in _focosGrupos.values) {
+    for (final f in [..._focosGrupos.values, ..._focosPaises.values]) {
       f.dispose();
     }
     super.dispose();
@@ -375,7 +387,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
       _contagens = c.contagens();
       _porGrupo = porGrupo;
       _posicoesPorGrupo = posicoes;
-      _gruposSemAcentos = {for (final g in c.grupos) g: semAcentos(g)};
+      _gruposLidos = lerGrupos(c.grupos);
+      // procura-se pelo nome da lista, pelo que se mostra e pelo país
+      _gruposSemAcentos = {for (final g in c.grupos) g: semAcentos('$g ${nomeComPais(_gruposLidos[g]!)}')};
+      _bandeiras.clear();
       _nomes = null;
       _ordemAz = null;
       _lugarAz = null;
@@ -432,6 +447,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final o = await mostrarOpcoesCanais(context,
         canal: canal?.nome,
         grupo: grupo,
+        nomeGrupo: grupo == null ? null : _nomeGrupo(grupo),
+        grupoFixado: grupo != null && l.gruposFixados.contains(grupo),
         grupoEscondido: grupo != null && l.gruposEscondidos.contains(grupo),
         soGrupo: g != null,
         ordem: l.ordemCanais,
@@ -453,12 +470,14 @@ class _TelaConteudoState extends State<TelaConteudo> {
     switch (o) {
       case OpcaoCanais.programacao:
         return;
+      case OpcaoCanais.fixarGrupo || OpcaoCanais.soltarGrupo:
+        return _fixarGrupo(grupo!, o == OpcaoCanais.fixarGrupo);
       case OpcaoCanais.esconderGrupo:
         final escondido = grupo!;
         final eraAtual = _grupo == escondido;
         unawaited(gravar(widget.biblioteca.esconderGrupo(l.id, escondido, true)));
         if (!_verEscondidos && eraAtual) _grupo = null;
-        mostrarMensagem(context, tr('Grupo "{0}" escondido', [escondido]), acao: tr('Desfazer'), aoAcao: () {
+        mostrarMensagem(context, tr('Grupo "{0}" escondido', [_nomeGrupo(escondido)]), acao: tr('Desfazer'), aoAcao: () {
           if (!mounted) return;
           unawaited(gravar(widget.biblioteca.esconderGrupo(l.id, escondido, false)));
           setState(() {
@@ -482,6 +501,53 @@ class _TelaConteudoState extends State<TelaConteudo> {
         if (mounted) _focoEscolhido?.requestFocus();
       });
     }
+  }
+
+  /// Fixa em cima (ou solta) um grupo; o foco fica nele.
+  void _fixarGrupo(String g, bool fixar) {
+    unawaited(widget.biblioteca.fixarGrupo(widget.lista.id, g, fixar).catchError((Object e) {
+      if (mounted) {
+        mostrarMensagem(context, tr('Não foi possível guardar ({0}).', [descreverErro(e)]), tipo: MensagemTipo.erro);
+      }
+    }));
+    final pais = _gruposLidos[g]?.pais;
+    setState(() {
+      if (!fixar && pais != null) _abertos.add(pais);
+    });
+    mostrarMensagem(context, fixar ? tr('{0} fica em cima', [_nomeGrupo(g)]) : tr('{0} volta à lista', [_nomeGrupo(g)]));
+    if (!ecraTv(context)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final f = _focosGrupos[g];
+      f?.context != null ? f!.requestFocus() : _focoEscolhido?.requestFocus();
+    });
+  }
+
+  /// Muda a ordem ou os filtros: a lista volta ao princípio.
+  void _mudarOrdem(OrdemCanais o) {
+    _aplicarOpcao(o == OrdemCanais.az ? OpcaoCanais.ordemAz : OpcaoCanais.ordemLista, null);
+    if (_scrollCanais.hasClients) _scrollCanais.jumpTo(0);
+  }
+
+  void _filtrar(FiltroCanais f) {
+    setState(() => _so.contains(f) ? _so.remove(f) : _so.add(f));
+    if (_scrollCanais.hasClients) _scrollCanais.jumpTo(0);
+  }
+
+  Future<void> _abrirOrdemEFiltros(BuildContext ancora) async {
+    await mostrarOrdemEFiltros(context,
+        ancora: ancora,
+        filtros: [
+          if (_guia != null) FiltroCanais.programacao,
+          if (widget.lista.favoritos.isNotEmpty || _so.contains(FiltroCanais.favoritos)) FiltroCanais.favoritos,
+          FiltroCanais.hd,
+        ],
+        ordem: () => widget.lista.ordemCanais,
+        ativos: () => _so,
+        aoOrdenar: _mudarOrdem,
+        aoFiltrar: _filtrar);
+    // no comando, o foco volta ao botão (e não ao princípio do ecrã)
+    if (mounted && !ecraTelemovel(context) && _noEcra(_focoOrdem)) _focoOrdem.requestFocus();
   }
 
   /// Os nomes sem acentos (para a pesquisa) e a ordem A–Z: numa lista grande, fora da thread da
@@ -547,6 +613,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
       final primeiro = _primeiroCanal(canais);
       if (primeiro >= 0) {
         _focarNoCanal(canais, primeiro);
+      } else if (_noEcra(_focoGrupoAchado)) {
+        _focoGrupoAchado.requestFocus();
       } else if (_focoPesquisa.context != null) {
         _focoPesquisa.requestFocus();
       }
@@ -578,42 +646,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
     });
   }
 
-  void _filtrarGrupos(String v) {
-    if (_comTextoGrupos != v.isNotEmpty) setState(() => _comTextoGrupos = v.isNotEmpty);
-    _atrasoFiltro?.cancel();
-    _atrasoFiltro = Timer(const Duration(milliseconds: 150), () {
-      if (mounted) setState(() => _qGrupos = v);
-    });
-  }
-
-  /// Confirmar o filtro dos grupos: aplica-o já e o foco vai ao 1.º grupo encontrado (a seguir a
-  /// «Todos os canais», que nunca é filtrada); sem resultados fica no campo.
-  void _confirmarFiltroGrupos(String v) {
-    _atrasoFiltro?.cancel();
-    setState(() {
-      _comTextoGrupos = v.isNotEmpty;
-      _qGrupos = v;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final grupos = _gruposVisiveis();
-      if (grupos.isEmpty) {
-        if (_focoFiltroGrupos.context != null) _focoFiltroGrupos.requestFocus();
-        return;
-      }
-      // o 1.º grupo pode estar fora do que a lista construiu: volta-se ao topo e foca-se no frame seguinte
-      if (_scrollGrupos.hasClients) _scrollGrupos.jumpTo(0);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final f = _focosGrupos[grupos.first];
-        if (f != null && f.context != null && f.canRequestFocus) {
-          f.requestFocus();
-        } else if (_focoFiltroGrupos.context != null) {
-          _focoFiltroGrupos.requestFocus();
-        }
-      });
-    });
-  }
+  /// O dono do foco está no ecrã (um que já saiu continua com o `context` antigo).
+  static bool _noEcra(FocusNode f) => f.context?.mounted ?? false;
 
   /// Nos grupos: DIREITA vai sempre ao primeiro canal do grupo escolhido (a lista volta ao topo).
   KeyEventResult _teclaGrupos(KeyEvent e) {
@@ -625,55 +659,25 @@ class _TelaConteudoState extends State<TelaConteudo> {
     return KeyEventResult.handled;
   }
 
-  /// O cursor do campo está no fim (ou no início) do texto, sem seleção.
-  bool _cursorNoFim(TextEditingController c) =>
-      !c.selection.isValid || (c.selection.isCollapsed && c.selection.extentOffset >= c.text.length);
-  bool _cursorNoInicio(TextEditingController c) =>
-      !c.selection.isValid || (c.selection.isCollapsed && c.selection.extentOffset <= 0);
-
-  /// → no filtro dos grupos vai à pesquisa dos canais: sempre, em modo de leitura (comando); a
-  /// escrever, só com o cursor no fim do texto.
-  bool _setaFiltroGrupos(LogicalKeyboardKey k, bool aEscrever) {
-    if (k != LogicalKeyboardKey.arrowRight || (aEscrever && !_cursorNoFim(_textoGrupos))) return false;
-    if (_focoPesquisa.context == null) return false;
-    _focoPesquisa.requestFocus();
+  /// ← na pesquisa volta aos grupos (se há coluna deles): sempre, em modo de leitura (comando); a
+  /// escrever, só com o cursor no início do texto.
+  bool _setaPesquisa(LogicalKeyboardKey k, bool aEscrever) {
+    final s = _textoPesquisa.selection;
+    final noInicio = !s.isValid || (s.isCollapsed && s.extentOffset <= 0);
+    if (k != LogicalKeyboardKey.arrowLeft || (aEscrever && !noInicio)) return false;
+    final g = _focoColunaGrupos.context == null ? null : _focoEscolhido;
+    if (g == null || g.context == null) return false;
+    g.requestFocus();
     return true;
-  }
-
-  /// ← na pesquisa dos canais volta ao filtro dos grupos (se há coluna de grupos): sempre, em
-  /// modo de leitura; a escrever, só com o cursor no início.
-  bool _setaPesquisaCanais(LogicalKeyboardKey k, bool aEscrever) {
-    if (k != LogicalKeyboardKey.arrowLeft || (aEscrever && !_cursorNoInicio(_textoPesquisa))) return false;
-    if (_focoFiltroGrupos.context == null) return false;
-    _focoFiltroGrupos.requestFocus();
-    return true;
-  }
-
-  /// Apaga o filtro dos grupos. Com o foco num grupo, o foco vai ao grupo escolhido (ou, se ele
-  /// não estiver à vista, ao campo): a linha focada pode deixar de existir.
-  void _limparFiltroGrupos() {
-    _atrasoFiltro?.cancel();
-    _textoGrupos.clear();
-    final nosGrupos = _focoColunaGrupos.hasFocus;
-    setState(() {
-      _qGrupos = '';
-      _comTextoGrupos = false;
-    });
-    if (!nosGrupos) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final g = _focoEscolhido;
-      if (g != null && g.context != null && g.canRequestFocus) {
-        g.requestFocus();
-      } else {
-        _focoFiltroGrupos.requestFocus();
-      }
-    });
   }
 
   /// Escolhe o grupo `g` (null = "Todos os canais"), com os canais a partir do primeiro. Com
   /// pesquisa de canais, apaga-a e abre o grupo, com o foco nele.
   void _escolherGrupo(String? g) {
+    // um grupo encontrado pela pesquisa pode estar dentro de um país fechado
+    if (_comTexto || _pesquisaCanais) {
+      if (_gruposLidos[g]?.pais case final p?) _abertos.add(p);
+    }
     // outro grupo: os canais dele aparecem a partir do primeiro (não onde o anterior estava)
     if (g != _grupo && _scrollCanais.hasClients) _scrollCanais.jumpTo(0);
     if (!_comTexto && _q.trim().isEmpty) {
@@ -694,23 +698,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
     return foco.hasFocus && e != null && !e.readOnly;
   }
 
-  /// O Voltar com texto limpa um campo: o da coluna onde está o foco, se tiver texto; senão o outro.
-  void _limparComVoltar() {
-    final nosGrupos = _focoFiltroGrupos.hasFocus || _focoColunaGrupos.hasFocus;
-    if (nosGrupos && _comTextoGrupos) {
-      _limparFiltroGrupos();
-    } else if (_comTexto) {
-      _limparPesquisa();
-    } else if (_comTextoGrupos) {
-      _limparFiltroGrupos();
-    }
-  }
-
-  /// O Voltar do sistema com texto num campo limpa-o; sem texto, sai.
+  /// O Voltar do sistema com texto na pesquisa limpa-a; sem texto, sai.
   void _voltar(bool saiu, Object? _) {
-    if (saiu || !(_comTexto || _comTextoGrupos)) return;
-    if (_aEscreverEm(_focoPesquisa) || _aEscreverEm(_focoFiltroGrupos)) return;
-    _limparComVoltar();
+    if (saiu || !_comTexto || _aEscreverEm(_focoPesquisa)) return;
+    _limparPesquisa();
   }
 
   Future<void> _carregar() async {
@@ -809,25 +800,34 @@ class _TelaConteudoState extends State<TelaConteudo> {
     if (mounted) setState(() {});
   }
 
-  /// Os grupos à vista; com o filtro (`filtrar`), só os encontrados (sem os virtuais, como os
-  /// favoritos, e sem os escondidos).
-  List<String> _gruposVisiveis({bool filtrar = true}) {
+  /// Os grupos à vista: os virtuais (Favoritos, Vistos há pouco), os fixados e os outros.
+  List<String> _gruposVisiveis() {
     final c = _conteudo;
     if (c == null) return const [];
     final escondidos = widget.lista.gruposEscondidos;
-    if (filtrar && _pesquisaGrupos) {
-      final q = semAcentos(_qGrupos.trim());
-      return [
-        for (final g in c.grupos)
-          if ((_gruposSemAcentos[g] ?? semAcentos(g)).contains(q) && (_verEscondidos || !escondidos.contains(g))) g,
-      ];
-    }
+    final fixados = [
+      for (final g in widget.lista.gruposFixados)
+        if (_porGrupo.containsKey(g) && (_verEscondidos || !escondidos.contains(g))) g,
+    ];
+    final presos = fixados.toSet();
     return [
       if (widget.lista.favoritos.isNotEmpty) grupoFavoritos,
       if (_vistosExistentes(c).isNotEmpty) grupoVistos,
+      ...fixados,
       for (final g in c.grupos)
-        if (_verEscondidos || !escondidos.contains(g)) g,
+        if ((_verEscondidos || !escondidos.contains(g)) && !presos.contains(g)) g,
     ];
+  }
+
+  /// Os grupos que a pesquisa encontra (os quatro primeiros).
+  List<String> _gruposAchados() {
+    if (!_pesquisaCanais) return const [];
+    final q = semAcentos(_q.trim());
+    final escondidos = widget.lista.gruposEscondidos;
+    return [
+      for (final g in _conteudo?.grupos ?? const <String>[])
+        if ((_verEscondidos || !escondidos.contains(g)) && _gruposSemAcentos[g]!.contains(q)) g,
+    ].take(4).toList();
   }
 
   /// Os vistos há pouco que ainda estão na lista, do mais recente para o mais antigo.
@@ -847,100 +847,113 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final grupo = _grupo == grupoFavoritos
         ? 'f:$_versaoFavoritos'
         : _grupo == grupoVistos ? 'v:${widget.lista.vistos.join(',')}' : 'g:${_grupo ?? ''}';
-    final chave = '${ordem.name}|${_verEscondidos ? '' : escondidos.join('\u0000')}|$grupo|'
-        '${q.isNotEmpty ? 'q:$q|g:${_guia?.versaoDados}' : ''}';
+    final chave = '${ordem.name}|${_verEscondidos ? '' : escondidos.join('\u0000')}|'
+        // a pesquisa é na lista inteira
+        '${q.isNotEmpty ? 'q:$q|g:${_guia?.versaoDados}' : grupo}|${[for (final f in _so) f.name]}'
+        '${_so.contains(FiltroCanais.favoritos) ? _versaoFavoritos : ''}'
+        '${_so.contains(FiltroCanais.programacao) ? _guia?.estado : ''}';
     if (chave == _chaveVisiveis) return _visiveis;
     _chaveVisiveis = chave;
     _indice = 0;
     _aOrdenar = false;
     _pelPrograma = const {};
     _canalDetalhe = null;
-    // sem grupo, os grupos escondidos ficam de fora (também da pesquisa)
+    return _visiveis = q.isEmpty ? _soOsPedidos(_canaisDoGrupo(c)) : _procurar(c, q);
+  }
+
+  /// Só os canais que passam nos filtros ([_so]); com filtros, um título no meio já não separa nada.
+  List<Canal> _soOsPedidos(List<Canal> canais) =>
+      _so.isEmpty ? canais : [for (final x in canais) if (!x.separador && _passa(x)) x];
+
+  bool _passa(Canal c) =>
+      (!_so.contains(FiltroCanais.programacao) || _guia?.agoraESeguinteDe(c).$1 != null) &&
+      (!_so.contains(FiltroCanais.favoritos) || widget.lista.favoritos.contains(c.id)) &&
+      (!_so.contains(FiltroCanais.hd) || dizHd(c.nome));
+
+  /// Os canais do grupo escolhido (ou todos), pela ordem escolhida.
+  List<Canal> _canaisDoGrupo(ConteudoLista c) {
+    // sem grupo, os grupos escondidos ficam de fora
+    final escondidos = widget.lista.gruposEscondidos;
     final semEscondidos = _verEscondidos || escondidos.isEmpty;
     bool visivel(int i) => semEscondidos || !escondidos.contains(c.canais[i].grupo);
     final favoritos = widget.lista.favoritos;
-    final numero = int.tryParse(q); // um número escrito também encontra o canal com esse número
-
-    if (_grupo == grupoVistos) {
-      // poucos (até maxVistos), pela ordem em que se viram
-      final vistos = _vistosExistentes(c);
-      return _visiveis = q.isEmpty
-          ? vistos
-          : [
-              for (final x in vistos)
-                if (semAcentos(x.nome).contains(q) || (numero != null && x.numero == numero)) x,
-            ];
-    }
-    final az = ordem == OrdemCanais.az;
-    if (q.isEmpty && !az) {
+    // poucos (até maxVistos), pela ordem em que se viram
+    if (_grupo == grupoVistos) return _vistosExistentes(c);
+    if (widget.lista.ordemCanais != OrdemCanais.az) {
       // pela ordem da lista: as listas já feitas, sem copiar
       if (_grupo == grupoFavoritos) {
-        return _visiveis = [for (final x in c.canais) if (favoritos.contains(x.id) && !x.separador) x];
+        return [for (final x in c.canais) if (favoritos.contains(x.id) && !x.separador) x];
       }
-      if (_grupo != null) return _visiveis = _porGrupo[_grupo] ?? const [];
-      return _visiveis = semEscondidos ? c.canais : [for (final x in c.canais) if (!escondidos.contains(x.grupo)) x];
+      if (_grupo != null) return _porGrupo[_grupo] ?? const [];
+      return semEscondidos ? c.canais : [for (final x in c.canais) if (!escondidos.contains(x.grupo)) x];
     }
-
     // as posições em `canais` do que fica à vista
     final List<int> pos;
-    var jaAz = false;
-    if (q.isEmpty) {
-      if (_grupo == grupoFavoritos) {
-        pos = [for (var i = 0; i < c.canais.length; i++) if (favoritos.contains(c.canais[i].id)) i];
-      } else if (_grupo != null) {
-        pos = List.of(_posicoesPorGrupo[_grupo] ?? const <int>[]);
-      } else if (_ordemAz != null) {
-        // "Todos os canais" A–Z: a ordem já feita (com 100 mil, ordenar aqui congelava a TV)
-        pos = [for (final i in _ordemAz!) if (visivel(i)) i];
-        jaAz = true;
-      } else {
-        pos = [for (var i = 0; i < c.canais.length; i++) if (visivel(i)) i];
-      }
+    if (_grupo == grupoFavoritos) {
+      pos = [for (var i = 0; i < c.canais.length; i++) if (favoritos.contains(c.canais[i].id)) i];
+    } else if (_grupo != null) {
+      pos = List.of(_posicoesPorGrupo[_grupo] ?? const <int>[]);
+    } else if (_ordemAz != null) {
+      // "Todos os canais" A–Z: a ordem já feita (com 100 mil, ordenar aqui congelava a TV)
+      return [for (final i in _ordemAz!) if (visivel(i) && !c.canais[i].separador) c.canais[i]];
     } else {
-      final nomes = _nomes ??= [for (final x in c.canais) semAcentos(x.nome)];
-      bool encontra(int i) => nomes[i].contains(q) || (numero != null && c.canais[i].numero == numero);
-      if (_grupo == grupoFavoritos) {
-        pos = [for (var i = 0; i < c.canais.length; i++) if (favoritos.contains(c.canais[i].id) && encontra(i)) i];
-      } else if (_grupo != null) {
-        // só as posições do grupo: com 100 mil canais não se percorre a lista toda
-        pos = [for (final i in _posicoesPorGrupo[_grupo] ?? const <int>[]) if (encontra(i)) i];
-      } else {
-        pos = [for (var i = 0; i < c.canais.length; i++) if (encontra(i) && visivel(i)) i];
-      }
+      pos = [for (var i = 0; i < c.canais.length; i++) if (visivel(i)) i];
     }
-    if (az && !jaAz) {
-      final lugar = _lugarAz;
-      if (lugar != null) {
-        // pelo lugar na ordem A–Z já feita: sem refazer os nomes sem acentos
-        pos.sort((a, b) => lugar[a] - lugar[b]);
-      } else {
-        _aOrdenar = true; // ainda não está pronta: a ordem original, troca-se depois
-      }
+    _porAz(pos);
+    // fora da ordem da lista, um separador já não separa nada
+    return [for (final i in pos) if (!c.canais[i].separador) c.canais[i]];
+  }
+
+  /// Ordena as posições pelo lugar na ordem A–Z já feita, sem refazer os nomes sem acentos. Se ela
+  /// ainda não está pronta, fica a ordem original e troca-se depois.
+  void _porAz(List<int> pos) {
+    final lugar = _lugarAz;
+    if (lugar == null) {
+      _aOrdenar = true;
+    } else {
+      pos.sort((a, b) => lugar[a] - lugar[b]);
     }
-    // depois dos encontrados pelo nome, os encontrados pelo programa a dar ou o seguinte (no
-    // mesmo grupo e sem os grupos escondidos, como a pesquisa pelo nome)
-    final extra = <int>[];
+  }
+
+  /// A pesquisa na lista inteira: os canais pelo nome (ou pelo número) e, depois, os encontrados pelo
+  /// programa a dar ou pelo seguinte. Com mais do que canais pelo nome, cada parte leva um título.
+  List<Canal> _procurar(ConteudoLista c, String q) {
+    final escondidos = widget.lista.gruposEscondidos;
+    final numero = int.tryParse(q); // um número escrito também encontra o canal com esse número
+    bool serve(int i) {
+      final x = c.canais[i];
+      return !x.separador && (_verEscondidos || !escondidos.contains(x.grupo)) && _passa(x);
+    }
+
+    final nomes = _nomes ??= [for (final x in c.canais) semAcentos(x.nome)];
+    final pos = [
+      for (var i = 0; i < nomes.length; i++)
+        if ((nomes[i].contains(q) || (numero != null && c.canais[i].numero == numero)) && serve(i)) i,
+    ];
+    if (widget.lista.ordemCanais == OrdemCanais.az) _porAz(pos);
     final achados = q.length >= 2 && numero == null
         ? (_guia?.procurar(q) ?? const <String, EncontradoPeloPrograma>{})
         : const <String, EncontradoPeloPrograma>{};
-    if (achados.isNotEmpty) {
-      final ja = pos.toSet();
-      bool serve(int i) => !ja.contains(i) && achados.containsKey(c.canais[i].id);
-      if (_grupo == grupoFavoritos) {
-        extra.addAll([for (var i = 0; i < c.canais.length; i++) if (favoritos.contains(c.canais[i].id) && serve(i)) i]);
-      } else if (_grupo != null) {
-        extra.addAll([for (final i in _posicoesPorGrupo[_grupo] ?? const <int>[]) if (serve(i)) i]);
-      } else {
-        extra.addAll([for (var i = 0; i < c.canais.length; i++) if (visivel(i) && serve(i)) i]);
-      }
-      _pelPrograma = {for (final i in extra) c.canais[i].id: achados[c.canais[i].id]!};
-    }
-    // fora da ordem da lista, um separador já não separa nada (nem é um resultado da pesquisa)
-    return _visiveis = [
-      for (final i in pos) if (!c.canais[i].separador) c.canais[i],
-      for (final i in extra) if (!c.canais[i].separador) c.canais[i],
+    final ja = pos.toSet();
+    final extra = [
+      if (achados.isNotEmpty)
+        for (var i = 0; i < c.canais.length; i++)
+          if (achados.containsKey(c.canais[i].id) && !ja.contains(i) && serve(i)) i,
+    ];
+    _pelPrograma = {for (final i in extra) c.canais[i].id: achados[c.canais[i].id]!};
+    if (extra.isEmpty && _gruposAchados().isEmpty) return [for (final i in pos) c.canais[i]];
+    List<Canal> parte(String titulo, Iterable<int> quais) =>
+        quais.isEmpty ? const [] : [_titulo(titulo), for (final i in quais) c.canais[i]];
+    bool aDar(int i) => _pelPrograma[c.canais[i].id]!.aDar;
+    return [
+      ...parte(tr('Canais'), pos),
+      ...parte(tr('A dar agora'), extra.where(aDar)),
+      ...parte(tr('A seguir'), extra.where((i) => !aDar(i))),
     ];
   }
+
+  /// Um título no meio dos resultados, na forma dos que as listas trazem ([Canal.separador]).
+  static Canal _titulo(String t) => Canal(id: '#titulo $t', nome: '#### $t ####', grupo: '');
 
   /// Quantos canais tem "Todos os canais" (sem os dos grupos escondidos, se não estão à vista).
   int _totalTodos(ConteudoLista c) {
@@ -1039,11 +1052,15 @@ class _TelaConteudoState extends State<TelaConteudo> {
     return true;
   }
 
-  /// BAIXO na pesquisa: vai ao canal onde se estava, se está à vista; senão ao primeiro.
+  /// BAIXO na pesquisa (e em «Ordem e filtros»): vai ao canal onde se estava, se está à vista; senão ao primeiro.
   bool _descerAosCanais() {
     final canais = _canaisVisiveis();
     final primeiro = _primeiroCanal(canais);
-    if (primeiro < 0 || !_scrollCanais.hasClients) return false;
+    if (primeiro < 0 || !_scrollCanais.hasClients) {
+      if (!_noEcra(_focoGrupoAchado)) return false;
+      _focoGrupoAchado.requestFocus();
+      return true;
+    }
     final p = _scrollCanais.position;
     bool aVista(int i) {
       final y = _medidas.inicioDaLinha(i) - p.pixels;
@@ -1053,21 +1070,6 @@ class _TelaConteudoState extends State<TelaConteudo> {
     final i = _indice < canais.length && !canais[_indice].separador ? _indice : primeiro;
     aVista(i) ? _darFoco(canais, i) : _focarNoCanal(canais, primeiro);
     return true;
-  }
-
-  /// A lista parou: com o destaque a meio, acaba de encolher ou volta ao tamanho inteiro.
-  bool _parou(ScrollEndNotification n) {
-    if (n.depth != 0) return false;
-    final aqui = n.metrics.pixels, para = _medidas.pousar(aqui);
-    if (para == aqui) return false;
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) {
-        if (!mounted || !_scrollCanais.hasClients) return;
-        final p = _scrollCanais.position;
-        if (!p.isScrollingNotifier.value && p.pixels == aqui) andarSuave(p, para);
-      })
-      ..ensureVisualUpdate();
-    return false;
   }
 
   void _atualizar() {
@@ -1088,16 +1090,9 @@ class _TelaConteudoState extends State<TelaConteudo> {
   @override
   Widget build(BuildContext context) {
     final largo = MediaQuery.sizeOf(context).width >= 720;
-    // sem coluna dos grupos o filtro não se vê: limpa-se (depois do frame) e o Voltar não o conta
-    if (!largo && (_comTextoGrupos || _qGrupos.isNotEmpty)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && MediaQuery.sizeOf(context).width < 720) _limparFiltroGrupos();
-      });
-    }
-    final filtroAtivo = largo && _comTextoGrupos;
-    // o Voltar com texto num campo limpa-o em vez de sair
+    // o Voltar com texto na pesquisa limpa-a em vez de sair
     return PopScope(
-      canPop: !(_comTexto || filtroAtivo),
+      canPop: !_comTexto,
       onPopInvokedWithResult: _voltar,
       child: Atalhos(
       teclas: {
@@ -1123,10 +1118,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   _opcoes();
                   return KeyEventResult.handled;
                 }
-                // a tecla Voltar com texto num campo limpa-o (a escrever, o campo fica com ela)
-                if ((_comTexto || filtroAtivo) &&
+                // a tecla Voltar com texto na pesquisa limpa-a (a escrever, o campo fica com ela)
+                if (_comTexto &&
                     (e.logicalKey == LogicalKeyboardKey.goBack || e.logicalKey == LogicalKeyboardKey.escape)) {
-                  _limparComVoltar();
+                  _limparPesquisa();
                   return KeyEventResult.handled;
                 }
                 return KeyEventResult.ignored;
@@ -1138,7 +1133,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   _barraTopo(),
                   Expanded(child: _corpo()),
                 ],
-                BarraTeclas(_comTexto || filtroAtivo
+                BarraTeclas(_comTexto
                     ? const [('↑', 'pesquisa'), ('OK', 'abrir'), ('Voltar', 'limpar')]
                     : const [
                         ('OK', 'ver'),
@@ -1147,7 +1142,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                         ('0–9', 'ir para o canal'),
                         ('Menu', 'opções dos canais'),
                       ],
-                    computador: _comTexto || filtroAtivo
+                    computador: _comTexto
                         ? const [('↑', 'pesquisa'), ('Enter', 'abrir'), ('Esc', 'limpar')]
                         : const [
                             ('Enter', 'ver'),
@@ -1270,104 +1265,130 @@ class _TelaConteudoState extends State<TelaConteudo> {
         ]),
       );
 
-  /// O ecrã na TV e no computador. O destaque é uma camada por cima da lista, que tem sempre o mesmo
-  /// tamanho; ao andar, só se desloca o que está por cima ([_encolhido]).
+  /// O ecrã na TV e no computador: os grupos, os canais e, à direita, a imagem com o programa por baixo.
   Widget _corpoLargo(BuildContext context, BoxConstraints c) {
-    final tv = ecraTv(context);
-    final f = MedidasDestaque.fator(context);
-    final largura = c.maxWidth;
-    final margem = largura < 1000 ? 16.0 : (tv ? 32.0 : 24.0);
-    final colunaGrupos = largura < 900 ? 200.0 : (largura < 1100 ? 220.0 : (tv ? 262.0 : 236.0));
-    const entre = 20.0;
-    final barra = ((tv ? 70 : 62) * f).ceilToDouble();
-    final larguraPesquisa = largura < 1000 ? 200.0 : 270.0;
-    final topo = Positioned(
-      left: margem - Tokens.e12,
-      right: margem - Tokens.e12,
-      top: 0,
-      height: barra,
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: MedidasDestaque.letraMaxima,
-        child: Row(children: [
-          _botaoVoltar(),
-          const SizedBox(width: Tokens.e4),
-          SizedBox(width: colunaGrupos - 40, child: _nomeEEstado(1)),
-          const Spacer(),
-          SizedBox(width: larguraPesquisa, child: _campoPesquisaCanais(folga: EdgeInsets.zero, porCimaDaImagem: true)),
-          const SizedBox(width: Tokens.e4),
-          _menuLista(),
-        ]),
-      ),
-    );
-    final d = MedidasDestaque.de(context, c.maxHeight);
+    final f = MedidasColunas.fator(context);
+    final m = MedidasColunas.de(context, c.biggest);
+    final barra = (58 * f).ceilToDouble();
+    Widget topo(List<Widget> filhos) => SizedBox(
+          height: barra,
+          child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: MedidasColunas.letraMaxima, child: Row(children: filhos)),
+        );
+    final nome = topo([_botaoVoltar(), const SizedBox(width: Tokens.e4), Expanded(child: _nomeEEstado(1))]);
     if (_conteudo == null) {
-      return Stack(children: [
-        Positioned.fill(
-          top: barra,
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const SizedBox(width: Tokens.e8),
+          Expanded(child: nome),
+          _menuLista(),
+          const SizedBox(width: Tokens.e8),
+        ]),
+        Expanded(
           child: _erro != null
               ? _semLista()
-              // os blocos no sítio onde os grupos, o destaque e os canais vão aparecer
+              // os blocos no sítio onde os grupos e os canais vão aparecer
               : _entrou
-                  ? _esqueleto(tv,
-                      margem: margem, grupos: colunaGrupos - Tokens.e24, entre: entre + Tokens.e24,
-                      destaque: d.inteiro + d.cabecalho - barra)
+                  ? _esqueleto(ecraTv(context), colunas: m)
                   : const SizedBox(),
         ),
-        topo,
       ]);
     }
     final canais = _canaisVisiveis();
-    final nota = _notaGuiaPesquisa();
-    final cabecalho = d.cabecalho + (nota == null ? 0 : (tv ? 42 : 38) * f);
-    final colunaCanais = largura - 2 * margem - colunaGrupos - entre + Tokens.e12;
+    final achados = _gruposAchados();
     return Stack(children: [
       Positioned(
         right: 0,
         top: 0,
-        width: largura * .58,
-        height: d.inteiro + 84,
-        child: ImagemDestaqueLista(p: _encolhido, curso: d.curso, child: _imagemDestaque(canais)),
+        width: m.imagem.width,
+        height: m.imagem.height,
+        child: ImagemDestaqueLista(child: _imagemDestaque(canais)),
       ),
       Positioned(
-        left: margem - Tokens.e12,
-        top: barra,
-        bottom: 0,
-        width: colunaGrupos,
-        child: _colunaGrupos(),
+        right: 0,
+        width: m.detalhe,
+        top: m.imagem.height,
+        bottom: Tokens.e8,
+        child: Padding(
+          padding: EdgeInsets.only(left: 22, right: m.detalhe < 340 ? Tokens.e16 : Tokens.e32),
+          child: KeyedSubtree(key: const Key('destaque-lista'), child: _textoDestaque(canais)),
+        ),
       ),
       Positioned(
-        right: margem,
-        width: colunaCanais,
+        left: Tokens.e8,
+        width: m.grupos - Tokens.e8,
         top: 0,
         bottom: 0,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(top: d.faixa + cabecalho, child: _listaCanais(canais, curso: d.curso)),
-          Positioned(
-            left: Tokens.e16,
-            top: 0,
-            height: d.inteiro,
-            // ao lado da pesquisa e do menu, que estão no topo
-            width: (colunaCanais - Tokens.e16 - larguraPesquisa - 72).clamp(200.0, 560.0),
-            child: IgnorePointer(key: const Key('destaque-lista'), child: _textoDestaque(canais, d)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [nome, Expanded(child: _colunaGrupos())]),
+      ),
+      Positioned(
+        left: m.grupos,
+        right: m.detalhe,
+        top: 0,
+        bottom: 0,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          topo([
+            const SizedBox(width: Tokens.e16),
+            Expanded(child: _campoPesquisa(folga: EdgeInsets.zero)),
+            _menuLista(),
+          ]),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 46 * f),
+            child: _cabecalhoCanais(canais, _pesquisaCanais),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: d.inteiro,
-            height: cabecalho,
-            child: DeslizarCom(
-              p: _encolhido,
-              distancia: -d.curso,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(height: d.cabecalho, child: _cabecalhoCanais(canais, _pesquisaCanais)),
-                if (nota != null) Expanded(child: nota),
-              ]),
-            ),
-          ),
+          ?_notaGuiaPesquisa(),
+          ?_filtrosAtivos(),
+          if (achados.isNotEmpty) _gruposEncontrados(achados),
+          Expanded(child: Padding(padding: const EdgeInsets.only(left: Tokens.e8), child: _listaCanais(canais))),
         ]),
       ),
-      topo,
     ]);
+  }
+
+  /// Os filtros e a ordem que não são os de origem, com um X em cada um (null = nenhum).
+  Widget? _filtrosAtivos() {
+    final az = widget.lista.ordemCanais == OrdemCanais.az;
+    if (_so.isEmpty && !az) return null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Tokens.e16, 2, Tokens.e16, Tokens.e8),
+      child: FiltrosAtivos(az: az, ativos: _so, aoTirar: _filtrar, aoTirarOrdem: () => _mudarOrdem(OrdemCanais.lista)),
+    );
+  }
+
+  /// Os grupos que a pesquisa encontrou: escolher um limpa a pesquisa e abre-o.
+  Widget _gruposEncontrados(List<String> grupos) {
+    final tv = ecraTv(context);
+    final q = semAcentos(_q.trim());
+    return Padding(
+      key: const Key('grupos-encontrados'),
+      padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e4, Tokens.e16, Tokens.e4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('Grupos'),
+            style: TextStyle(color: Tokens.anelFoco, fontSize: tv ? 16 : 13.5, fontWeight: FontWeight.w600)),
+        const SizedBox(height: Tokens.e8),
+        Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
+          for (final (i, g) in grupos.indexed)
+            RealceFoco(
+              raio: 18,
+              construir: (_, aoMudarFoco) => Material(
+                color: Tokens.vidroForte,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  focusNode: i == 0 ? _focoGrupoAchado : null,
+                  borderRadius: BorderRadius.circular(18),
+                  onFocusChange: aoMudarFoco,
+                  onTap: () => _escolherGrupo(g),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: ecraTelemovel(context) ? 13 : 8),
+                    child: _comRealce(_nomeGrupo(g), q,
+                        TextStyle(fontSize: tv ? 17 : 14, fontWeight: FontWeight.w500, height: 1.25)),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ]),
+    );
   }
 
   /// O canal do destaque: o último por onde se passou, ou o primeiro à vista (null = não há canais).
@@ -1377,22 +1398,46 @@ class _TelaConteudoState extends State<TelaConteudo> {
     return primeiro < 0 ? null : canais[primeiro];
   }
 
-  Widget _textoDestaque(List<Canal> canais, MedidasDestaque d) => ValueListenableBuilder(
+  Widget _textoDestaque(List<Canal> canais) => ValueListenableBuilder(
         valueListenable: _canalTexto,
-        builder: (_, escolhido, _) {
+        builder: (context, escolhido, _) {
           final c = _canalDoDestaque(canais, escolhido);
-          if (c == null) return const SizedBox.shrink();
-          return DestaqueLista(
-            p: _encolhido,
-            medidas: d,
-            canal: c,
-            numero: '${c.numero ?? canais.indexOf(c) + 1}',
-            grupo: _nomeGrupo(c.grupo),
-            guia: _guia,
-            favorito: widget.lista.favoritos.contains(c.id),
+          return AnimatedSwitcher(
+            duration: duracaoAnimada(context),
+            switchInCurve: Tokens.curva,
+            layoutBuilder: (atual, antes) => Stack(fit: StackFit.expand, children: [...antes, ?atual]),
+            child: c == null
+                ? const SizedBox.shrink()
+                : DestaqueLista(
+                    key: ValueKey(c.id),
+                    canal: c,
+                    nome: lerQualidade(c.nome.substring(_comeco(canais).length)).$1,
+                    semLogo: _eBandeira(c),
+                    numero: '${c.numero ?? canais.indexOf(c) + 1}',
+                    guia: _guia,
+                    favorito: widget.lista.favoritos.contains(c.id),
+                  ),
           );
         },
       );
+
+  /// O começo repetido em todos os canais à vista («PT: »), que não se mostra. Guardado para a mesma
+  /// lista.
+  String _comeco(List<Canal> canais) {
+    if (!identical(canais, _comecoDe)) {
+      _comecoDe = canais;
+      _comecoGuardado = comecoRepetido(canais);
+    }
+    return _comecoGuardado;
+  }
+
+  List<Canal>? _comecoDe;
+  String _comecoGuardado = '';
+
+  /// O logótipo do canal é o de quase todos os do grupo dele (uma bandeira): não o distingue.
+  bool _eBandeira(Canal c) =>
+      c.logo.isNotEmpty &&
+      c.logo == _bandeiras.putIfAbsent(c.grupo, () => logotipoRepetido(_porGrupo[c.grupo] ?? const []));
 
   /// O vídeo (ou a última imagem, ou o logótipo) do canal do destaque; tocar nele abre o canal.
   Widget _imagemDestaque(List<Canal> canais) => ValueListenableBuilder(
@@ -1454,11 +1499,14 @@ class _TelaConteudoState extends State<TelaConteudo> {
       return _entrou ? _esqueleto(ecraTv(context)) : const SizedBox.expand();
     }
     final canais = _canaisVisiveis();
+    final achados = _gruposAchados();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _campoPesquisaCanais(folga: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0)),
+      _campoPesquisa(folga: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0)),
       _filaGrupos(),
       _cabecalhoCanais(canais, _pesquisaCanais),
       ?_notaGuiaPesquisa(),
+      ?_filtrosAtivos(),
+      if (achados.isNotEmpty) _gruposEncontrados(achados),
       Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: Tokens.e8), child: _listaCanais(canais))),
     ]);
   }
@@ -1466,7 +1514,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// Os grupos numa fila que desliza. À esquerda, sempre à mão, «Grupos» abre a lista toda, com
   /// pesquisa.
   Widget _filaGrupos() {
-    final grupos = _gruposVisiveis(filtrar: false);
+    final grupos = _gruposVisiveis();
     final f = math.max(1.0, fatorTexto(context));
     return SizedBox(
       height: 8 + Tokens.alvoToque * f,
@@ -1493,8 +1541,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
                 key: const Key('fila-grupos'),
                 // o 1.º, «Todos», tira a escolha do grupo
                 nomes: [tr('Todos'), for (final g in grupos) _nomeGrupo(g)],
-                // a pesquisa procura no grupo escolhido: ele continua marcado
-                escolhido: _grupo == null ? 0 : grupos.indexOf(_grupo!) + 1,
+                // a pesquisa é em toda a lista: nenhum grupo está marcado
+                escolhido: _pesquisaCanais ? -1 : (_grupo == null ? 0 : grupos.indexOf(_grupo!) + 1),
                 aoEscolher: (i) => _escolherGrupo(i == 0 ? null : grupos[i - 1]),
               ),
             ),
@@ -1568,8 +1616,12 @@ class _TelaConteudoState extends State<TelaConteudo> {
   }
 
   /// O nome de um grupo para mostrar (null = «Todos os canais»).
-  static String _nomeGrupo(String? g) =>
-      g == null ? tr('Todos os canais') : (g == grupoFavoritos || g == grupoVistos || g == semGrupo ? tr(g) : g);
+  String _nomeGrupo(String? g) {
+    if (g == null) return tr('Todos os canais');
+    if (g == grupoFavoritos) return tr('Favoritos');
+    if (g == grupoVistos || g == semGrupo) return tr(g);
+    return nomeComPais(_gruposLidos[g] ?? (pais: null, nome: g));
+  }
 
   /// Quantos canais tem o grupo `g` (os virtuais incluídos).
   int _contagemGrupo(String g) => g == grupoFavoritos
@@ -1605,7 +1657,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   Future<void> _escolherNaFolha() async {
     final c = _conteudo;
     if (c == null) return;
-    final todos = _gruposVisiveis(filtrar: false);
+    final todos = _gruposVisiveis();
     final escondidos = widget.lista.gruposEscondidos;
     final altura = MediaQuery.sizeOf(context).height;
     // o grupo escolhido (que não «Todos os canais», sempre a 1.ª) fica à vista quando a folha abre
@@ -1663,6 +1715,10 @@ class _TelaConteudoState extends State<TelaConteudo> {
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (escondido) ...[
                   Icon(Icons.visibility_off_outlined, size: 16, color: Tokens.texto2, semanticLabel: tr('escondido')),
+                  const SizedBox(width: 6),
+                ],
+                if (real && widget.lista.gruposFixados.contains(g)) ...[
+                  Icon(Icons.push_pin_rounded, size: 16, color: Tokens.anelFoco, semanticLabel: tr('Fixado')),
                   const SizedBox(width: 6),
                 ],
                 Text('$n', style: const TextStyle(color: Tokens.texto2, fontSize: 13)),
@@ -1732,8 +1788,8 @@ class _TelaConteudoState extends State<TelaConteudo> {
   }
 
   /// Enquanto carrega: blocos com a forma dos grupos e dos canais, com um brilho a passar.
-  /// Com [grupos] (o ecrã largo) há a coluna deles e, por cima dos canais, o destaque.
-  Widget _esqueleto(bool tv, {double margem = Tokens.e32, double? grupos, double entre = 0, double destaque = 0}) {
+  /// Com [colunas] (o ecrã largo) há também a coluna dos grupos.
+  Widget _esqueleto(bool tv, {MedidasColunas? colunas}) {
     final h = _alturaCanal();
     final logo = LinhaCanal.tamanhoLogo(context);
     Widget canal(int i) => SizedBox(
@@ -1761,8 +1817,6 @@ class _TelaConteudoState extends State<TelaConteudo> {
               widthFactor: .5 + (i * 29 % 40) / 100, child: const BlocoEsqueleto(altura: 14)),
         ),
     ]);
-    Widget bloco(double largura, double altura) => FractionallySizedBox(
-        alignment: Alignment.centerLeft, widthFactor: largura, child: BlocoEsqueleto(altura: altura));
     return Padding(
       padding: const EdgeInsets.only(bottom: Tokens.e16),
       // nunca rola nem transborda: corta o que não cabe
@@ -1772,34 +1826,16 @@ class _TelaConteudoState extends State<TelaConteudo> {
           maxHeight: double.infinity,
           child: EsqueletoBrilho(
             child: Padding(
-              padding: grupos == null
-                  ? EdgeInsets.fromLTRB(margem, Tokens.e16, margem, 0)
-                  : EdgeInsets.symmetric(horizontal: margem),
-              child: grupos != null
-                  ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(width: grupos, child: colunaGrupos),
-                      SizedBox(width: entre),
-                      Expanded(
-                        child: Column(children: [
-                          SizedBox(
-                            height: math.max(0, destaque),
-                            child: ClipRect(
-                              child: OverflowBox(
-                                alignment: Alignment.topLeft,
-                                maxHeight: double.infinity,
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  bloco(.34, 26),
-                                  const SizedBox(height: Tokens.e12),
-                                  bloco(.22, 12),
-                                ]),
-                              ),
-                            ),
-                          ),
-                          canais,
-                        ]),
-                      ),
-                    ])
-                  : canais,
+              padding: colunas == null
+                  ? const EdgeInsets.fromLTRB(Tokens.e32, Tokens.e16, Tokens.e32, 0)
+                  : EdgeInsets.only(left: Tokens.e24, right: colunas.detalhe + Tokens.e16),
+              child: colunas == null
+                  ? canais
+                  : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: colunas.grupos - Tokens.e32, child: colunaGrupos),
+                      const SizedBox(width: Tokens.e24),
+                      Expanded(child: canais),
+                    ]),
             ),
           ),
         ),
@@ -1810,37 +1846,22 @@ class _TelaConteudoState extends State<TelaConteudo> {
   TextStyle _estiloCabecalho() =>
       TextStyle(color: Tokens.texto2, fontSize: ecraTv(context) ? 16.0 : 14.0);
 
-  /// Um campo no topo de uma coluna.
-  Widget _campoColuna(Key chave, TextEditingController texto, FocusNode foco, IconData icone, String dica,
-          ValueChanged<String> aoMudar, ValueChanged<String> aoConfirmar,
-          bool Function(LogicalKeyboardKey, bool) aoSeta,
-          {EdgeInsets folga = const EdgeInsets.fromLTRB(Tokens.e8, Tokens.e8, Tokens.e8, Tokens.e4),
-          bool porCimaDaImagem = false,
-          bool Function()? aoDescer}) =>
-      Padding(
+  /// A pesquisa: um campo só, na lista inteira.
+  Widget _campoPesquisa({required EdgeInsets folga}) => Padding(
         padding: folga,
         child: CampoTv(
-          key: chave,
-          controller: texto,
-          focusNode: foco,
+          key: const Key('pesquisa-canais'),
+          controller: _textoPesquisa,
+          focusNode: _focoPesquisa,
           decoration: InputDecoration(
-              prefixIcon: Icon(icone), hintText: dica, fillColor: porCimaDaImagem ? const Color(0xB8040A19) : null),
-          onChanged: aoMudar,
-          onSubmitted: aoConfirmar,
+              prefixIcon: const Icon(Icons.search_rounded), hintText: tr('Procurar canal, programa ou grupo'), hintMaxLines: 1),
+          onChanged: _pesquisar,
+          onSubmitted: _confirmarPesquisa,
           textInputAction: TextInputAction.search,
-          aoSeta: aoSeta,
-          aoDescer: aoDescer,
+          aoSeta: _setaPesquisa,
+          aoDescer: _descerAosCanais,
         ),
       );
-
-  /// A pesquisa dos canais: sem grupo, em todos; com grupo, só nele ("Pesquisar em Desporto").
-  Widget _campoPesquisaCanais({required EdgeInsets folga, bool porCimaDaImagem = false}) {
-    final g = _grupo;
-    final dica = g == null ? tr('Pesquisar canais ou número') : tr('Pesquisar em {0}', [g == grupoFavoritos ? tr('Favoritos') : _nomeGrupo(g)]);
-    return _campoColuna(const Key('pesquisa-canais'), _textoPesquisa, _focoPesquisa, Icons.search, dica, _pesquisar,
-        _confirmarPesquisa, _setaPesquisaCanais,
-        folga: folga, porCimaDaImagem: porCimaDaImagem, aoDescer: _descerAosCanais);
-  }
 
   /// O texto com a parte encontrada (`q`, já sem acentos) em [Tokens.anelFoco]; sem ela, só o texto.
   Widget _comRealce(String texto, String q, TextStyle estilo, {int linhas = 1}) {
@@ -1860,197 +1881,169 @@ class _TelaConteudoState extends State<TelaConteudo> {
     );
   }
 
-  /// Por cima dos canais: o grupo (com pesquisa, "Desporto · n", ou sem grupo "Canais · n") e
-  /// `i de n` (i = o canal com o foco); no telemóvel, quantos são. No computador, a ordem à direita.
+  /// Por cima dos canais: o grupo (com pesquisa, «Resultados»), `i de n` (i = o canal com o foco; no
+  /// telemóvel, quantos são) e «Ordem e filtros».
   Widget _cabecalhoCanais(List<Canal> canais, bool pesquisa) {
     // os títulos no meio dos canais não contam
     final separadores = _separadores(canais);
     final n = canais.length - separadores.length;
-    final estilo = _estiloCabecalho();
+    final tv = ecraTv(context);
     final telemovel = ecraTelemovel(context);
-    final az = widget.lista.ordemCanais == OrdemCanais.az;
-    void mudarOrdem() => _aplicarOpcao(az ? OpcaoCanais.ordemLista : OpcaoCanais.ordemAz, null);
+    final estilo = _estiloCabecalho().copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final estiloBotao = TextStyle(fontSize: tv ? 16 : 14, fontWeight: FontWeight.w600);
     return Padding(
-      padding: telemovel
-          ? const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0)
-          : const EdgeInsets.only(left: Tokens.e16),
-      child: Row(children: [
-        Expanded(
-          child: Row(children: [
-            Flexible(
-              child: Text(
-                pesquisa
-                    ? '${_grupo == null ? tr('Canais') : _nomeGrupo(_grupo)} · $n'
-                        '${_pelPrograma.isEmpty ? '' : ' · ${tr('{0} pelo programa', [_pelPrograma.length])}'}'
-                    : _nomeGrupo(_grupo),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: estilo.copyWith(
-                    color: Tokens.texto, fontFamily: Tokens.letraTitulos, fontSize: ecraTv(context) ? 20 : 17),
-              ),
-            ),
-            if (_aOrdenar) ...[
-              const SizedBox(width: Tokens.e12),
-              // na TV a coluna dos canais pode ser estreita: encolhe esta nota,
-              // nunca o contador
+      padding: const EdgeInsets.only(left: Tokens.e16, right: Tokens.e8),
+      child: MediaQuery.withClampedTextScaling(maxScaleFactor: MedidasColunas.letraMaxima, child: LayoutBuilder(builder: (context, c) {
+        // numa coluna estreita (ou com a letra grande) fica só o ícone: o grupo e o contador valem mais
+        final contador = telemovel
+            ? (n == 1 ? tr('1 canal') : tr('{0} canais', [n]))
+            : tr('{0} de {1}', [n, n]);
+        final botao = _larguraTexto(context, tr('Ordem e filtros'), estiloBotao) + (tv ? 22 : 19) + 32;
+        final soIcone = c.maxWidth <
+            botao + _larguraTexto(context, contador, estilo) + Tokens.e12 + 110 * math.max(1.0, fatorTexto(context));
+        return Row(children: [
+          Expanded(
+            child: Row(children: [
               Flexible(
-                child: Text(tr('A ordenar…'), maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: estilo.copyWith(fontWeight: FontWeight.w400)),
+                child: Text(
+                  pesquisa ? tr('Resultados') : _nomeGrupo(_grupo),
+                  key: const Key('titulo-canais'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: estilo.copyWith(
+                      color: Tokens.texto, fontFamily: Tokens.letraTitulos, fontWeight: FontWeight.w600,
+                      fontSize: tv ? 23 : 19),
+                ),
               ),
-            ],
-            // o «i de n» é para o comando: no telemóvel é só ruído
-            if (n > 0 && telemovel && !pesquisa) ...[
-              const SizedBox(width: Tokens.e12),
-              Text(n == 1 ? tr('1 canal') : tr('{0} canais', [n]), style: estilo),
-            ],
-            if (n > 0 && !telemovel) ...[
-              const SizedBox(width: Tokens.e12),
-              ValueListenableBuilder(
-                valueListenable: _noFoco,
-                builder: (_, indice, _) {
-                  final i = indice - separadores.where((s) => s < indice).length;
-                  return Text(tr('{0} de {1}', [i.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo);
-                },
-              ),
-            ],
-          ]),
-        ),
-        // na TV está no menu ⋮ (e no do comando): aqui era mais uma paragem entre a pesquisa e a lista
-        if (!telemovel && !ecraTv(context)) ...[
-          // numa janela estreita (ou com a letra grande) fica só o ícone: o grupo e o contador valem mais
-          if (MediaQuery.sizeOf(context).width < 900 * math.max(1.0, fatorTexto(context)))
-            IconButton(
-              key: const Key('ordem-canais'),
-              tooltip: az ? tr('Ordem: A–Z') : tr('Ordem: da lista'),
-              onPressed: mudarOrdem,
-              icon: Icon(az ? Icons.sort_by_alpha_rounded : Icons.sort_rounded, size: 20, color: Tokens.texto2),
-            )
-          else
-            TextButton.icon(
-              key: const Key('ordem-canais'),
-              onPressed: mudarOrdem,
-              style: TextButton.styleFrom(
-                  foregroundColor: Tokens.texto2, padding: const EdgeInsets.symmetric(horizontal: 12)),
-              icon: const Icon(Icons.sort_rounded, size: 20),
-              label: Text(az ? 'A–Z' : tr('Ordem da lista'), maxLines: 1),
+              if (_aOrdenar) ...[
+                const SizedBox(width: Tokens.e12),
+                // numa coluna estreita encolhe esta nota, nunca o contador
+                Flexible(
+                  child: Text(tr('A ordenar…'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: estilo.copyWith(fontWeight: FontWeight.w400)),
+                ),
+              ],
+              if (n > 0) const SizedBox(width: Tokens.e12),
+              // o «i de n» é para o comando e o rato: no telemóvel é só ruído
+              if (n > 0 && telemovel) Text(contador, style: estilo),
+              if (n > 0 && !telemovel)
+                ValueListenableBuilder(
+                  valueListenable: _noFoco,
+                  builder: (_, indice, _) {
+                    final i = indice - separadores.where((s) => s < indice).length;
+                    return Text(tr('{0} de {1}', [i.clamp(0, n - 1) + 1, n]), key: const Key('contador-canais'), style: estilo);
+                  },
+                ),
+            ]),
+          ),
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            includeSemantics: false,
+            onKeyEvent: (_, e) {
+              if (e is KeyUpEvent) return KeyEventResult.ignored;
+              if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
+                return _descerAosCanais() ? KeyEventResult.handled : KeyEventResult.ignored;
+              }
+              return _subirPara(e, true, _focoPesquisa) ? KeyEventResult.handled : KeyEventResult.ignored;
+            },
+            child: Builder(
+              builder: (ancora) => soIcone
+                  ? IconButton(
+                      key: const Key('ordem-canais'),
+                      focusNode: _focoOrdem,
+                      tooltip: tr('Ordem e filtros'),
+                      onPressed: () => unawaited(_abrirOrdemEFiltros(ancora)),
+                      icon: Icon(Icons.tune_rounded, size: tv ? 24 : 21, color: Tokens.texto2),
+                    )
+                  : TextButton.icon(
+                      key: const Key('ordem-canais'),
+                      focusNode: _focoOrdem,
+                      onPressed: () => unawaited(_abrirOrdemEFiltros(ancora)),
+                      style: TextButton.styleFrom(
+                          foregroundColor: Tokens.texto2, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                      icon: Icon(Icons.tune_rounded, size: tv ? 22 : 19),
+                      label: Text(tr('Ordem e filtros'), maxLines: 1, style: estiloBotao),
+                    ),
             ),
-        ],
-      ]),
+          ),
+        ]);
+      })),
     );
   }
 
-  /// ↑ no primeiro grupo ou no primeiro canal vai ao campo dessa coluna (a procura direcional podia
-  /// ir parar à ordem ou aos grupos escondidos, que estão mais perto).
-  bool _subirParaCampo(KeyEvent e, bool noPrimeiro, FocusNode campo) {
+  /// ↑ na primeira linha de uma coluna vai para o que está por cima dela (a procura direcional podia
+  /// ir parar à outra coluna).
+  bool _subirPara(KeyEvent e, bool noPrimeiro, FocusNode cima) {
     if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.arrowUp || !noPrimeiro) return false;
-    campo.requestFocus();
+    cima.requestFocus();
     return true;
   }
 
   Widget _colunaGrupos() {
-    final grupos = _gruposVisiveis();
-    final tv = ecraTv(context);
-    final q = _pesquisaGrupos ? semAcentos(_qGrupos.trim()) : '';
-    final altura = ((tv ? 52 : 42) * math.max(1.0, fatorTexto(context))).ceilToDouble();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _campoColuna(const Key('filtro-grupos'), _textoGrupos, _focoFiltroGrupos, Icons.filter_list,
-          tr('Filtrar grupos'), _filtrarGrupos, _confirmarFiltroGrupos, _setaFiltroGrupos),
-      Expanded(
-        child: Focus(
-          focusNode: _focoColunaGrupos,
-          includeSemantics: false,
-          // "Todos os canais" é sempre a primeira linha
-          onKeyEvent: (_, e) => _subirParaCampo(e, _focoTodos.hasPrimaryFocus, _focoFiltroGrupos)
-              ? KeyEventResult.handled
-              : _teclaGrupos(e),
-          child: FocusTraversalGroup(
-            policy: PoliticaSuave(),
-          child: PilulaGrupo(
-            escolhido: _grupo == null ? 0 : (grupos.contains(_grupo) ? grupos.indexOf(_grupo!) + 1 : -1),
-            altura: altura,
-            margem: _margemLista,
-            rolar: _scrollGrupos,
-            child: ListView.builder(
-            key: const Key('lista-grupos'),
-            controller: _scrollGrupos,
-            // margem para a borda de realce não ser cortada pelo vidro
-            padding: const EdgeInsets.all(_margemLista),
-            itemExtent: altura,
-            // a 1.ª linha, "Todos os canais", nunca é filtrada
-            itemCount: grupos.length + 1,
-            itemBuilder: (_, j) {
-              if (j == 0) return _linhaTodos(tv, altura);
-              final g = grupos[j - 1];
-              final n = _contagemGrupo(g);
-              final fav = g == grupoFavoritos || g == grupoVistos;
-              final escondido = !fav && widget.lista.gruposEscondidos.contains(g);
-              void escolher() => _escolherGrupo(g);
-              final tile = RealceFoco(
-                construir: (_, aoMudarFoco) => ListTile(
-                  focusNode: _focoGrupo(g),
-                  onFocusChange: aoMudarFoco,
-                  dense: true,
-                  minTileHeight: altura,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: Tokens.e12),
-                  // o fundo do escolhido é a [PilulaGrupo], que desliza de um para outro
-                  selectedTileColor: Colors.transparent,
-                  // o foco começa no grupo escolhido
-                  autofocus: g == _grupo,
-                  // a pesquisa procura no grupo escolhido: ele continua marcado
-                  selected: g == _grupo,
-                  title: _comRealce(g, q, TextStyle(fontSize: tv ? 17 : 14, fontWeight: FontWeight.w500,
-                      color: escondido ? Tokens.texto2 : null)),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (escondido) ...[
-                      Icon(Icons.visibility_off_outlined,
-                          key: const Key('grupo-escondido'), size: tv ? 18 : 16, color: Tokens.texto2,
-                          semanticLabel: tr('escondido')),
-                      const SizedBox(width: 6),
-                    ],
-                    Text('$n', style: TextStyle(color: g == _grupo ? Colors.white : Tokens.texto2, fontSize: tv ? 15 : 12.5)),
-                  ]),
-                  onTap: escolher,
-                  // o menu do grupo: toque longo (o OK mantido vem do OkMantido)
-                  onLongPress: fav ? null : () => _opcoes(g),
-                ),
-              );
-              return fav ? tile : OkMantido(aoCarregar: escolher, aoManter: () => _opcoes(g), child: tile);
-            },
-          ),
-          ),
-          ),
+    final c = _conteudo!;
+    final altura = ((ecraTv(context) ? 48 : 40) * math.max(1.0, fatorTexto(context))).ceilToDouble();
+    final linhas = linhasDosGrupos(
+      proprias: [
+        LinhaPropria(null, tr('Todos os canais'), Icons.grid_view_rounded),
+        if (widget.lista.favoritos.isNotEmpty)
+          LinhaPropria(grupoFavoritos, tr('Favoritos'), Icons.star_outline_rounded),
+        if (_vistosExistentes(c).isNotEmpty) LinhaPropria(grupoVistos, tr(grupoVistos), Icons.history_rounded),
+      ],
+      grupos: [for (final g in _gruposVisiveis()) if (g != grupoFavoritos && g != grupoVistos) g],
+      fixados: widget.lista.gruposFixados,
+      abertos: _abertos,
+      lidos: _gruposLidos,
+    );
+    // a pesquisa é em toda a lista: nenhum grupo está marcado
+    final escolhido = _pesquisaCanais
+        ? -1
+        : linhas.indexWhere((l) => switch (l) {
+              LinhaPropria(:final grupo) => grupo == _grupo,
+              LinhaDaLista(:final grupo) => grupo == _grupo,
+              _ => false,
+            });
+    return Focus(
+      focusNode: _focoColunaGrupos,
+      includeSemantics: false,
+      // «Todos os canais» é sempre a primeira linha
+      onKeyEvent: (_, e) =>
+          _subirPara(e, _focoTodos.hasPrimaryFocus, _focoPesquisa) ? KeyEventResult.handled : _teclaGrupos(e),
+      child: FocusTraversalGroup(
+        policy: PoliticaSuave(),
+        child: ColunaGrupos(
+          linhas: linhas,
+          escolhido: escolhido,
+          altura: altura,
+          margem: _margemLista,
+          rolar: _scrollGrupos,
+          contagem: (g) => g == null ? _totalTodos(c) : _contagemGrupo(g),
+          escondido: widget.lista.gruposEscondidos.contains,
+          foco: (g) => g == null ? _focoTodos : _focoGrupo(g),
+          focoPais: _focoPais,
+          aoEscolher: _escolherGrupo,
+          aoAbrirPais: (p) => setState(() => _abertos.contains(p) ? _abertos.remove(p) : _abertos.add(p)),
+          aoFixar: _fixarGrupo,
+          aoMenu: (g) => unawaited(_opcoes(g)),
         ),
       ),
-    ]);
+    );
   }
 
-  /// "Todos os canais", com o total: escolhê-la tira a escolha do grupo.
-  Widget _linhaTodos(bool tv, double altura) => RealceFoco(
-        construir: (_, aoMudarFoco) => ListTile(
-          focusNode: _focoTodos,
-          onFocusChange: aoMudarFoco,
-          dense: true,
-          minTileHeight: altura,
-          contentPadding: const EdgeInsets.symmetric(horizontal: Tokens.e12),
-          selectedTileColor: Colors.transparent,
-          autofocus: _grupo == null,
-          selected: _grupo == null,
-          title: Text(tr('Todos os canais'), maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: tv ? 17 : 14, fontWeight: FontWeight.w500)),
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('${_totalTodos(_conteudo!)}',
-                style: TextStyle(color: _grupo == null ? Colors.white : Tokens.texto2, fontSize: tv ? 15 : 12.5)),
-          ]),
-          onTap: () => _escolherGrupo(null),
+  Widget _listaCanais(List<Canal> canais) {
+    if (canais.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Tokens.e24),
+          child: Text(
+              _pesquisaCanais
+                  // com grupos encontrados (os botões por cima), só não há canais
+                  ? (_gruposAchados().isEmpty ? tr('Nada com esse nome nesta lista.') : tr('Nenhum canal.'))
+                  : _so.isNotEmpty ? tr('Nenhum canal com estes filtros.') : tr('Nenhum canal.'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Tokens.texto2)),
         ),
       );
-
-  Widget _listaCanais(List<Canal> canais, {double curso = 0}) {
-    if (canais.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_scrollCanais.hasClients) _encolhido.value = 0;
-      });
-      return Center(child: Text(tr('Nenhum canal.'), style: TextStyle(color: Tokens.texto2)));
     }
     final tv = ecraTv(context);
     final telemovel = ecraTelemovel(context);
@@ -2060,10 +2053,11 @@ class _TelaConteudoState extends State<TelaConteudo> {
     // (nunca se corta); fora do telemóvel há uma largura mínima, para os nomes ficarem alinhados
     final medido = _larguraAlgarismos(context, _algarismos(canais), tv ? 16 : 14) + Tokens.e8;
     final larguraNumero = tv
-        ? math.max(48.0, medido)
+        ? math.max(46.0, medido)
         : telemovel
             ? medido
-            : math.max(44.0, medido);
+            : math.max(38.0, medido);
+    final comeco = _comeco(canais);
     // no ecrã estreito (sem coluna de grupos) o foco começa no 1.º canal
     final focarPrimeiro = MediaQuery.sizeOf(context).width < 720 ? _primeiroCanal(canais) : -1;
     return Focus(
@@ -2072,22 +2066,20 @@ class _TelaConteudoState extends State<TelaConteudo> {
       onKeyEvent: _teclaCanais,
       child: FocusTraversalGroup(
         policy: PoliticaSuave(),
-        child: NotificationListener<ScrollEndNotification>(
-          onNotification: _parou,
-          child: LayoutBuilder(builder: (context, c) {
+        child: Builder(builder: (context) {
             final altura = _alturaCanal();
-            final m = _medidas = MedidasLista(curso: curso, linha: altura, margem: _margemLista);
+            _medidas = MedidasLista(linha: altura, margem: _margemLista);
             // virtualizada (itemExtent fixo) e sem animar cada canal: listas de 100 mil
             return ListView.builder(
               key: const Key('lista-canais'),
               controller: _scrollCanais,
-              padding: EdgeInsets.fromLTRB(_margemLista, m.curso + m.margem, _margemLista,
-                  m.margem + m.folgaFinal(c.maxHeight, canais.length)),
+              padding: const EdgeInsets.all(_margemLista),
               itemCount: canais.length,
               itemExtent: altura,
               itemBuilder: (_, i) {
                 final c = canais[i];
                 if (c.separador) return _linhaSeparador(c, tv);
+                final (nome, etiquetas) = lerQualidade(c.nome.substring(comeco.length));
                 return LinhaCanal(
                   i: i,
                   canal: c,
@@ -2096,14 +2088,16 @@ class _TelaConteudoState extends State<TelaConteudo> {
                   altura: altura,
                   favorito: widget.lista.favoritos.contains(c.id),
                   titulo: _comRealce(
-                      c.nome,
+                      nome,
                       q,
                       TextStyle(
                           fontSize: tv ? 18 : 15,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: telemovel ? FontWeight.w500 : FontWeight.w600,
                           height: telemovel ? null : 1.25,
                           letterSpacing: telemovel ? -.25 : null),
                       linhas: telemovel ? 2 : 1),
+                  etiquetas: etiquetas,
+                  semLogo: _eBandeira(c),
                   subtitulo: _subtitulo(c, pesquisa, q, tv: tv, telemovel: telemovel),
                   programa: _fimDoPrograma(c),
                   focos: _focosCanais,
@@ -2120,8 +2114,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
                 );
               },
             );
-          }),
-        ),
+        }),
       ),
     );
   }
@@ -2190,13 +2183,13 @@ class _TelaConteudoState extends State<TelaConteudo> {
   /// Por baixo do nome: encontrado pelo programa, «A dar: …» ou «A seguir: …»; com pesquisa, o
   /// grupo; no telemóvel, o programa a dar («Agora: …»).
   Widget? _subtitulo(Canal c, bool pesquisa, String q, {required bool tv, required bool telemovel}) {
-    final estilo = TextStyle(fontSize: tv ? 15 : 12.5, height: telemovel ? null : 1.25, color: Tokens.texto2);
+    final estilo = TextStyle(fontSize: tv ? 15.5 : (telemovel ? 12.5 : 13), height: telemovel ? null : 1.25, color: Tokens.texto2);
     final achado = pesquisa ? _pelPrograma[c.id] : null;
     if (achado != null) {
       final t = achado.programa.titulo;
       return _comRealce(achado.aDar ? tr('A dar: {0}', [t]) : tr('A seguir: {0}', [t]), q, estilo);
     }
-    if (pesquisa) return Text(c.grupo, maxLines: 1, overflow: TextOverflow.ellipsis, style: estilo);
+    if (pesquisa) return Text(_nomeGrupo(c.grupo), maxLines: 1, overflow: TextOverflow.ellipsis, style: estilo);
     final g = _guia;
     if (g == null) return null;
     final (atual, seguinte) = g.agoraESeguinteDe(c);
@@ -2233,13 +2226,15 @@ class _TelaConteudoState extends State<TelaConteudo> {
 
   /// A largura de `n` algarismos (em números tabulares) na letra do número do canal, com o
   /// tamanho do sistema.
-  double _larguraAlgarismos(BuildContext context, int n, double tamanho) {
+  double _larguraAlgarismos(BuildContext context, int n, double tamanho) => _larguraTexto(
+      context, '0' * n, TextStyle(fontSize: tamanho, fontFeatures: const [FontFeature.tabularFigures()]));
+
+  double _larguraTexto(BuildContext context, String texto, TextStyle estilo) {
     final tp = TextPainter(
       text: TextSpan(
-        text: '0' * n,
+        text: texto,
         // o estilo do texto dentro do Scaffold (o do tema; este context está por fora dele)
-        style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
-            .merge(TextStyle(fontSize: tamanho, fontFeatures: const [FontFeature.tabularFigures()])),
+        style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).merge(estilo),
       ),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
@@ -2296,8 +2291,7 @@ class _TelaConteudoState extends State<TelaConteudo> {
   }
 
   /// Nos canais: DIREITA fica no canal (à direita não há nada; a procura direcional saltava
-  /// para o "Atualizar" lá em cima) e ESQUERDA volta ao grupo escolhido (não ao filtro dos
-  /// grupos de cima, que pode estar mais perto).
+  /// para o "Atualizar" lá em cima) e ESQUERDA volta ao grupo escolhido.
   KeyEventResult _teclaCanais(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final d = _digito(e.logicalKey);
@@ -2308,16 +2302,13 @@ class _TelaConteudoState extends State<TelaConteudo> {
     if (e.logicalKey == LogicalKeyboardKey.arrowRight) return KeyEventResult.handled;
     if (e.logicalKey == LogicalKeyboardKey.arrowDown && _passar(1)) return KeyEventResult.handled;
     if (e.logicalKey == LogicalKeyboardKey.arrowUp && _passar(-1)) return KeyEventResult.handled;
-    if (_subirParaCampo(e, _indice <= _primeiroCanal(_canaisVisiveis()), _focoPesquisa)) return KeyEventResult.handled;
+    // por cima do primeiro canal: os grupos encontrados pela pesquisa, se há; senão «Ordem e filtros»
+    final cima = [_focoGrupoAchado, _focoOrdem].firstWhere(_noEcra, orElse: () => _focoPesquisa);
+    if (_subirPara(e, _indice <= _primeiroCanal(_canaisVisiveis()), cima)) return KeyEventResult.handled;
     if (e.logicalKey == LogicalKeyboardKey.arrowLeft) {
       final g = _focoEscolhido;
       if (g != null && (g.context?.mounted ?? false) && g.canRequestFocus) {
         g.requestFocus();
-        return KeyEventResult.handled;
-      }
-      // sem grupos à vista (filtro sem resultados): vai ao filtro, que está na coluna dos grupos
-      if (_focoFiltroGrupos.context?.mounted ?? false) {
-        _focoFiltroGrupos.requestFocus();
         return KeyEventResult.handled;
       }
     }

@@ -10,29 +10,27 @@ import '../../modelo/canal.dart';
 import '../design/design.dart';
 import 'painel_canal.dart';
 
-/// As medidas do canal em destaque no topo da lista aberta (TV e computador).
-class MedidasDestaque {
-  const MedidasDestaque._(this.inteiro, this.faixa, this.cabecalho);
+/// As três colunas da lista aberta (TV e computador): os grupos, os canais e, à direita, a imagem com
+/// o programa por baixo. A imagem é 16:9, no canto de cima, e nunca muda de tamanho.
+class MedidasColunas {
+  const MedidasColunas._(this.grupos, this.detalhe, this.imagem);
 
-  /// Num ecrã baixo (`altura` da área) não há espaço para os dois: fica sempre em faixa.
-  factory MedidasDestaque.de(BuildContext context, double altura) {
-    final f = fator(context);
-    final (i, c) = ecraTv(context) ? (184.0, 78.0) : (170.0, 68.0);
-    final faixa = (c * f).ceilToDouble(), cab = (40 * f).ceilToDouble();
-    final inteiro = (i * f).ceilToDouble();
-    // com o destaque inteiro cabem pelo menos três canais
-    return MedidasDestaque._(altura < inteiro + cab + 190 ? faixa : inteiro, faixa, cab);
+  factory MedidasColunas.de(BuildContext context, Size area) {
+    final w = area.width;
+    final grupos = w < 900 ? 200.0 : (w < 1100 ? 220.0 : (ecraTv(context) ? 268.0 : (w < 1600 ? 244.0 : 264.0)));
+    final detalhe = (w * (w < 900 ? .34 : (w < 1600 ? .42 : .46))).floorToDouble();
+    // numa janela baixa a imagem deixa sempre espaço para o programa
+    final largura = math.min(detalhe + 26, area.height * .56 * 16 / 9);
+    return MedidasColunas._(grupos, detalhe, Size(largura, largura * 9 / 16));
   }
 
-  /// A letra do sistema conta até aqui no destaque: daí para cima tapava a lista.
+  final double grupos, detalhe;
+  final Size imagem;
+
+  /// A letra do sistema conta até aqui no topo e no programa: daí para cima não cabia nada.
   static const letraMaxima = 1.4;
   static double fator(BuildContext context) =>
       math.max(1, MediaQuery.textScalerOf(context).clamp(maxScaleFactor: letraMaxima).scale(1));
-
-  /// A altura do destaque inteiro e em faixa, e a do cabeçalho da lista (o grupo e a contagem).
-  final double inteiro, faixa, cabecalho;
-
-  double get curso => inteiro - faixa;
 }
 
 /// Um valor que segue outro com atraso: só muda depois de ele estar parado [demora]. O primeiro, e
@@ -62,102 +60,45 @@ class Seguidor<T extends Object> extends ValueNotifier<T?> {
   }
 }
 
-/// Pinta [child] deslocado na vertical `p` × [distancia], sem o construir nem medir de novo.
-class DeslizarCom extends StatelessWidget {
-  const DeslizarCom({super.key, required this.p, required this.distancia, required this.child});
-  final ValueListenable<double> p;
-  final double distancia;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Flow(delegate: _Deslize(p, distancia), clipBehavior: Clip.none, children: [child]);
-}
-
-class _Deslize extends FlowDelegate {
-  _Deslize(this.p, this.distancia) : super(repaint: p);
-  final ValueListenable<double> p;
-  final double distancia;
-
-  @override
-  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) => BoxConstraints.tight(constraints.biggest);
-
-  @override
-  void paintChildren(FlowPaintingContext context) =>
-      context.paintChild(0, transform: Matrix4.translationValues(0, p.value * distancia, 0));
-
-  @override
-  bool shouldRelayout(_Deslize antigo) => false;
-  @override
-  bool shouldRepaint(_Deslize antigo) => antigo.p != p || antigo.distancia != distancia;
-}
-
-/// A imagem (ou o vídeo) do canal, no canto de cima à direita, a desfazer-se no fundo. O tamanho é
-/// sempre o mesmo: com `p` só sobe, e por dentro desce um pouco, para o assunto continuar à vista.
+/// A imagem (ou o vídeo) do canal, no canto de cima à direita, a desfazer-se no fundo pela esquerda e
+/// por baixo.
 class ImagemDestaqueLista extends StatelessWidget {
-  const ImagemDestaqueLista({super.key, required this.p, required this.curso, required this.child});
-  final ValueListenable<double> p;
-  final double curso;
+  const ImagemDestaqueLista({super.key, required this.child});
   final Widget child;
 
-  static Widget _esbater(Alignment de, Alignment ate, List<double> alfas, List<double> paragens, Widget filho) =>
-      ShaderMask(
+  static Widget _esbater(Alignment de, Alignment ate, double fim, Widget filho) => ShaderMask(
         blendMode: BlendMode.dstIn,
         shaderCallback: (r) => LinearGradient(
           begin: de,
           end: ate,
-          colors: [for (final a in alfas) Colors.black.withValues(alpha: a)],
-          stops: paragens,
+          colors: const [Color(0x00000000), Color(0xFF000000)],
+          stops: [0, fim],
         ).createShader(r),
         child: filho,
       );
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: DeslizarCom(
-          p: p,
-          distancia: -curso,
-          child: _esbater(
-            Alignment.bottomCenter,
-            Alignment.topCenter,
-            const [0, .5, 1],
-            const [.04, .38, .7],
-            _esbater(
-              Alignment.centerLeft,
-              Alignment.centerRight,
-              const [0, .55, 1],
-              const [0, .3, .55],
-              // o corte fica dentro das máscaras e um pouco antes da borda delas: o que a imagem desce
-              // para lá da máscara não é esbatido, e na borda via-se como uma linha
-              ClipRect(clipper: const _SemBorda(), child: DeslizarCom(p: p, distancia: curso * .6, child: child)),
-            ),
-          ),
-        ),
+        child: _esbater(Alignment.bottomCenter, Alignment.topCenter, .17,
+            _esbater(Alignment.centerLeft, Alignment.centerRight, .09, ClipRect(child: child))),
       );
 }
 
-class _SemBorda extends CustomClipper<Rect> {
-  const _SemBorda();
-
-  @override
-  Rect getClip(Size size) => Rect.fromLTRB(1, 0, size.width, math.max(0, size.height - 3));
-
-  @override
-  bool shouldReclip(_SemBorda antes) => false;
-}
-
-/// O que está a dar no canal em destaque, por cima da lista. Com `p` de 0 a 1 passa de inteiro
-/// (canal, programa, tempo, descrição e o que vem a seguir) a uma faixa com o logótipo, o programa e
-/// o tempo. Cada peça só se desloca, encolhe ou esbate.
+/// O que está a dar no canal em destaque, por baixo da imagem: o canal, o programa, o tempo, a
+/// descrição e o que vem a seguir. O que não cabe em altura não se mostra (nada fica cortado a meio).
 class DestaqueLista extends StatefulWidget {
-  const DestaqueLista({super.key, required this.p, required this.medidas, required this.canal, required this.numero,
-      required this.grupo, required this.guia, required this.favorito});
+  const DestaqueLista({super.key, required this.canal, required this.nome, required this.numero, required this.guia,
+      required this.favorito, this.semLogo = false});
 
-  final ValueListenable<double> p;
-  final MedidasDestaque medidas;
   final Canal canal;
-  final String numero, grupo;
+
+  /// O nome como se mostra na lista e o número.
+  final String nome, numero;
   final ServicoGuia? guia;
   final bool favorito;
+
+  /// O logótipo é igual em todos os canais do grupo: mostram-se as iniciais.
+  final bool semLogo;
 
   @override
   State<DestaqueLista> createState() => _DestaqueListaState();
@@ -207,176 +148,147 @@ class _DestaqueListaState extends State<DestaqueLista> {
   @override
   Widget build(BuildContext context) {
     final tv = ecraTv(context);
+    final grande = !tv && MediaQuery.sizeOf(context).width >= 1600;
     final c = widget.canal;
     final g = widget.guia;
     final agora = g?.agora() ?? 0;
     final (atual, seguinte) = g?.agoraESeguinteDe(c) ?? (null, null);
-    final corpo = tv ? 17.0 : 14.5;
-    final apoio = TextStyle(color: Tokens.texto2, fontSize: corpo, height: 1.3);
-    final claro = apoio.copyWith(color: Tokens.texto);
-    Widget linha(String t, TextStyle e, {Key? chave}) =>
-        Text(t, key: chave, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: e);
-    // RichText (não Text): o nome já se lê na linha do canal; aqui é só o destaque dele
-    Widget nome(TextStyle e) => Builder(
-        builder: (context) => RichText(
-            key: const Key('detalhe-nome'),
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            textScaler: MediaQuery.textScalerOf(context),
-            text: TextSpan(text: c.nome, style: DefaultTextStyle.of(context).style.merge(e))));
-    final estiloTitulo = TextStyle(
-        fontFamily: Tokens.letraTitulos,
-        fontSize: tv ? 31 : 27,
-        height: 1.15,
-        letterSpacing: -.5,
-        fontWeight: FontWeight.w600,
-        color: Tokens.texto);
-    final forte = claro.copyWith(fontWeight: FontWeight.w600);
-    final oCanal = tr('Canal {0}', [widget.numero]);
-    final nota = g == null
-        ? tr('Esta lista não tem programação.')
-        : seguinte == null && (g.aPedir(c) || g.estado == EstadoGuia.aCarregar)
-            ? tr('A carregar a programação…')
-            : tr('Sem programação disponível.');
-    final tamanhoLogo = tv ? 40.0 : 36.0;
-    final f = MedidasDestaque.fator(context);
+    final depois = seguinte == null ? null : g!.programas(c).where((p) => p.inicio > seguinte.inicio).firstOrNull;
+    final corpo = tv || grande ? 17.0 : 15.0;
+    final claro = TextStyle(color: Tokens.texto, fontSize: corpo, height: 1.35, fontWeight: FontWeight.w500);
+    final apoio = TextStyle(color: Tokens.texto2, fontSize: tv ? 16 : 14, height: 1.3);
+    final horas = apoio.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final aCarregar = g != null && seguinte == null && (g.aPedir(c) || g.estado == EstadoGuia.aCarregar);
+    Widget linha(String t, TextStyle e, {Key? chave, int linhas = 1}) =>
+        Text(t, key: chave, maxLines: linhas, overflow: TextOverflow.ellipsis, style: e);
+    Widget aSeguir(int inicio, String titulo, {Key? chave}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            Text(horaCurta(inicio), style: horas.copyWith(fontSize: corpo)),
+            const SizedBox(width: Tokens.e16),
+            Expanded(child: linha(titulo, claro, chave: chave)),
+          ]),
+        );
     return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: MedidasDestaque.letraMaxima,
+      maxScaleFactor: MedidasColunas.letraMaxima,
       child: Semantics(
         container: true,
-        child: Flow(
-          delegate: _Encolher(p: widget.p, medidas: widget.medidas, folga: (tv ? 7 : 6) * f, topo: (tv ? 12 : 10) * f),
-          clipBehavior: Clip.none,
-          children: [
-            LogoCanal(c.logo, c.nome, tamanho: tamanhoLogo, chave: const Key('logo-detalhe')),
-            Row(children: [
-              if (widget.favorito) ...[
-                Icon(Icons.star_rounded, size: corpo + 3, color: Tokens.aviso, semanticLabel: tr('Nos favoritos')),
-                const SizedBox(width: Tokens.e4),
-              ],
-              Flexible(
-                flex: 3,
-                child: atual == null ? linha(oCanal, forte) : nome(forte),
+        child: SoOQueCabe(children: [
+          Row(children: [
+            LogoCanal(widget.semLogo ? '' : c.logo, c.nome, tamanho: tv ? 48 : 42, chave: const Key('logo-detalhe')),
+            const SizedBox(width: 11),
+            Flexible(
+              // RichText (não Text): o nome já se lê na linha do canal; aqui é só o destaque dele
+              child: Builder(
+                builder: (context) => RichText(
+                  key: const Key('detalhe-nome'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: MediaQuery.textScalerOf(context),
+                  text: TextSpan(
+                      text: widget.nome,
+                      style: DefaultTextStyle.of(context).style.merge(claro.copyWith(fontWeight: FontWeight.w600))),
+                ),
               ),
+            ),
+            const SizedBox(width: Tokens.e8),
+            if (widget.favorito) ...[
+              Icon(Icons.star_rounded, size: corpo + 3, color: Tokens.aviso, semanticLabel: tr('Nos favoritos')),
+              const SizedBox(width: Tokens.e4),
+            ],
+            Text(tr('Canal {0}', [widget.numero]), maxLines: 1, style: apoio),
+          ]),
+          Padding(
+            padding: const EdgeInsets.only(top: Tokens.e12, bottom: 10),
+            child: linha(
+              atual?.titulo ?? tr('Em direto'),
+              TextStyle(
+                  fontFamily: Tokens.letraTitulos,
+                  fontSize: grande ? 36 : (tv ? 30 : 28),
+                  height: 1.15,
+                  letterSpacing: -.4,
+                  fontWeight: FontWeight.w600,
+                  color: Tokens.texto),
+              chave: atual == null ? null : const Key('detalhe-agora'),
+              linhas: 2,
+            ),
+          ),
+          if (atual != null)
+            Row(children: [
+              Text(horaCurta(atual.inicio), style: horas),
               const SizedBox(width: 10),
-              Flexible(flex: 2, child: linha(atual == null ? widget.grupo : '$oCanal · ${widget.grupo}', apoio)),
-            ]),
-            if (atual == null) nome(estiloTitulo) else linha(atual.titulo, estiloTitulo, chave: const Key('detalhe-agora')),
-            if (atual == null)
-              const SizedBox.shrink()
-            else
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(horaCurta(atual.inicio), style: _numeros(apoio)),
-                const SizedBox(width: 12),
-                // numa janela estreita ou com a letra grande, encolhe a barra e nunca as horas
-                Flexible(
-                  child: SizedBox(
-                    width: tv ? 180 : 160,
-                    child: LinearProgressIndicator(
-                      key: const Key('detalhe-progresso'),
-                      value: atual.progresso(agora),
-                      minHeight: 4,
-                      color: Tokens.anelFoco,
-                      backgroundColor: const Color(0x2EFFFFFF),
-                    ),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: grande ? 240 : 150),
+                  child: LinearProgressIndicator(
+                    key: const Key('detalhe-progresso'),
+                    value: atual.progresso(agora),
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(2),
+                    color: Tokens.anelFoco,
+                    backgroundColor: const Color(0x21FFFFFF),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Text(horaCurta(atual.fim), style: _numeros(apoio)),
-              ]),
-            atual == null ? const SizedBox.shrink() : linha(faltaPara(atual, agora), apoio),
-            if (atual == null)
-              linha(nota, apoio, chave: Key(g == null ? 'sem-guia' : 'sem-programacao'))
-            else
-              linha(atual.descricao, apoio, chave: const Key('detalhe-descricao')),
-            if (seguinte == null)
-              const SizedBox.shrink()
-            else
-              Row(children: [
-                Text(tr('Às {0}', [horaCurta(seguinte.inicio)]), style: _numeros(apoio)),
-                const SizedBox(width: 12),
-                Flexible(child: linha(seguinte.titulo, claro, chave: const Key('detalhe-seguinte'))),
-              ]),
+              ),
+              const SizedBox(width: 10),
+              Text(horaCurta(atual.fim), style: horas),
+              const SizedBox(width: 10),
+              Flexible(child: linha(faltaPara(atual, agora), apoio)),
+            ]),
+          if (atual != null && atual.descricao.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Tokens.e12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: linha(atual.descricao, claro.copyWith(color: const Color(0xFFC6D5EC), fontWeight: FontWeight.w400),
+                    chave: const Key('detalhe-descricao'), linhas: tv ? 2 : 3),
+              ),
+            ),
+          if (atual == null && seguinte == null)
+            linha(aCarregar ? tr('A carregar a programação…') : tr('Esta lista não tem a programação deste canal.'), apoio,
+                chave: Key(g == null ? 'sem-guia' : 'sem-programacao'), linhas: 2),
+          if (seguinte != null) ...[
+            Padding(
+              padding: EdgeInsets.only(top: tv ? Tokens.e16 : 22, bottom: 2),
+              child: linha(tr('A seguir'),
+                  TextStyle(color: Tokens.anelFoco, fontSize: tv ? 17 : 15, fontWeight: FontWeight.w600)),
+            ),
+            aSeguir(seguinte.inicio, seguinte.titulo, chave: const Key('detalhe-seguinte')),
+            if (depois != null) aSeguir(depois.inicio, depois.titulo),
           ],
-        ),
+        ]),
       ),
     );
   }
-
-  static TextStyle _numeros(TextStyle e) => e.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
-/// Põe as peças do [DestaqueLista] no sítio para cada `p`. Só se pinta: nada se mede de novo.
-class _Encolher extends FlowDelegate {
-  _Encolher({required this.p, required this.medidas, required this.folga, required this.topo}) : super(repaint: p);
-  final ValueListenable<double> p;
-  final MedidasDestaque medidas;
-
-  /// O espaço entre as linhas e por cima da primeira.
-  final double folga, topo;
-
-  static const _logo = 0, _canal = 1, _titulo = 2, _tempo = 3, _falta = 4, _descricao = 5, _seguinte = 6;
-  static const _aoLado = 14.0;
-
-  /// O título em faixa, em relação ao tamanho inteiro.
-  static const escala = .72;
+/// Uma coluna que pára no primeiro filho que já não cabe inteiro em altura.
+class SoOQueCabe extends StatelessWidget {
+  const SoOQueCabe({super.key, required this.children});
+  final List<Widget> children;
 
   @override
-  Size getSize(BoxConstraints constraints) => Size(constraints.maxWidth, medidas.inteiro);
+  Widget build(BuildContext context) => Flow(delegate: const _QueCabe(), clipBehavior: Clip.none, children: children);
+}
+
+class _QueCabe extends FlowDelegate {
+  const _QueCabe();
 
   @override
-  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) {
-    // o título em faixa começa ao lado do logótipo, mas encolhido: cabe sempre
-    final w = i == _canal ? math.max(0.0, constraints.maxWidth - 60) : constraints.maxWidth;
-    return BoxConstraints(maxWidth: w);
-  }
-
-  static double _entre(double a, double b, double t) => a + (b - a) * t;
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: constraints.maxWidth, minWidth: constraints.maxWidth);
 
   @override
   void paintChildren(FlowPaintingContext context) {
-    // num ecrã baixo está sempre em faixa
-    final t = medidas.curso <= 0 ? 1.0 : p.value;
-    Size s(int i) => context.getChildSize(i)!;
-    void pintar(int i, double x, double y, {double escala = 1, double opacidade = 1}) {
-      if (opacidade <= 0 || s(i).isEmpty) return;
-      context.paintChild(i,
-          transform: Matrix4.translationValues(x, y, 0)..scaleByDouble(escala, escala, 1, 1), opacity: opacidade);
+    var y = 0.0;
+    for (var i = 0; i < context.childCount; i++) {
+      final h = context.getChildSize(i)!.height;
+      if (y + h > context.size.height + 1) return;
+      context.paintChild(i, transform: Matrix4.translationValues(0, y, 0));
+      y += h;
     }
-
-    final logo = s(_logo), titulo = s(_titulo), tempo = s(_tempo);
-    final comTempo = !tempo.isEmpty;
-    // inteiro, de cima para baixo
-    final yTitulo = topo + logo.height + folga;
-    final yTempo = yTitulo + titulo.height + folga * .7;
-    final yDescricao = comTempo ? yTempo + tempo.height + folga * .7 : yTempo;
-    final yDepois = s(_descricao).isEmpty ? yDescricao : yDescricao + s(_descricao).height + folga * .7;
-    // em faixa: o título e o tempo ao lado do logótipo, ao meio
-    final alto = titulo.height * escala + (comTempo ? folga * .6 + tempo.height : 0);
-    final cima = (medidas.faixa - alto) / 2;
-
-    // o título chega-se primeiro para o lado e só depois sobe: não passa por cima do logótipo
-    final lado = Curves.easeInOut.transform(math.min(1, t * 3.6)) * (logo.width + _aoLado);
-    final sobe = math.max(0.0, (t - .14) / .86);
-    final some = math.max(0.0, 1 - t * 3);
-
-    pintar(_logo, 0, _entre(topo, (medidas.faixa - logo.height) / 2, t));
-    pintar(_canal, logo.width + _aoLado, topo + (logo.height - s(_canal).height) / 2, opacidade: some);
-    pintar(_titulo, lado, _entre(yTitulo, cima, sobe), escala: _entre(1, escala, t));
-    if (comTempo) {
-      final y = _entre(yTempo, cima + titulo.height * escala + folga * .6, sobe);
-      pintar(_tempo, lado, y);
-      pintar(_falta, lado + tempo.width + 14, y, opacidade: some);
-    }
-    pintar(_descricao, 0, yDescricao - 40 * t, opacidade: some);
-    // com a letra grande, o que vem a seguir só aparece se couber
-    if (yDepois + s(_seguinte).height <= medidas.inteiro + 1) pintar(_seguinte, 0, yDepois - 40 * t, opacidade: some);
   }
 
   @override
-  bool shouldRepaint(_Encolher antigo) =>
-      antigo.p != p || antigo.medidas.inteiro != medidas.inteiro || antigo.folga != folga;
-  @override
-  bool shouldRelayout(_Encolher antigo) => antigo.medidas.inteiro != medidas.inteiro;
+  bool shouldRepaint(_QueCabe antigo) => false;
 }

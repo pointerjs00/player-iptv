@@ -30,7 +30,7 @@ String textosFocados() {
   if (ctx == null || no is FocusScopeNode) return '';
   final textos = <String>[];
   void visitar(Element e) {
-    if (e.widget case Text(:final data?)) textos.add(data);
+    if (e.widget case final Text t) textos.add(t.data ?? t.textSpan!.toPlainText());
     e.visitChildren(visitar);
   }
 

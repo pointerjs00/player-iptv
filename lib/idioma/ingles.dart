@@ -2783,4 +2783,46 @@ const textosIngles = <String, String>{
       'Asia',
   'África':
       'Africa',
+  'Procurar canal, programa ou grupo':
+      'Find a channel, show or group',
+  'Ordem e filtros':
+      'Sort and filter',
+  'Mostrar só':
+      'Show only',
+  'Com programação':
+      'With listings',
+  'HD e 4K':
+      'HD and 4K',
+  'Fixados':
+      'Pinned',
+  'Grupos da lista':
+      'Groups in this list',
+  'Fixar em cima':
+      'Pin to top',
+  'Tirar dos fixados':
+      'Unpin',
+  '{0} fica em cima':
+      '{0} is pinned',
+  '{0} volta à lista':
+      '{0} is back in the list',
+  '{0} grupos':
+      '{0} groups',
+  'Tirar o filtro {0}':
+      'Remove the {0} filter',
+  'Voltar à ordem da lista':
+      'Back to list order',
+  'Nenhum canal com estes filtros.':
+      'No channels match these filters.',
+  'Nada com esse nome nesta lista.':
+      'Nothing by that name in this list.',
+  'Esta lista não tem a programação deste canal.':
+      'This list has no listings for this channel.',
+  'Resultados':
+      'Results',
+  'Ordem':
+      'Order',
+  'Da lista':
+      'From the list',
+  'Fixado':
+      'Pinned',
 };

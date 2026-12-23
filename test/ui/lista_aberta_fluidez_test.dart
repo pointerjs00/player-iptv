@@ -76,8 +76,7 @@ void main() {
 
   final lista = find.byKey(const Key('lista-canais'));
 
-  /// Quanto o destaque já encolheu (0 = inteiro, 1 = faixa), pelo que está mesmo no ecrã.
-  double encolhido(WidgetTester t) => t.widget<DestaqueLista>(find.byType(DestaqueLista)).p.value;
+  Rect imagem(WidgetTester t) => t.getRect(find.byType(ImagemDestaqueLista));
 
   /// Quantas linhas de canal estão inteiras à vista, por baixo do cabeçalho.
   int inteirosAVista(WidgetTester t) {
@@ -93,17 +92,16 @@ void main() {
 
   void focoAVista(WidgetTester t, String quando) {
     final foco = FocusManager.instance.primaryFocus!.rect;
-    // a lista passa por baixo do cabeçalho, que está por cima dela enquanto o destaque não encolhe
     final topo = t.getRect(find.byKey(const Key('contador-canais'))).bottom;
     expect(foco.top, greaterThanOrEqualTo(topo - 1), reason: '$quando: tapado por cima');
     expect(foco.bottom, lessThanOrEqualTo(t.getRect(lista).bottom + 1), reason: '$quando: fora por baixo');
   }
 
-  testWidgets('BAIXO e CIMA presos: o foco sempre à vista, a lista do mesmo tamanho, o destaque sem saltos', (t) async {
+  testWidgets('BAIXO e CIMA presos: o foco sempre à vista; a lista e a imagem não mudam', (t) async {
     await abrir(t, 200);
-    final altura = t.getSize(lista);
-    var antes = encolhido(t);
-    expect(antes, 0);
+    final area = t.getRect(lista), grande = imagem(t);
+    expect(grande.size.aspectRatio, closeTo(16 / 9, .01));
+    expect(grande.topRight, const Offset(1280, 0));
     Future<void> preso(LogicalKeyboardKey k, int vezes) async {
       await t.sendKeyDownEvent(k);
       for (var i = 0; i < vezes; i++) {
@@ -111,10 +109,8 @@ void main() {
         // a repetição do comando é de ~50 ms: três imagens
         for (var f = 0; f < 3; f++) {
           await t.pump(const Duration(milliseconds: 16));
-          expect(t.getSize(lista), altura, reason: 'a lista não muda de tamanho');
-          final p = encolhido(t);
-          expect((p - antes).abs(), lessThan(.45), reason: '${k.keyLabel} $i: o destaque saltou de $antes para $p');
-          antes = p;
+          expect(t.getRect(lista), area);
+          expect(imagem(t), grande);
         }
         focoAVista(t, '${k.keyLabel} $i');
         expect(video(t).emMovimento!.value, isTrue, reason: 'o vídeo do destaque espera');
@@ -123,28 +119,23 @@ void main() {
       await t.pumpAndSettle();
       await t.pump(const Duration(milliseconds: 400));
       expect(video(t).emMovimento!.value, isFalse, reason: 'parou: o vídeo pode continuar');
-      antes = encolhido(t);
     }
 
     await preso(LogicalKeyboardKey.arrowDown, 40);
     expect(textosFocados(), contains('Canal 40'));
-    expect(encolhido(t), 1);
     await preso(LogicalKeyboardKey.arrowUp, 40);
     expect(textosFocados(), contains('Canal 0'));
-    expect(encolhido(t), 0, reason: 'no primeiro canal o destaque está inteiro');
   });
 
-  testWidgets('mudar de grupo a meio da lista volta ao destaque inteiro', (t) async {
+  testWidgets('mudar de grupo a meio da lista volta ao princípio', (t) async {
     await abrir(t, 100, grupos: ['G', 'H']);
     for (var i = 0; i < 30; i++) {
       await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await t.pump(const Duration(milliseconds: 16));
     }
     await t.pumpAndSettle();
-    expect(encolhido(t), 1);
     await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('H')));
     await t.pumpAndSettle();
-    expect(encolhido(t), 0);
     expect(find.descendant(of: lista, matching: find.text('Canal 0')).hitTestable(), findsOneWidget);
   });
 
@@ -161,24 +152,16 @@ void main() {
       await t.pumpAndSettle();
       focoAVista(t, 'canal $i a subir');
     }
-    expect(encolhido(t), 0);
   });
 
-  for (final (nome, tv, ecra, inteiro, faixa) in [
-    ('TV', true, const Size(1280, 720), 6, 8),
-    ('Windows', false, const Size(1240, 740), 7, 9),
+  for (final (nome, tv, ecra, quantos) in [
+    ('TV', true, const Size(1280, 720), 7),
+    ('Windows', false, const Size(1240, 740), 9),
   ]) {
-    testWidgets('$nome: pelo menos $inteiro canais com o destaque inteiro e $faixa com ele em faixa', (t) async {
+    testWidgets('$nome: veem-se pelo menos $quantos canais inteiros', (t) async {
       EcraTv.nativo = tv;
       await abrir(t, 200, ecra: ecra);
-      expect(inteirosAVista(t), greaterThanOrEqualTo(inteiro));
-      for (var i = 0; i < 40; i++) {
-        await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await t.pump(const Duration(milliseconds: 16));
-      }
-      await t.pumpAndSettle();
-      expect(encolhido(t), 1);
-      expect(inteirosAVista(t), greaterThanOrEqualTo(faixa));
+      expect(inteirosAVista(t), greaterThanOrEqualTo(quantos));
     });
   }
 

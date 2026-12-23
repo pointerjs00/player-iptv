@@ -314,4 +314,8 @@ O João acha a imagem do destaque pequena (e só cresce no topo da lista); quer 
 
 Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, juntar) · L3 linha do canal · L4 três colunas com a imagem fixa · L5 pesquisa única e «Ordem e filtros» · D1 Definições novas · D2 «Aprender a usar» · I1 introdução · I2 lições no player e dicas · F suite, inglês, fluidez, imagens nos três formatos. Um commit por tarefa. Sem push nem publicação até o João pedir.
 
-**Próximo passo:** L1.
+**Estado:** L1 feita (`672909f`). L2 a L5 feitas num só commit («a lista aberta em três colunas»): suite 2209/2209, `analyze` limpo, tudo com inglês.
+
+**Decisões minhas:** a pesquisa é na lista inteira, com qualquer grupo escolhido (como na maquete); em «Todos os canais» o «PT: » fica, porque distingue países; o filtro «Favoritos» só aparece se houver favoritos; no telemóvel os fixados vão à frente na fila e na folha; as folhas de baixo passaram ao azul da app.
+
+**Próximo passo:** D1, as Definições novas. Desenho em `docs/maquetes/2026-12-23-introducao-definicoes/dados.js` (`CATS`, `OP`); código atual em `lib/ui/definicoes/`. Nenhuma opção de hoje se pode perder.

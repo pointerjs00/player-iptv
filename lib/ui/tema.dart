@@ -92,6 +92,13 @@ ThemeData temaApp({bool realceFoco = true}) {
           fontFamily: Tokens.letraTitulos, fontSize: 20, fontWeight: FontWeight.w600, color: Tokens.texto),
       contentTextStyle: TextStyle(fontFamily: Tokens.letra, fontSize: 15, height: 1.4, color: Tokens.texto),
     ),
+    // as folhas de baixo com o azul da app (as do Material eram cinzentas)
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Tokens.superficie,
+      modalBackgroundColor: Tokens.superficie,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: Tokens.texto2,
+    ),
     datePickerTheme: const DatePickerThemeData(
       backgroundColor: Tokens.superficie,
       surfaceTintColor: Colors.transparent,

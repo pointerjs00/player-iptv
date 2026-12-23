@@ -3,8 +3,9 @@
 /// Formato (versão 1): `{"formato": "player-iptv-copia", "versao": 1, "criada": ISO,
 /// "biblioteca": {"canais_teste": [...], "listas": [...], "ultimo_visto": {...}}, "gestor": {"listas": [...]},
 /// "preferencias": {...}}`. Cada lista leva a conta, o último resultado, os favoritos, o nome
-/// próprio, os grupos escondidos (`grupos_escondidos`) e a ordem dos canais (`ordem_canais`)
-/// ([Lista.paraJson]); `ultimo_visto` é o "Continuar a ver" ([UltimoVisto]). Estes três entraram
+/// próprio, os grupos escondidos (`grupos_escondidos`), os fixados (`grupos_fixados`) e a ordem dos
+/// canais (`ordem_canais`) ([Lista.paraJson]); `ultimo_visto` é o "Continuar a ver" ([UltimoVisto]).
+/// Estes quatro entraram
 /// como chaves novas opcionais (os ficheiros sem elas continuam a ler-se e as versões anteriores
 /// da app ignoram-nas), por isso a versão continua 1: só uma mudança incompatível sobe o número.
 ///

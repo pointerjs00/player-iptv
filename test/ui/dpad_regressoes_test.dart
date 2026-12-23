@@ -196,7 +196,7 @@ void main() {
     // abre em «Todos os canais»: BAIXO vai aos favoritos e OK escolhe-os
     expect(textosFocados(), contains('Todos os canais'));
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-    expect(textosFocados(), contains(grupoFavoritos));
+    expect(textosFocados(), contains('Favoritos'));
     await teclaDpad(t, LogicalKeyboardKey.select);
     await teclaDpad(t, LogicalKeyboardKey.arrowRight);
     await teclaDpad(t, LogicalKeyboardKey.arrowDown);

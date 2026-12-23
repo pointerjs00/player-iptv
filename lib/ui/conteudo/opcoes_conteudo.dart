@@ -12,19 +12,26 @@ import '../design/design.dart';
 import '../realce_foco.dart';
 import '../../idioma/idioma.dart';
 
-enum OpcaoCanais { programacao, esconderGrupo, mostrarGrupo, ordemLista, ordemAz, verEscondidos, ocultarEscondidos }
+enum OpcaoCanais {
+  programacao, fixarGrupo, soltarGrupo, esconderGrupo, mostrarGrupo, ordemLista, ordemAz, verEscondidos, ocultarEscondidos, //
+}
 
 /// O menu (centrado, para o comando). `canal` = o nome do que tem programação para ver; `grupo` null = sem ações de grupo; `soGrupo` = só as do grupo.
 /// Devolve a opção escolhida (null = Voltar).
 Future<OpcaoCanais?> mostrarOpcoesCanais(BuildContext context,
-    {String? canal, String? grupo, bool grupoEscondido = false, bool soGrupo = false, required OrdemCanais ordem,
+    {String? canal, String? grupo, String? nomeGrupo, bool grupoFixado = false, bool grupoEscondido = false, bool soGrupo = false, required OrdemCanais ordem,
     required bool verEscondidos, required int escondidos}) {
+  if (grupo != null) grupo = nomeGrupo ?? grupo;
   final itens = <(OpcaoCanais, String, String?, IconData, bool)>[
     if (canal != null) (OpcaoCanais.programacao, tr('Programação'), canal, Icons.calendar_view_day_outlined, false),
-    if (grupo != null)
+    if (grupo != null) ...[
+      grupoFixado
+          ? (OpcaoCanais.soltarGrupo, tr('Tirar dos fixados'), grupo, Icons.push_pin_rounded, false)
+          : (OpcaoCanais.fixarGrupo, tr('Fixar em cima'), grupo, Icons.push_pin_outlined, false),
       grupoEscondido
           ? (OpcaoCanais.mostrarGrupo, tr('Mostrar o grupo'), grupo, Icons.visibility_outlined, false)
           : (OpcaoCanais.esconderGrupo, tr('Esconder o grupo'), grupo, Icons.visibility_off_outlined, false),
+    ],
     if (!soGrupo) ...[
       (OpcaoCanais.ordemLista, tr('Ordem da lista'), null, Icons.format_list_numbered_rounded, ordem == OrdemCanais.lista),
       (OpcaoCanais.ordemAz, tr('Ordenar A–Z'), null, Icons.sort_by_alpha_rounded, ordem == OrdemCanais.az),

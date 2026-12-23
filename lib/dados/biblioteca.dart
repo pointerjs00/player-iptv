@@ -118,8 +118,10 @@ const maxVistos = 20;
 class Lista {
   Lista({required this.id, required this.ordem, required this.conta, this.ultima,
       Set<String>? favoritos, this.nomeProprio = '', Set<String>? gruposEscondidos,
-      this.ordemCanais = OrdemCanais.lista, List<String>? vistos, this.favorita = false, this.origem})
-      : vistos = vistos ?? <String>[],
+      this.ordemCanais = OrdemCanais.lista, List<String>? vistos, this.favorita = false, this.origem,
+      List<String>? gruposFixados})
+      : gruposFixados = gruposFixados ?? <String>[],
+        vistos = vistos ?? <String>[],
         favoritos = favoritos ?? <String>{},
         gruposEscondidos = gruposEscondidos ?? <String>{};
 
@@ -147,6 +149,9 @@ class Lista {
   /// Os grupos escondidos no ecrã de canais (e na pesquisa).
   final Set<String> gruposEscondidos;
 
+  /// Os grupos fixados em cima, pela ordem em que se fixaram.
+  final List<String> gruposFixados;
+
   /// Ids dos últimos canais vistos: o mais recente primeiro, sem repetidos, até [maxVistos].
   final List<String> vistos;
 
@@ -164,6 +169,7 @@ class Lista {
         'favoritos': favoritos.toList(),
         if (nomeProprio.trim().isNotEmpty) 'nome_proprio': nomeProprio.trim(),
         if (gruposEscondidos.isNotEmpty) 'grupos_escondidos': gruposEscondidos.toList(),
+        if (gruposFixados.isNotEmpty) 'grupos_fixados': gruposFixados,
         if (ordemCanais != OrdemCanais.lista) 'ordem_canais': ordemCanais.name,
         if (vistos.isNotEmpty) 'vistos': vistos,
         if (favorita) 'favorita': true,
@@ -180,6 +186,7 @@ class Lista {
         favoritos: {for (final f in (j['favoritos'] as List? ?? const [])) '$f'},
         nomeProprio: j['nome_proprio'] is String ? j['nome_proprio'] as String : '',
         gruposEscondidos: {for (final g in (j['grupos_escondidos'] as List? ?? const [])) '$g'},
+        gruposFixados: {for (final g in (j['grupos_fixados'] as List? ?? const [])) '$g'}.toList(),
         ordemCanais: OrdemCanais.values.asNameMap()[j['ordem_canais']] ?? OrdemCanais.lista,
         vistos: {for (final v in (j['vistos'] as List? ?? const [])) '$v'}.take(maxVistos).toList(),
         favorita: j['favorita'] == true,
@@ -219,7 +226,8 @@ class ResultadoRestauro {
 Lista _copiaLista(Lista l, {String? id, int? ordem}) => Lista(
     id: id ?? l.id, ordem: ordem ?? l.ordem, conta: l.conta, ultima: l.ultima,
     favoritos: Set.of(l.favoritos), nomeProprio: l.nomeProprio, gruposEscondidos: Set.of(l.gruposEscondidos),
-    ordemCanais: l.ordemCanais, vistos: List.of(l.vistos), favorita: l.favorita, origem: l.origem);
+    ordemCanais: l.ordemCanais, vistos: List.of(l.vistos), favorita: l.favorita, origem: l.origem,
+    gruposFixados: List.of(l.gruposFixados));
 
 /// Calcula as listas depois de restaurar `doFicheiro` sobre `atuais`, sem mexer em nenhuma.
 /// - juntar: as da mesma conta (pela chave) ficam, com os favoritos e os grupos escondidos unidos,
@@ -266,6 +274,11 @@ PlanoRestauro planearRestauro(List<Lista> atuais, List<Lista> doFicheiro, {requi
     final escondidosAntes = dest.gruposEscondidos.length;
     dest.gruposEscondidos.addAll(f.gruposEscondidos);
     if (dest.gruposEscondidos.length != escondidosAntes) mudou = true;
+    for (final g in f.gruposFixados) {
+      if (dest.gruposFixados.contains(g)) continue;
+      dest.gruposFixados.add(g);
+      mudou = true;
+    }
     if (dest.vistos.isEmpty && f.vistos.isNotEmpty) {
       dest.vistos.addAll(f.vistos);
       mudou = true;
@@ -723,6 +736,14 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     if (l == null) return;
     final mudou = esconder ? l.gruposEscondidos.add(grupo) : l.gruposEscondidos.remove(grupo);
     if (mudou) await guardar();
+  }
+
+  /// Fixa em cima (ou solta) um grupo da lista `id`.
+  Future<void> fixarGrupo(String id, String grupo, bool fixar) async {
+    final l = porId(id);
+    if (l == null || l.gruposFixados.contains(grupo) == fixar) return;
+    fixar ? l.gruposFixados.add(grupo) : l.gruposFixados.remove(grupo);
+    await guardar();
   }
 
   /// Muda a ordem dos canais da lista `id`.

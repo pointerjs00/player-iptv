@@ -238,14 +238,14 @@ void main() {
     });
     expect(_focado(), contains('Todos os canais'));
     await _tecla(t, LogicalKeyboardKey.arrowRight);
-    expect(_focado(), contains('PT: '), reason: 'a seta para a direita vai para os canais');
+    expect(_focado(), anyOf(contains('RTP 1'), contains('SIC')), reason: 'a seta para a direita vai para os canais');
     // cima/baixo até ao 1.º canal e de volta ao 2.º
-    for (var i = 0; i < 3 && !_focado().contains('PT: RTP 1 HD'); i++) {
+    for (var i = 0; i < 3 && !_focado().contains('RTP 1'); i++) {
       await _tecla(t, LogicalKeyboardKey.arrowUp);
     }
-    expect(_focado(), contains('PT: RTP 1 HD'));
+    expect(_focado(), contains('RTP 1'));
     await _tecla(t, LogicalKeyboardKey.arrowDown);
-    expect(_focado(), contains('PT: SIC'));
+    expect(_focado(), contains('SIC'));
     await _tecla(t, LogicalKeyboardKey.select);
     expect(aberto?.$2, 1);
   });
@@ -254,7 +254,7 @@ void main() {
     _tamanho(t, 500, 800);
     final l = await comCache(t, pequena);
     await mostrar(t, l);
-    expect(_focado(), contains('PT: RTP 1 HD'));
+    expect(_focado(), contains('RTP 1'));
   });
 
   testWidgets('I6: Voltar do player devolve o foco ao canal que estava a tocar (depois de zapping)', (t) async {
@@ -284,6 +284,8 @@ void main() {
     // as setas saem do campo (não ficam presas)
     await _tecla(t, LogicalKeyboardKey.arrowDown);
     expect(_focado(), isNot(contains('[campo')));
+    // (▲ no 1.º canal passa por «Ordem e filtros»)
+    await _tecla(t, LogicalKeyboardKey.arrowUp);
     await _tecla(t, LogicalKeyboardKey.arrowUp);
     expect(_focado(), contains('[campo'));
     await _tecla(t, LogicalKeyboardKey.select);
@@ -332,7 +334,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(_focado(), contains('Mais opções'));
-    expect(find.text('PT: RTP 1 HD'), findsOneWidget, reason: 'os canais da cache continuam');
+    expect(find.text('PT: RTP 1'), findsWidgets, reason: 'os canais da cache continuam');
     await _fechar(t);
   });
 
@@ -579,7 +581,7 @@ void main() {
       final vistos = <String>{};
       final falhas = await _semRealceAoPercorrer(t, 14, vistos: vistos);
       expect(falhas, isEmpty);
-      expect(vistos, containsAll(['Portugal | 2', 'PT: RTP 1 HD', 'Mais opções']), reason: '$vistos');
+      expect(vistos, containsAll(['Portugal | 2', 'PT: RTP 1 | HD', 'Ordem e filtros', 'Mais opções']), reason: '$vistos');
       expect(vistos, isNot(contains('Pôr nos favoritos')));
     });
 
@@ -592,7 +594,7 @@ void main() {
       final vistos = <String>{};
       final falhas = await _semRealceAoPercorrer(t, 12, vistos: vistos);
       expect(falhas, isEmpty);
-      expect(vistos, contains('UK'), reason: '$vistos');
+      expect(vistos, contains('Reino Unido'), reason: '$vistos');
     });
 
     testWidgets('T1: Gestor — cartão, juntar, filtros, linhas, barra e janelas com realce', (t) async {

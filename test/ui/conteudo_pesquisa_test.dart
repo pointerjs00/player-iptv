@@ -14,7 +14,7 @@ import 'package:player_iptv/ui/design/design.dart';
 
 import 'ajuda_dpad.dart';
 
-/// A lista aberta: «Filtrar grupos» no topo dos grupos e «Pesquisar canais ou número» no topo dos canais.
+/// A pesquisa da lista aberta: um campo só, na lista inteira (canais, programas e grupos).
 
 // 20 + 11 canais com "Desp" no nome, e dois que não têm
 final _conteudo = ConteudoLista(['Desporto', 'Desporto Internacional', 'Notícias'], [
@@ -26,7 +26,7 @@ final _conteudo = ConteudoLista(['Desporto', 'Desporto Internacional', 'Notícia
 ]);
 
 final _pesquisa = find.byKey(const Key('pesquisa-canais'));
-final _filtro = find.byKey(const Key('filtro-grupos'));
+final _achados = find.byKey(const Key('grupos-encontrados'));
 final _grupos = find.byKey(const Key('lista-grupos'));
 final _canais = find.byKey(const Key('lista-canais'));
 final _fila = find.byKey(const Key('fila-grupos'));
@@ -119,12 +119,19 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Future<void> filtrar(WidgetTester t, String texto) async {
-    await t.tap(_filtro);
-    await t.pump();
-    await t.enterText(_filtro, texto);
-    await t.pump(const Duration(milliseconds: 200));
-    await t.pumpAndSettle();
+  /// A pesquisa encontrou `n` canais (0 = o aviso no lugar da lista).
+  void resultados(WidgetTester t, int n) {
+    expect(t.widget<Text>(find.byKey(const Key('titulo-canais'))).data, 'Resultados');
+    if (n == 0) {
+      expect(_canais, findsNothing);
+    } else {
+      expect(find.textContaining(RegExp('(^| de )$n( canais)?\$')).hitTestable(), findsWidgets);
+    }
+  }
+
+  void semPesquisa(WidgetTester t) {
+    expect(_texto(t, _pesquisa), '');
+    expect(find.text('Resultados'), findsNothing);
   }
 
   /// A tecla Voltar do comando (o simulador não tem tecla física para o goBack: usa-se a do Esc).
@@ -143,75 +150,79 @@ void main() {
   }
 
   for (final largura in [1100.0, 1800.0]) {
-    testWidgets('a $largura px, a pesquisa e o ⋮ ficam no canto direito do topo', (t) async {
+    testWidgets('a $largura px, a pesquisa e o ⋮ ficam por cima dos canais, à esquerda da imagem', (t) async {
       await abrir(t, largura: largura, altura: 900);
-      final ecra = t.getRect(find.byType(TelaConteudo));
       final menu = t.getRect(find.byKey(const Key('menu-lista-aberta')));
+      final canais = t.getRect(_canais);
       expect(t.getRect(_pesquisa).right, lessThanOrEqualTo(menu.left));
-      expect(ecra.right - menu.right, lessThan(40), reason: 'encostado à direita, não a meio');
+      expect(menu.right, closeTo(canais.right, 1));
+      expect(menu.right, lessThanOrEqualTo(t.getRect(find.byKey(const Key('destaque-lista'))).left + 1));
     });
   }
 
-  testWidgets('dois campos separados: filtrar grupos e pesquisar canais ou número; sem Tudo · Canais · Grupos', (t) async {
+  testWidgets('um campo só: canal, programa ou grupo', (t) async {
     await abrir(t);
-    expect(find.text('Filtrar grupos'), findsOneWidget);
-    expect(find.text('Pesquisar canais ou número'), findsOneWidget);
-    // cada campo no topo da sua coluna
-    expect(t.getRect(_filtro).bottom, lessThanOrEqualTo(t.getRect(_grupos).top + 1));
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Procurar canal, programa ou grupo'), findsOneWidget);
     expect(t.getRect(_pesquisa).bottom, lessThanOrEqualTo(t.getRect(_canais).top + 1));
-    expect(t.getRect(_filtro).right, lessThan(t.getRect(_pesquisa).left));
-    expect(find.widgetWithText(ChoiceChip, 'Tudo'), findsNothing);
-    expect(find.widgetWithText(ChoiceChip, 'Canais'), findsNothing);
-    expect(find.widgetWithText(ChoiceChip, 'Grupos'), findsNothing);
+    expect(t.getRect(_grupos).right, lessThanOrEqualTo(t.getRect(_pesquisa).left + 1));
   });
 
-  testWidgets('filtrar grupos mostra só esses grupos e não mexe nos canais', (t) async {
+  testWidgets('os grupos encontrados aparecem em botões, com a parte encontrada realçada; escolher um abre-o', (t) async {
     await abrir(t);
-    await t.tap(find.descendant(of: _grupos, matching: find.text('Desporto')));
-    await t.pumpAndSettle();
-    await filtrar(t, 'desp');
-    // «Todos os canais» não é filtrada: fica sempre no topo
-    expect(_nomes(t, _grupos), ['Todos os canais', 'Desporto', 'Desporto Internacional']);
-    expect(find.textContaining('Grupos ·'), findsNothing);
-    // a parte encontrada vem destacada
-    final destaque = t.widget<Text>(find.descendant(of: _grupos, matching: find.text('Desporto Internacional')));
-    final partes = (destaque.textSpan! as TextSpan).children!.cast<TextSpan>();
+    expect(_achados, findsNothing);
+    await escrever(t, 'desp');
+    final internacional = find.descendant(of: _achados, matching: find.text('Desporto Internacional'));
+    expect(find.descendant(of: _achados, matching: find.text('Desporto')), findsOneWidget);
+    expect(find.descendant(of: _achados, matching: find.text('Notícias')), findsNothing);
+    final partes = (t.widget<Text>(internacional).textSpan! as TextSpan).children!.cast<TextSpan>();
     expect(partes.firstWhere((p) => p.text == 'Desp').style?.color, Tokens.anelFoco);
-    // os canais continuam os do grupo escolhido
-    expect(find.textContaining('Canais ·'), findsNothing);
-    expect(find.descendant(of: _canais, matching: find.text('Desporto 1')), findsOneWidget);
-    expect(find.text('Desp. Mundo 1'), findsNothing);
-    await filtrar(t, 'notic');
-    expect(_nomes(t, _grupos), ['Todos os canais', 'Notícias']);
-    expect(find.descendant(of: _canais, matching: find.text('Desporto 1')), findsOneWidget);
+    await t.tap(internacional);
+    await t.pumpAndSettle();
+    semPesquisa(t);
+    expect(_achados, findsNothing);
+    expect(t.widget<Text>(find.byKey(const Key('titulo-canais'))).data, 'Desporto Internacional');
+    expect(_nomes(t, _canais).first, 'Desp. Mundo 1');
+  });
+
+  testWidgets('com grupos e canais encontrados, os canais têm um título; só com canais, não', (t) async {
+    await abrir(t);
+    await escrever(t, 'desp');
+    expect(find.descendant(of: _canais, matching: find.text('Canais')), findsOneWidget);
+    await escrever(t, 'mundo');
+    expect(_achados, findsNothing);
+    expect(find.descendant(of: _canais, matching: find.text('Canais')), findsNothing);
+    resultados(t, 11);
+  });
+
+  testWidgets('só com grupos encontrados, ↓ vai ao primeiro e o texto não diz que não há nada', (t) async {
+    await abrir(t);
+    await escrever(t, 'internac');
+    resultados(t, 0);
+    expect(find.text('Nenhum canal.'), findsOneWidget);
+    await voltar(t); // acaba de escrever
+    await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+    expect(textosFocados(), contains('Desporto Internacional'));
+    await teclaDpad(t, LogicalKeyboardKey.select);
+    await t.pumpAndSettle();
+    semPesquisa(t);
+    expect(_nomes(t, _canais).first, 'Desp. Mundo 1');
   });
 
   testWidgets('pesquisar canais procura em todos os grupos e não mexe nos grupos', (t) async {
     await abrir(t);
     await escrever(t, 'desp');
-    expect(find.text('Canais · 31'), findsOneWidget);
+    resultados(t, 31);
     expect(_nomes(t, _grupos), ['Todos os canais', 'Desporto', 'Desporto Internacional', 'Notícias']);
-    // o resultado todo, com scroll: o último canal encontrado alcança-se (sem "+ N canais")
-    expect(find.textContaining(RegExp(r'\+ ?\d+ canais')), findsNothing);
+    // o resultado todo, com scroll: o último canal encontrado alcança-se
     await t.scrollUntilVisible(find.text('Desp. Mundo 11'), 300, scrollable: find.descendant(
         of: _canais, matching: find.byType(Scrollable)));
     expect(find.text('Desp. Mundo 11'), findsOneWidget);
     expect(find.text('Notícias 1'), findsNothing);
     // o número do canal também encontra
     await escrever(t, '402');
-    expect(find.text('Canais · 1'), findsOneWidget);
+    resultados(t, 1);
     expect(find.descendant(of: _canais, matching: find.text('Notícias 2')), findsOneWidget);
-  });
-
-  testWidgets('os dois campos funcionam em conjunto, cada um com o seu texto', (t) async {
-    await abrir(t);
-    await filtrar(t, 'notic');
-    await escrever(t, 'desp. mundo 3');
-    expect(_nomes(t, _grupos), ['Todos os canais', 'Notícias']);
-    // sem grupo escolhido, a pesquisa procura em todos (também fora dos grupos filtrados)
-    expect(find.text('Canais · 1'), findsOneWidget);
-    expect(_texto(t, _filtro), 'notic');
-    expect(_texto(t, _pesquisa), 'desp. mundo 3');
   });
 
   testWidgets('OK num grupo com a pesquisa de canais ativa limpa a pesquisa e abre o grupo', (t) async {
@@ -221,23 +232,10 @@ void main() {
     await focar(t, 'Desporto Internacional');
     await teclaDpad(t, LogicalKeyboardKey.select);
     await t.pumpAndSettle();
-    expect(_texto(t, _pesquisa), '');
-    expect(find.textContaining('Canais ·'), findsNothing);
+    semPesquisa(t);
     expect(find.descendant(of: _canais, matching: find.text('Desp. Mundo 1')), findsOneWidget);
     expect(find.text('Desporto 1'), findsNothing);
     expect(_focado(), 'Desporto Internacional');
-  });
-
-  testWidgets('OK num grupo filtrado abre-o e o filtro fica', (t) async {
-    await abrir(t);
-    await filtrar(t, 'internac');
-    await voltar(t); // acaba de escrever
-    await focar(t, 'Desporto Internacional');
-    await teclaDpad(t, LogicalKeyboardKey.select);
-    await t.pumpAndSettle();
-    expect(_texto(t, _filtro), 'internac');
-    expect(_nomes(t, _grupos), ['Todos os canais', 'Desporto Internacional']);
-    expect(find.descendant(of: _canais, matching: find.text('Desp. Mundo 1')), findsOneWidget);
   });
 
   testWidgets('Voltar com texto limpa a pesquisa dos canais; sem texto sai', (t) async {
@@ -246,13 +244,13 @@ void main() {
     // a escrever, o primeiro Voltar só fecha o teclado (no Android TV chega como "voltar" do sistema)
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.text('Canais · 31'), findsOneWidget);
+    resultados(t, 31);
     // a barra de teclas diz o que fazem as teclas com texto na pesquisa
     expect(t.widget<BarraTeclas>(find.byType(BarraTeclas)).itens,
         [('↑', 'pesquisa'), ('OK', 'abrir'), ('Voltar', 'limpar')]);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.text('Canais · 31'), findsNothing);
+    semPesquisa(t);
     expect(_texto(t, _pesquisa), '');
     expect(find.byType(TelaConteudo), findsOneWidget);
     // também com a tecla Voltar, e com o foco nos canais
@@ -261,7 +259,7 @@ void main() {
     await focar(t, 'Desporto 1');
     await voltar(t);
     await t.pumpAndSettle();
-    expect(find.text('Canais · 31'), findsNothing);
+    semPesquisa(t);
     expect(find.byType(TelaConteudo), findsOneWidget);
     // sem texto, sai
     await t.binding.handlePopRoute();
@@ -270,42 +268,13 @@ void main() {
     expect(find.text('base'), findsOneWidget);
   });
 
-  testWidgets('Voltar com texto no filtro dos grupos limpa o filtro (e só esse campo)', (t) async {
-    await abrir(t);
-    await filtrar(t, 'notic');
-    await escrever(t, 'desp');
-    await voltar(t); // acaba de escrever na pesquisa
-    // com o foco na coluna dos grupos, o Voltar limpa o filtro e deixa a pesquisa
-    await focar(t, 'Notícias');
-    await voltar(t);
-    expect(_texto(t, _filtro), '');
-    expect(_texto(t, _pesquisa), 'desp');
-    expect(_nomes(t, _grupos), ['Todos os canais', 'Desporto', 'Desporto Internacional', 'Notícias']);
-    expect(_focado(), isNotNull, reason: 'o foco não se perde: ${textosFocados()}');
-    // com o foco nos canais, limpa a pesquisa
-    await focar(t, 'Desporto 1');
-    await voltar(t);
-    expect(_texto(t, _pesquisa), '');
-    expect(find.byType(TelaConteudo), findsOneWidget);
-    // e o Voltar do sistema com texto só no filtro também o limpa antes de sair
-    await filtrar(t, 'desp');
-    await voltar(t);
-    await t.binding.handlePopRoute();
-    await t.pumpAndSettle();
-    expect(_texto(t, _filtro), '');
-    expect(find.byType(TelaConteudo), findsOneWidget);
-    await t.binding.handlePopRoute();
-    await t.pumpAndSettle();
-    expect(find.byType(TelaConteudo), findsNothing);
-  });
-
   testWidgets('Voltar com o foco num canal encontrado leva o foco ao 1.º canal do que fica à vista', (t) async {
     await abrir(t);
     await escrever(t, 'desp');
     await voltar(t); // acaba de escrever
     await focar(t, 'Desporto 3');
     await voltar(t); // limpa a pesquisa
-    expect(find.text('Canais · 31'), findsNothing);
+    semPesquisa(t);
     // o foco não fica numa linha qualquer (outro canal na mesma posição): vai ao 1.º de «Todos os canais»
     expect(_focado(), 'Desporto 1', reason: textosFocados());
     expect(t.widget<Text>(find.byKey(const Key('contador-canais'))).data, '1 de 33');
@@ -315,7 +284,7 @@ void main() {
     await teclaDpad(t, LogicalKeyboardKey.arrowUp);
     expect(_focado(), 'Desporto 1');
     await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-    expect(_naPesquisa(t), isTrue);
+    expect(textosFocados(), contains('Ordem e filtros'));
   });
 
   testWidgets('Voltar com o foco num canal encontrado lá em baixo não perde o foco', (t) async {
@@ -332,81 +301,61 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('contador-canais'))).data, '1 de 33');
   });
 
-  testWidgets('↑ no primeiro grupo vai ao filtro dos grupos; ↑ no primeiro canal à pesquisa dos canais', (t) async {
+  testWidgets('↑ no primeiro grupo vai à pesquisa; no primeiro canal, a «Ordem e filtros» e daí à pesquisa', (t) async {
     await abrir(t);
     // o foco começa no escolhido: «Todos os canais», a 1.ª linha
     expect(_focado(), 'Todos os canais');
     await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-    expect(_noCampo(t, _filtro), isTrue, reason: 'da 1.ª linha: ${textosFocados()}');
+    expect(_naPesquisa(t), isTrue, reason: 'da 1.ª linha: ${textosFocados()}');
     await focar(t, 'Desporto 1');
     await teclaDpad(t, LogicalKeyboardKey.arrowUp);
+    expect(textosFocados(), contains('Ordem e filtros'));
+    await teclaDpad(t, LogicalKeyboardKey.arrowUp);
     expect(_naPesquisa(t), isTrue, reason: 'do 1.º canal: ${textosFocados()}');
+    // e ↓ volta ao canal
+    await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+    expect(_focado(), 'Desporto 1', reason: textosFocados());
     // de um grupo que não é o primeiro, ↑ vai ao de cima (do 1.º grupo, a «Todos os canais»)
     await focar(t, 'Desporto Internacional');
     await teclaDpad(t, LogicalKeyboardKey.arrowUp);
     expect(_focado(), 'Desporto');
     await teclaDpad(t, LogicalKeyboardKey.arrowUp);
     expect(_focado(), 'Todos os canais');
-    // com o filtro, o 1.º grupo encontrado sobe a «Todos os canais» e daí ao filtro
-    await filtrar(t, 'internac');
-    await voltar(t);
-    await focar(t, 'Desporto Internacional');
-    await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-    expect(_focado(), 'Todos os canais', reason: textosFocados());
-    await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-    expect(_noCampo(t, _filtro), isTrue);
-    // com pesquisa, ↑ no 1.º canal encontrado vai à pesquisa
+    // com grupos encontrados, ↑ no 1.º canal passa por eles
     await escrever(t, 'desp');
     await voltar(t);
     await focar(t, 'Desporto 1');
     await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-    expect(_naPesquisa(t), isTrue);
-    // e ↓ do campo volta à primeira linha da coluna
-    await teclaDpad(t, LogicalKeyboardKey.arrowDown);
-    expect(_focado(), 'Desporto 1', reason: textosFocados());
+    expect(find.descendant(of: _achados, matching: find.byWidget(FocusManager.instance.primaryFocus!.context!.widget)),
+        findsOneWidget, reason: textosFocados());
   });
 
-  testWidgets('no ecrã estreito há só a pesquisa de canais, e os grupos vão numa fila', (t) async {
+  testWidgets('no ecrã estreito os grupos vão numa fila, por baixo da pesquisa', (t) async {
     await abrir(t, largura: 400, altura: 800);
-    expect(_filtro, findsNothing);
     expect(_pesquisa, findsOneWidget);
     expect(find.descendant(of: _fila, matching: find.text('Desporto')), findsOneWidget);
     final internacional = find.descendant(of: _fila, matching: find.text('Desporto Internacional'));
     await t.dragUntilVisible(internacional, _fila, const Offset(-60, 0));
     await escrever(t, 'desp');
-    expect(find.text('Canais · 31'), findsOneWidget);
+    resultados(t, 31);
     // os chips continuam (a pesquisa é só dos canais) e ficam por cima dos canais
     expect(find.descendant(of: _fila, matching: find.text('Desporto Internacional')), findsOneWidget);
     expect(t.getRect(internacional).bottom,
-        lessThanOrEqualTo(t.getRect(find.text('Canais · 31')).top));
+        lessThanOrEqualTo(t.getRect(find.byKey(const Key('titulo-canais'))).top));
   });
 
-  testWidgets('largo → estreito com o filtro ativo: o filtro limpa-se e o Voltar sai logo', (t) async {
+  testWidgets('largo → estreito com pesquisa: o texto fica e o Voltar limpa-o', (t) async {
     await abrir(t);
-    await filtrar(t, 'desp');
+    await escrever(t, 'desp');
     await voltar(t); // acaba de escrever
-    expect(t.widget<BarraTeclas>(find.byType(BarraTeclas)).itens, contains(('Voltar', 'limpar')));
     t.view.physicalSize = const Size(400, 800);
     await t.pumpAndSettle();
-    expect(_filtro, findsNothing);
-    expect(t.widget<BarraTeclas>(find.byType(BarraTeclas)).itens, isNot(contains(('Voltar', 'limpar'))));
+    expect(_texto(t, _pesquisa), 'desp');
+    resultados(t, 31);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.byType(TelaConteudo), findsNothing);
-    expect(find.text('base'), findsOneWidget);
-  });
-
-  testWidgets('← nos canais com o grupo escolhido escondido pelo filtro vai ao filtro dos grupos', (t) async {
-    await abrir(t);
-    await t.tap(find.descendant(of: _grupos, matching: find.text('Desporto')));
-    await t.pumpAndSettle();
-    await filtrar(t, 'zzz');
-    await voltar(t);
-    // só fica «Todos os canais» (nunca é filtrada); o grupo escolhido não está à vista
-    expect(_nomes(t, _grupos), ['Todos os canais']);
-    await focar(t, 'Desporto 1');
-    await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
-    expect(_noCampo(t, _filtro), isTrue, reason: '${textosFocados()} ${FocusManager.instance.primaryFocus?.debugLabel}');
+    semPesquisa(t);
+    expect(find.byType(TelaConteudo), findsOneWidget);
   });
 
   testWidgets('pesquisa numa lista de 100 mil canais (e 5000 grupos)', (t) async {
@@ -421,48 +370,30 @@ void main() {
     await t.pump();
     await escrever(t, 'desp');
     // a indexação corre noutro isolate: com a máquina carregada (o conjunto todo) pode passar dos 2 s
-    for (var i = 0; i < 60 && find.text('Canais · 10000').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 60 && find.textContaining(' de 10000').evaluate().isEmpty; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
       await t.pump();
     }
-    expect(find.text('Canais · 10000'), findsOneWidget);
+    resultados(t, 10000);
     // continua virtualizada: só se constroem as linhas à vista
     final lista = t.widget<ListView>(_canais);
     expect(lista.itemExtent, isNotNull);
     expect(find.descendant(of: _canais, matching: find.byType(ListTile)).evaluate().length, lessThan(40));
-    // filtrar os 5000 grupos: só os encontrados («Filmes 12», «Filmes 12N», «Filmes 12NN»)
-    await filtrar(t, 'filmes 12');
-    expect(find.descendant(of: _grupos, matching: find.text('Filmes 12')), findsOneWidget);
-    expect(find.descendant(of: _grupos, matching: find.text('Filmes 0')), findsNothing);
-    expect(find.descendant(of: _grupos, matching: find.text('Desporto')), findsNothing);
-    // cada rebuild com filtro e pesquisa (aqui, pôr/tirar favoritos) não volta a normalizar os 5000 grupos
+    // cada rebuild com pesquisa (aqui, pôr/tirar favoritos) não volta a percorrer os nomes
     for (var k = 0; k < 5; k++) {
       await t.tap(find.byTooltip(k.isEven ? 'Pôr nos favoritos' : 'Tirar dos favoritos').first);
       await t.pump();
     }
-    // 5 alternâncias (pôr, tirar, pôr, tirar, pôr): o mesmo canal fica nos favoritos, e o filtro e a pesquisa mantêm-se
     expect(find.byTooltip('Tirar dos favoritos'), findsOneWidget);
-    expect(find.text('Canais · 10000'), findsOneWidget);
-    expect(find.descendant(of: _grupos, matching: find.text('Filmes 12')), findsOneWidget);
-
-    // a pesquisa dentro de um grupo (só as posições dele)
-    await filtrar(t, 'desporto');
-    await t.tap(find.descendant(of: _grupos, matching: find.text('Desporto')));
-    await t.pumpAndSettle();
-    await escrever(t, 'filme');
-    expect(find.text('Desporto · 0'), findsOneWidget, reason: 'os 90 mil «Filme N» são de outros grupos');
+    resultados(t, 10000);
+    // entre 5000 grupos, os botões são só os quatro primeiros encontrados
+    await escrever(t, 'filmes 12');
+    expect(find.descendant(of: _achados, matching: find.text('Filmes 12')), findsOneWidget);
+    expect(find.descendant(of: _achados, matching: find.byType(InkWell)), findsNWidgets(4));
     // Desporto 10, 100–190, 1000–1990 e 10000–19990
     await escrever(t, 'desporto 1');
-    expect(find.text('Desporto · 1111'), findsOneWidget);
+    resultados(t, 1111);
     expect(find.descendant(of: _canais, matching: find.byType(ListTile)).evaluate().length, lessThan(40));
-    // e nos favoritos (só «Desporto 0», das alternâncias de cima)
-    await filtrar(t, '');
-    await t.tap(find.descendant(of: _grupos, matching: find.text(grupoFavoritos)));
-    await t.pumpAndSettle();
-    await escrever(t, 'desporto');
-    expect(find.text('$grupoFavoritos · 1'), findsOneWidget);
-    await escrever(t, 'filme');
-    expect(find.text('$grupoFavoritos · 0'), findsOneWidget);
   });
 
   testWidgets('a ordem A–Z que chega com o foco num canal: o foco fica nesse canal, na nova posição', (t) async {
@@ -594,10 +525,6 @@ void main() {
     expect(t.takeException(), isNull, reason: 'nada transborda');
   });
 
-  /// A dica (hintText) da pesquisa dos canais.
-  String? dica(WidgetTester t) =>
-      t.widget<TextField>(find.descendant(of: _pesquisa, matching: find.byType(TextField))).decoration?.hintText;
-
   Finder naFila(String texto) => find.descendant(of: _fila, matching: find.text(texto));
 
   bool chipEscolhido(WidgetTester t, String texto) =>
@@ -609,8 +536,8 @@ void main() {
           .selected ==
       true;
 
-  group('a pesquisa procura só no grupo escolhido', () {
-    testWidgets('ao abrir, «Todos os canais» está escolhido (com o foco) e a dica é a de todos', (t) async {
+  group('a pesquisa é na lista inteira, com qualquer grupo escolhido', () {
+    testWidgets('ao abrir, «Todos os canais» está escolhido (com o foco)', (t) async {
       await abrir(t);
       expect(_nomes(t, _grupos).first, 'Todos os canais');
       expect(_focado(), 'Todos os canais', reason: textosFocados());
@@ -619,56 +546,38 @@ void main() {
       expect(todos.selected, isTrue);
       expect(todos.trailing, isA<Row>());
       expect(find.descendant(of: _grupos, matching: find.text('33')), findsOneWidget, reason: 'o total dos canais');
-      expect(dica(t), 'Pesquisar canais ou número');
       // os canais de todos os grupos
       expect(find.descendant(of: _canais, matching: find.text('Desporto 1')), findsOneWidget);
     });
 
-    testWidgets('com «Desporto» escolhido, pesquisar «1» só encontra canais desse grupo', (t) async {
+    testWidgets('com «Desporto» escolhido encontra também nos outros; ao limpar, volta a «Desporto»', (t) async {
       await abrir(t);
       await t.tap(find.descendant(of: _grupos, matching: find.text('Desporto')));
       await t.pumpAndSettle();
-      expect(dica(t), 'Pesquisar em Desporto');
-      await escrever(t, '1');
-      // Desporto 1 e 10–19 (os «Desp. Mundo 1…» e «Notícias 1» são de outros grupos)
-      expect(find.text('Desporto · 11'), findsOneWidget);
-      expect(find.text('Canais · 11'), findsNothing);
-      expect(find.descendant(of: _canais, matching: find.text('Desp. Mundo 1')), findsNothing);
-      expect(find.descendant(of: _canais, matching: find.text('Notícias 1')), findsNothing);
-      // o número também, mas só no grupo
-      await escrever(t, '401');
-      expect(find.text('Desporto · 0'), findsOneWidget);
-      await escrever(t, '205');
-      expect(find.text('Desporto · 1'), findsOneWidget);
-      expect(find.descendant(of: _canais, matching: find.text('Desporto 5')), findsOneWidget);
-    });
-
-    testWidgets('escolher «Todos os canais» volta a pesquisar em todos os grupos', (t) async {
-      await abrir(t);
-      await t.tap(find.descendant(of: _grupos, matching: find.text('Desporto')));
-      await t.pumpAndSettle();
-      await t.tap(find.descendant(of: _grupos, matching: find.text('Todos os canais')));
-      await t.pumpAndSettle();
-      expect(dica(t), 'Pesquisar canais ou número');
       await escrever(t, '1');
       // Desporto 1, 10–19; Desp. Mundo 1, 10, 11; Notícias 1
-      expect(find.text('Canais · 15'), findsOneWidget);
+      resultados(t, 15);
+      // nenhum grupo fica marcado: os resultados não são de nenhum
+      expect(t.widgetList<ListTile>(find.descendant(of: _grupos, matching: find.byType(ListTile))).where((l) => l.selected),
+          isEmpty);
+      await escrever(t, '401');
+      resultados(t, 1);
+      await voltar(t);
+      await voltar(t);
+      semPesquisa(t);
+      expect(t.widget<Text>(find.byKey(const Key('titulo-canais'))).data, 'Desporto');
+      expect(find.text('1 de 20'), findsOneWidget);
     });
 
-    testWidgets('com Favoritos escolhido, a pesquisa só encontra favoritos', (t) async {
+    testWidgets('com Favoritos escolhido encontra também os que não são favoritos', (t) async {
       await abrir(t, favoritos: ['d1', 'd12', 'i1', 'n2']);
       // abre em «Todos os canais», mesmo com favoritos
       expect(_focado(), 'Todos os canais');
-      await t.tap(find.descendant(of: _grupos, matching: find.text(grupoFavoritos)));
+      await t.tap(find.descendant(of: _grupos, matching: find.text('Favoritos')));
       await t.pumpAndSettle();
-      expect(dica(t), 'Pesquisar em Favoritos');
+      expect(find.text('1 de 4'), findsOneWidget);
       await escrever(t, '1');
-      expect(find.text('$grupoFavoritos · 3'), findsOneWidget);
-      expect(find.descendant(of: _canais, matching: find.text('Desporto 10')), findsNothing);
-      expect(find.descendant(of: _canais, matching: find.text('Notícias 1')), findsNothing);
-      expect(find.descendant(of: _canais, matching: find.text('Desp. Mundo 1')), findsOneWidget);
-      await escrever(t, '402');
-      expect(find.text('$grupoFavoritos · 1'), findsOneWidget);
+      resultados(t, 15);
     });
 
     testWidgets('no ecrã estreito o 1.º da fila é «Todos» e tira a escolha do grupo', (t) async {
@@ -680,23 +589,15 @@ void main() {
       expect(chipEscolhido(t, 'Todos'), isFalse);
       expect(chipEscolhido(t, 'Desporto'), isTrue);
       await escrever(t, '1');
-      expect(find.text('Desporto · 11'), findsOneWidget);
+      resultados(t, 15);
+      expect(chipEscolhido(t, 'Desporto'), isFalse, reason: 'a pesquisa é em toda a lista');
       await t.dragUntilVisible(naFila('Todos'), _fila, const Offset(60, 0));
       await t.pumpAndSettle();
       await t.tap(naFila('Todos'));
       await t.pumpAndSettle();
       expect(chipEscolhido(t, 'Todos'), isTrue);
       await escrever(t, '1');
-      expect(find.text('Canais · 15'), findsOneWidget);
-    });
-
-    testWidgets('↑ em «Todos os canais» vai ao filtro dos grupos; o filtro não a esconde', (t) async {
-      await abrir(t);
-      expect(_focado(), 'Todos os canais');
-      await teclaDpad(t, LogicalKeyboardKey.arrowUp);
-      expect(_noCampo(t, _filtro), isTrue, reason: textosFocados());
-      await filtrar(t, 'zzz');
-      expect(_nomes(t, _grupos), ['Todos os canais']);
+      resultados(t, 15);
     });
 
     testWidgets('atualizar a lista sem o grupo escolhido volta a «Todos os canais»', (t) async {
@@ -716,7 +617,6 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.descendant(of: _grupos, matching: find.text('Notícias')));
       await t.pumpAndSettle();
-      expect(dica(t), 'Pesquisar em Notícias');
       await t.tap(find.byKey(const Key('menu-lista-aberta')));
       await t.pumpAndSettle();
       await t.tap(find.text('Atualizar canais'));
@@ -728,24 +628,25 @@ void main() {
       }
       await t.pumpAndSettle();
       expect(find.descendant(of: _grupos, matching: find.text('Notícias')), findsNothing);
-      expect(dica(t), 'Pesquisar canais ou número');
       // a linha e o cabeçalho
       expect(find.text('Todos os canais'), findsNWidgets(2));
       expect(find.text('1 de 3'), findsOneWidget);
     });
 
-    testWidgets('tirar o último favorito com Favoritos escolhido e pesquisa volta a «Todos os canais»', (t) async {
+    testWidgets('tirar o último favorito com Favoritos escolhido e pesquisa: ao limpar fica «Todos os canais»', (t) async {
       await abrir(t, favoritos: ['d1']);
-      await t.tap(find.descendant(of: _grupos, matching: find.text(grupoFavoritos)));
+      await t.tap(find.descendant(of: _grupos, matching: find.text('Favoritos')));
       await t.pumpAndSettle();
       await escrever(t, 'desporto');
-      expect(find.text('$grupoFavoritos · 1'), findsOneWidget);
+      resultados(t, 20);
       await t.tap(find.byTooltip('Tirar dos favoritos'));
       await t.pumpAndSettle();
-      expect(find.descendant(of: _grupos, matching: find.text(grupoFavoritos)), findsNothing);
-      expect(dica(t), 'Pesquisar canais ou número');
-      // a pesquisa fica, agora em todos
-      expect(find.text('Canais · 20'), findsOneWidget);
+      expect(find.descendant(of: _grupos, matching: find.text('Favoritos')), findsNothing);
+      resultados(t, 20);
+      await voltar(t);
+      if (_texto(t, _pesquisa).isNotEmpty) await voltar(t);
+      semPesquisa(t);
+      expect(find.text('1 de 33'), findsOneWidget);
     });
   });
 
@@ -758,7 +659,7 @@ void main() {
     expect(find.text('base'), findsOneWidget);
   });
 
-  group('confirmar o filtro leva o foco ao 1.º resultado', () {
+  group('confirmar a pesquisa leva o foco ao 1.º resultado', () {
     // a ação «Concluído/Pesquisar» do teclado no ecrã chega por testTextInput.receiveAction
     Future<void> escreverSem(WidgetTester t, Finder campo, String texto) async {
       await t.tap(campo);
@@ -767,23 +668,7 @@ void main() {
       await t.pump();
     }
 
-    testWidgets('«Filtrar grupos»: confirmar com resultados foca o 1.º grupo encontrado', (t) async {
-      await abrir(t);
-      await escreverSem(t, _filtro, 'internac');
-      await t.testTextInput.receiveAction(TextInputAction.done);
-      await t.pumpAndSettle();
-      expect(_focado(), 'Desporto Internacional', reason: textosFocados());
-    });
-
-    testWidgets('«Filtrar grupos»: sem resultados o foco fica no campo', (t) async {
-      await abrir(t);
-      await escreverSem(t, _filtro, 'zzz');
-      await t.testTextInput.receiveAction(TextInputAction.done);
-      await t.pumpAndSettle();
-      expect(_noCampo(t, _filtro), isTrue);
-    });
-
-    testWidgets('«Pesquisar canais»: confirmar com resultados foca o 1.º canal; sem, fica no campo', (t) async {
+    testWidgets('confirmar com resultados foca o 1.º canal; sem, fica no campo', (t) async {
       await abrir(t);
       await escreverSem(t, _pesquisa, 'desp. mundo');
       await t.testTextInput.receiveAction(TextInputAction.done);
@@ -807,20 +692,10 @@ void main() {
       await abrir(t);
       await escrever(t, 'desp');
       expect(_naPesquisa(t), isTrue);
-      await filtrar(t, 'desp');
-      expect(_noCampo(t, _filtro), isTrue);
     });
 
-    testWidgets('Enter físico, já a escrever, confirma nos dois campos', (t) async {
+    testWidgets('Enter físico, já a escrever, confirma', (t) async {
       await abrir(t);
-      await escreverSem(t, _filtro, 'internac');
-      await t.sendKeyEvent(LogicalKeyboardKey.enter);
-      await t.pumpAndSettle();
-      expect(_focado(), 'Desporto Internacional', reason: textosFocados());
-      await escreverSem(t, _filtro, 'zzz');
-      await t.sendKeyEvent(LogicalKeyboardKey.enter);
-      await t.pumpAndSettle();
-      expect(_noCampo(t, _filtro), isTrue);
       await escreverSem(t, _pesquisa, 'desp. mundo');
       await t.sendKeyEvent(LogicalKeyboardKey.enter);
       await t.pumpAndSettle();
@@ -839,52 +714,33 @@ void main() {
       expect(_focado(), 'Notícias 1', reason: textosFocados());
     });
 
-    testWidgets('→ no filtro dos grupos vai à pesquisa de canais (só de leitura: sempre)', (t) async {
+    testWidgets('← na pesquisa (só de leitura) vai ao grupo escolhido', (t) async {
       await abrir(t);
-      await teclaDpad(t, LogicalKeyboardKey.arrowUp); // de «Todos os canais» ao filtro
-      expect(_noCampo(t, _filtro), isTrue);
-      await teclaDpad(t, LogicalKeyboardKey.arrowRight);
-      expect(_naPesquisa(t), isTrue, reason: textosFocados());
+      await teclaDpad(t, LogicalKeyboardKey.arrowUp); // de «Todos os canais» à pesquisa
+      expect(_naPesquisa(t), isTrue);
       await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
-      expect(_noCampo(t, _filtro), isTrue, reason: textosFocados());
+      expect(_focado(), 'Todos os canais', reason: textosFocados());
     });
 
-    testWidgets('a escrever, → só salta com o cursor no fim; ← só com o cursor no início', (t) async {
+    testWidgets('a escrever, ← só sai do campo com o cursor no início', (t) async {
       await abrir(t);
-      await escreverSem(t, _filtro, 'desp');
-      // cursor no fim: salta
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await t.pumpAndSettle();
-      expect(_naPesquisa(t), isTrue, reason: textosFocados());
       await escreverSem(t, _pesquisa, 'abc');
-      // cursor no fim: ← fica no campo (move o cursor)
+      for (var i = 0; i < 3; i++) {
+        await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await t.pumpAndSettle();
+        expect(_naPesquisa(t), isTrue);
+      }
       await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await t.pumpAndSettle();
-      expect(_naPesquisa(t), isTrue);
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await t.pumpAndSettle();
-      expect(_naPesquisa(t), isTrue);
-      // cursor no início: salta ao filtro
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await t.pumpAndSettle();
-      expect(_noCampo(t, _filtro), isTrue, reason: textosFocados());
-      // o filtro voltou a só de leitura (salta sempre); a escrever, com o cursor a meio, → não salta
-      await t.tap(_filtro);
-      await t.pump();
-      t.widget<TextField>(find.descendant(of: _filtro, matching: find.byType(TextField))).controller!.selection =
-          const TextSelection.collapsed(offset: 1);
-      await t.pump();
-      await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await t.pumpAndSettle();
-      expect(_noCampo(t, _filtro), isTrue);
+      expect(_naPesquisa(t), isFalse, reason: textosFocados());
     });
 
     testWidgets('no ecrã estreito, ← na pesquisa não salta para lado nenhum', (t) async {
       await abrir(t, largura: 400, altura: 800);
-      await teclaDpad(t, LogicalKeyboardKey.arrowUp);
+      await t.tap(_pesquisa);
+      await t.pumpAndSettle();
       await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
-      expect(_filtro, findsNothing);
+      expect(_naPesquisa(t), isTrue, reason: textosFocados());
     });
   });
 }

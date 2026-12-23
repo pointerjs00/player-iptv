@@ -185,7 +185,8 @@ void main() {
     await _tecla(t, LogicalKeyboardKey.select);
     expect(_nomesCanais(t), ['SIC', 'RTP 1']);
     await _okMantido(t);
-    expect(find.text('Esconder o grupo'), findsOneWidget);
+    expect(_focado(), 'Fixar em cima');
+    await _tecla(t, LogicalKeyboardKey.arrowDown);
     expect(_focado(), 'Esconder o grupo');
     await _tecla(t, LogicalKeyboardKey.select);
     expect(grupo('Portugal'), findsNothing);
@@ -263,12 +264,12 @@ void main() {
     // 3. tirar o último favorito com os favoritos escolhidos
     await t.tap(find.byTooltip('Pôr nos favoritos').first);
     await t.pumpAndSettle();
-    await t.tap(grupo(grupoFavoritos));
+    await t.tap(grupo('Favoritos'));
     await t.pumpAndSettle();
     expect(_nomesCanais(t), ['SIC']);
     await t.tap(find.byTooltip('Tirar dos favoritos'));
     await t.pumpAndSettle();
-    expect(grupo(grupoFavoritos), findsNothing);
+    expect(grupo('Favoritos'), findsNothing);
     expect(_nomesCanais(t), ['SIC', 'RTP 1', 'BBC One']);
     expect(_focado(), 'Todos os canais');
   });
@@ -278,11 +279,8 @@ void main() {
     await mostrar(t, l);
     // abre em «Todos os canais», pela ordem da lista
     expect(_nomesCanais(t), ['SIC', 'RTP 1', 'Sport TV 1', 'BBC One', 'Eleven']);
-    // de «Todos os canais», CIMA leva ao filtro dos grupos e outra vez ao ← do topo
+    // de «Todos os canais», CIMA leva à pesquisa, com o ⋮ ao lado
     await _tecla(t, LogicalKeyboardKey.arrowUp);
-    await _tecla(t, LogicalKeyboardKey.arrowUp);
-    expect(textosFocados(), 'Voltar ao Início');
-    // o ⋮ está no canto direito, ao lado da pesquisa
     for (var i = 0; i < 4 && textosFocados() != 'Mais opções'; i++) {
       await _tecla(t, LogicalKeyboardKey.arrowRight);
     }
@@ -312,7 +310,7 @@ void main() {
     await t.pump();
     await t.enterText(find.byKey(const Key('pesquisa-canais')), 'bbc');
     await t.pump(const Duration(milliseconds: 200));
-    expect(find.text('Canais · 0'), findsOneWidget);
+    expect(find.text('Nada com esse nome nesta lista.'), findsOneWidget);
   });
 
   testWidgets('o grupo "Vistos há pouco" mostra os vistos que ainda existem, o mais recente primeiro', (t) async {
@@ -389,7 +387,7 @@ void main() {
       return bib.listas.single;
     }
 
-    testWidgets('cada canal ocupa uma linha inteira (mesmo dx, dy diferente); o destaque fica por cima da lista',
+    testWidgets('cada canal ocupa uma linha inteira (mesmo dx, dy diferente); o destaque fica à direita da lista',
         (t) async {
       final l = await comCanais(t, 54);
       await mostrar(t, l);
@@ -397,12 +395,12 @@ void main() {
       final b = t.getTopLeft(find.widgetWithText(ListTile, 'Canal 2'));
       expect(b.dx, a.dx);
       expect(b.dy, greaterThan(a.dy));
-      expect(b.dy - a.dy, 52);
-      // a linha vai de ponta a ponta da área dos canais, e o destaque fica por cima dela
+      expect(b.dy - a.dy, 60);
+      // a linha vai de ponta a ponta da coluna dos canais, com o destaque ao lado
       final linha = t.getRect(find.widgetWithText(ListTile, 'Canal 1'));
       final destaque = t.getRect(find.byKey(const Key('destaque-lista')));
-      expect(linha.width, greaterThan(900));
-      expect(destaque.bottom, lessThanOrEqualTo(linha.top));
+      expect(linha.width, closeTo(t.getRect(find.byKey(const Key('lista-canais'))).width, 20));
+      expect(destaque.left, greaterThanOrEqualTo(linha.right));
       expect(t.widget<RichText>(find.byKey(const Key('detalhe-nome'))).text.toPlainText(), 'Canal 1',
           reason: 'sem foco num canal, o destaque é o primeiro');
     });
@@ -418,22 +416,27 @@ void main() {
       expect(find.text('Canal 1'), findsOneWidget);
     });
 
-    testWidgets('no computador, a ordem muda-se com um toque por cima da lista; os escondidos estão no ⋮', (t) async {
+    testWidgets('no computador, a ordem muda-se em «Ordem e filtros»; os escondidos estão no ⋮', (t) async {
       final l = await comCanais(t, 54);
       await mostrar(t, l);
       expect(find.byTooltip('Voltar ao Início'), findsOneWidget);
-      expect(find.text('Pesquisar canais ou número'), findsOneWidget);
-      expect(find.text('Filtrar grupos'), findsOneWidget);
+      expect(find.text('Procurar canal, programa ou grupo'), findsOneWidget);
       final ordem = find.byKey(const Key('ordem-canais'));
       expect(t.getRect(ordem).right, greaterThan(t.getRect(find.byKey(const Key('lista-canais'))).right - 40),
           reason: 'encostada à direita');
-      await t.tap(find.text('Ordem da lista'));
-      await t.pumpAndSettle();
-      expect(l.ordemCanais, OrdemCanais.az);
-      expect(find.descendant(of: ordem, matching: find.text('A–Z')), findsOneWidget);
       await t.tap(ordem);
       await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byKey(const Key('ordem-filtros')), matching: find.text('A–Z')));
+      await t.pumpAndSettle();
+      expect(l.ordemCanais, OrdemCanais.az);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('ordem-filtros')), findsNothing);
+      // por cima da lista fica «A–Z» com um X: tira-se logo ali
+      await t.tap(find.descendant(of: find.byKey(const Key('filtros-ativos')), matching: find.text('A–Z')));
+      await t.pumpAndSettle();
       expect(l.ordemCanais, OrdemCanais.lista);
+      expect(find.byKey(const Key('filtros-ativos')), findsNothing);
       await t.tap(find.byKey(const Key('menu-lista-aberta')));
       await t.pumpAndSettle();
       expect(find.text('Mostrar grupos escondidos (0)'), findsOneWidget);
@@ -476,7 +479,8 @@ void main() {
       await t.pump();
       await t.enterText(find.byKey(const Key('pesquisa-canais')), '37');
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Canais · 1'), findsOneWidget);
+      expect(find.text('Resultados'), findsOneWidget);
+      expect(find.text('1 de 1'), findsOneWidget);
     });
   });
 }

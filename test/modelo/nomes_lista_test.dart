@@ -96,9 +96,19 @@ void main() {
     q('SIC UHD', 'SIC', ['4K']);
     q('SIC [HD]', 'SIC', ['HD']);
     q('SIC (4K) HEVC', 'SIC', ['4K', 'HEVC']);
+    q('SIC 4K+', 'SIC', ['4K+']);
     q('HD', 'HD', []);
     q('Cinema HD 2', 'Cinema HD 2', []);
     q('SIC', 'SIC', []);
+  });
+
+  test('diz se o nome promete HD', () {
+    for (final s in ['SIC HD', 'SIC ᴴᴰ', 'SIC FHD PT', '4K+ Filmes', 'SIC (1080p)']) {
+      expect(dizHd(s), isTrue, reason: s);
+    }
+    for (final s in ['SIC', 'SHD TV', 'SIC SD']) {
+      expect(dizHd(s), isFalse, reason: s);
+    }
   });
 
   test('o logótipo de quase todos é uma bandeira', () {

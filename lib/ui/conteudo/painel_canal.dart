@@ -264,7 +264,8 @@ class _PainelCanalState extends State<PainelCanal> {
   }
 }
 
-/// O logótipo do canal num quadrado de vidro (ou as iniciais do nome, sem logótipo).
+/// O logótipo do canal num quadrado de vidro; sem logótipo, as iniciais do nome numa cor que é sempre a
+/// mesma para esse canal.
 class LogoCanal extends StatelessWidget {
   const LogoCanal(this.url, this.nome, {super.key, required this.tamanho, this.chave = const Key('logo-canal')});
   final String url;
@@ -292,25 +293,42 @@ class LogoCanal extends StatelessWidget {
     return r.toUpperCase();
   }
 
+  static const _cores = [
+    Color(0xFF0F5FD7), Color(0xFFC22A2A), Color(0xFF0D7280), Color(0xFF6A2FB3), //
+    Color(0xFFA81F3A), Color(0xFF1F7A4D), Color(0xFFB8441A),
+  ];
+
+  /// A cor das iniciais (todas com contraste de pelo menos 4,5 para o branco).
+  static Color cor(String nome) =>
+      _cores[nome.replaceFirst(_pais, '').codeUnits.fold(0, (s, u) => (s * 31 + u) & 0xFFFFFF) % _cores.length];
+
   @override
   Widget build(BuildContext context) {
     final ini = iniciais(nome);
     final vazio = ini.isEmpty
-        ? Icon(Icons.tv_rounded, color: Tokens.texto2, size: tamanho * .5)
+        ? ColoredBox(color: Tokens.vidro, child: Icon(Icons.tv_rounded, color: Tokens.texto2, size: tamanho * .5))
         // RichText (não Text): as iniciais são só decoração, o nome já está ao lado
-        : Center(child: ExcludeSemantics(child: RichText(maxLines: 1, text: TextSpan(text: ini,
-            style: TextStyle(color: Tokens.texto2, fontSize: tamanho * .36, fontWeight: FontWeight.w600)))));
-    return Container(
+        : ColoredBox(
+            color: cor(nome),
+            child: Center(child: ExcludeSemantics(child: RichText(maxLines: 1, text: TextSpan(text: ini,
+                style: TextStyle(fontFamily: Tokens.letraTitulos, color: Colors.white, fontSize: tamanho * .35,
+                    fontWeight: FontWeight.w700))))));
+    return SizedBox(
       key: chave,
       width: tamanho,
       height: tamanho,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: Tokens.vidro, borderRadius: BorderRadius.circular(tamanho * .22)),
-      child: url.startsWith('http')
-          ? Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => vazio,
-              // descodificado no tamanho mostrado (poupa memória com muitos logótipos)
-              cacheWidth: (tamanho * MediaQuery.devicePixelRatioOf(context)).round())
-          : vazio,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(tamanho * .27),
+        child: url.startsWith('http')
+            ? Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => vazio,
+                width: tamanho,
+                height: tamanho,
+                frameBuilder: (_, imagem, _, _) =>
+                    ColoredBox(color: Tokens.vidro, child: Padding(padding: const EdgeInsets.all(4), child: imagem)),
+                // descodificado no tamanho mostrado (poupa memória com muitos logótipos)
+                cacheWidth: (tamanho * MediaQuery.devicePixelRatioOf(context)).round())
+            : vazio,
+      ),
     );
   }
 }

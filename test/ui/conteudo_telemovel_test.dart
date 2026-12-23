@@ -178,7 +178,7 @@ void main() {
     expect(find.descendant(of: _folha, matching: find.byType(TextField)), findsOneWidget);
     final total = _conteudo.canais.length - 12; // sem os do Grupo 12 (escondido)
     expect(find.descendant(of: linhaDaFolha('Todos os canais'), matching: find.text('$total')), findsOneWidget);
-    expect(find.descendant(of: linhaDaFolha(grupoFavoritos), matching: find.text('1')), findsOneWidget);
+    expect(find.descendant(of: linhaDaFolha('Favoritos'), matching: find.text('1')), findsOneWidget);
     expect(find.descendant(of: linhaDaFolha(grupoVistos), matching: find.text('1')), findsOneWidget);
     expect(find.descendant(of: linhaDaFolha('Grupo 3'), matching: find.text('3')), findsOneWidget);
     expect(linhaDaFolha('Grupo 12'), findsNothing, reason: 'escondido');
@@ -299,16 +299,15 @@ void main() {
     dentroDaLinha(t, find.descendant(of: linhaDoCanal(find.text(_canalLongo)), matching: find.text('Grupo 1')));
   });
 
-  testWidgets('na TV: as duas colunas, o destaque, o ⋮ e o contador', (t) async {
+  testWidgets('na TV: as três colunas, o ⋮, o contador e «Ordem e filtros»', (t) async {
     ecraTvTeste(t, largura: 960, altura: 540);
     await abrir(t, app: appTeste);
     expect(find.byKey(const Key('lista-grupos')), findsOneWidget);
-    expect(find.byKey(const Key('filtro-grupos')), findsOneWidget);
     expect(_botaoGrupo, findsNothing);
     expect(_fila, findsNothing);
     expect(_menu, findsOneWidget);
     expect(find.byKey(const Key('destaque-lista')), findsOneWidget);
-    expect(find.byKey(const Key('ordem-canais')), findsNothing, reason: 'na TV a ordem está no menu');
+    expect(find.byKey(const Key('ordem-canais')), findsOneWidget);
     expect(find.byKey(const Key('contador-canais')), findsOneWidget);
     expect(find.byTooltip('Voltar ao Início'), findsOneWidget);
     expect(t.takeException(), isNull);

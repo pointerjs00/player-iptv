@@ -178,12 +178,13 @@ void main() {
       await tecla(t, LogicalKeyboardKey.arrowRight);
       await t.pumpAndSettle();
       expect(_noDestaque(find.text('RTP 1', findRichText: true)), findsOneWidget);
-      expect(_noDestaque(find.text('Canal 1 · Portugal')), findsOneWidget);
+      expect(_noDestaque(find.text('Canal 1')), findsOneWidget);
       expect(_noDestaque(find.text('Telejornal')), findsOneWidget);
       expect(_noDestaque(find.text('As notícias do dia, com o tempo.')), findsOneWidget);
       expect(_noDestaque(find.text('faltam 15 min')), findsOneWidget);
       for (final h in [agora - 900, agora + 900]) {
-        expect(_noDestaque(find.text(horaCurta(h))), findsOneWidget);
+        // (a do fim repete-se no «A seguir»)
+        expect(_noDestaque(find.text(horaCurta(h))), findsWidgets);
       }
       expect(t.widget<LinearProgressIndicator>(find.byKey(const Key('detalhe-progresso'))).value, closeTo(.5, 1e-9));
       expect(_noDestaque(find.text('Novela da noite')), findsOneWidget);
@@ -191,7 +192,7 @@ void main() {
       await tecla(t, LogicalKeyboardKey.arrowDown);
       await t.pumpAndSettle();
       expect(_noDestaque(find.text('SIC', findRichText: true)), findsOneWidget);
-      expect(_noDestaque(find.text('Sem programação disponível.')), findsOneWidget);
+      expect(_noDestaque(find.text('Esta lista não tem a programação deste canal.')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
@@ -254,24 +255,29 @@ void main() {
       await escrever(t, 'benfica');
       expect(find.text('A dar: Futebol: Benfica x Porto'), findsOneWidget);
       expect(find.text('A seguir: Resumo do Benfica'), findsOneWidget);
-      expect(find.text('Canais · 2 · 2 pelo programa'), findsOneWidget);
+      expect(find.text('1 de 2'), findsOneWidget);
+      // cada parte com o seu título
+      final canais = find.byKey(const Key('lista-canais'));
+      expect(find.descendant(of: canais, matching: find.text('A dar agora')), findsOneWidget);
+      expect(find.descendant(of: canais, matching: find.text('A seguir')), findsOneWidget);
+      expect(find.descendant(of: canais, matching: find.text('Canais')), findsNothing, reason: 'nenhum pelo nome');
       // pelo nome primeiro: «sic» encontra a SIC pelo nome e nada pelo programa
       await escrever(t, 'telejornal');
       expect(find.text('A dar: Telejornal'), findsOneWidget);
-      expect(find.text('Canais · 1 · 1 pelo programa'), findsOneWidget);
+      expect(find.text('1 de 1'), findsOneWidget);
       await escrever(t, 'novela');
       expect(find.text('A seguir: Novela da noite'), findsOneWidget);
       await escrever(t, 'filme');
-      expect(find.text('Nenhum canal.'), findsOneWidget, reason: 'só o a dar e o seguinte contam');
+      expect(find.text('Nada com esse nome nesta lista.'), findsOneWidget, reason: 'só o a dar e o seguinte contam');
     });
 
-    testWidgets('a pesquisa num grupo procura o programa só nesse grupo', (t) async {
+    testWidgets('com um grupo escolhido, o programa procura-se na lista inteira', (t) async {
       ecraTvTeste(t);
       await abrir(t);
       await t.tap(find.descendant(of: find.byKey(const Key('lista-grupos')), matching: find.text('Portugal')));
       await t.pumpAndSettle();
       await escrever(t, 'benfica');
-      expect(find.text('Nenhum canal.'), findsOneWidget);
+      expect(find.text('A dar: Futebol: Benfica x Porto'), findsOneWidget);
     });
 
     testWidgets('sem o guia de todos os canais, uma nota explica que a pesquisa é só pelo nome', (t) async {

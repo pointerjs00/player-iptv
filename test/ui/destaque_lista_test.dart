@@ -14,59 +14,41 @@ class _Guia extends ServicoGuia {
   _Guia(this.ps) : super(chave: 'x', conta: contaDeLinha('http://x.com/l.m3u')!, fonte: FonteFalsa());
   final List<Programa> ps;
   @override
+  EstadoGuia get estado => EstadoGuia.values[1];
+  @override
   List<Programa> programas(Canal c) => ps;
   @override
   Future<void> pedirCanal(Canal c) async {}
 }
 
-class _Conta extends StatefulWidget {
-  const _Conta();
-  static int construcoes = 0;
-  @override
-  State<_Conta> createState() => _ContaState();
-}
-
-class _ContaState extends State<_Conta> {
-  @override
-  Widget build(BuildContext context) {
-    _Conta.construcoes++;
-    return const ColoredBox(color: Color(0xFF335577));
-  }
-}
-
 void main() {
-  final p = ValueNotifier<double>(0);
   final agora = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   const canal = Canal(id: '1', nome: 'RTP 1', grupo: 'Portugal', numero: 1);
   final programas = [
     Programa(agora - 900, agora + 900, 'Telejornal', 'As notícias do dia, com o tempo.'),
     Programa(agora + 900, agora + 4500, 'Novela da noite'),
+    Programa(agora + 4500, agora + 9000, 'O filme'),
+    Programa(agora + 9000, agora + 9900, 'Fecho'),
   ];
 
-  Future<MedidasDestaque> montar(WidgetTester t,
-      {bool tv = true, bool guia = true, List<Programa>? ps, double letra = 1, Canal c = canal, double altura = 680}) async {
+  Future<void> montar(WidgetTester t,
+      {bool tv = true, bool guia = true, List<Programa>? ps, double letra = 1, double largura = 480, double altura = 340}) async {
     EcraTv.nativo = tv;
     addTearDown(() => EcraTv.nativo = false);
-    p.value = 0;
-    late MedidasDestaque m;
     await t.pumpWidget(appTeste(MediaQuery(
-      data: MediaQueryData(size: const Size(800, 600), textScaler: TextScaler.linear(letra)),
+      data: MediaQueryData(size: const Size(1280, 720), textScaler: TextScaler.linear(letra)),
       child: Scaffold(
-        body: Builder(builder: (context) {
-          m = MedidasDestaque.de(context, altura);
-          return Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 520,
-              height: m.inteiro,
-              child: DestaqueLista(p: p, medidas: m, canal: c, numero: '1', grupo: 'Portugal', favorito: false,
-                  guia: guia ? _Guia(ps ?? programas) : null),
-            ),
-          );
-        }),
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: largura,
+            height: altura,
+            child: DestaqueLista(canal: canal, nome: 'RTP 1', numero: '1', favorito: false,
+                guia: guia ? _Guia(ps ?? programas) : null),
+          ),
+        ),
       ),
     )));
-    return m;
   }
 
   Rect onde(WidgetTester t, String chave) {
@@ -74,70 +56,77 @@ void main() {
     return MatrixUtils.transformRect(c.getTransformTo(null), Offset.zero & c.size);
   }
 
+  const partes = ['logo-detalhe', 'detalhe-agora', 'detalhe-progresso', 'detalhe-descricao', 'detalhe-seguinte'];
+
+  testWidgets('o canal, o programa, o tempo, a descrição e o que vem a seguir, por esta ordem', (t) async {
+    await montar(t);
+    var fundo = 0.0;
+    for (final k in partes) {
+      final r = onde(t, k);
+      expect(r.top, greaterThanOrEqualTo(fundo - .5), reason: k);
+      expect(r.right, lessThanOrEqualTo(480), reason: k);
+      fundo = r.bottom;
+    }
+    expect(find.text('Canal 1'), findsOneWidget);
+    expect(find.text('Novela da noite'), findsOneWidget);
+    expect(find.text('O filme'), findsOneWidget, reason: 'os dois programas seguintes');
+  });
+
+  for (final (nome, guia) in [('sem guia', false), ('com um guia sem este canal', true)]) {
+    testWidgets('$nome: diz que está em direto e porque é que não há mais', (t) async {
+      await montar(t, guia: guia, ps: const []);
+      expect(find.text('Em direto'), findsOneWidget);
+      expect(find.text('Esta lista não tem a programação deste canal.'), findsOneWidget);
+      expect(find.byKey(const Key('detalhe-progresso')), findsNothing);
+    });
+  }
+
   for (final tv in [true, false]) {
-    for (final (nome, guia, letra, titulo) in [
-      ('com guia', true, 1.0, 'Telejornal'),
-      ('sem guia', false, 1.0, 'RTP 1'),
-      ('letra a 200%', true, 2.0, 'Telejornal'),
-      ('título muito comprido', true, 1.0, 'Os Mistérios do Fundo do Mar e as Suas Criaturas Mais Estranhas ' * 3),
+    for (final (nome, letra, largura, altura) in [
+      ('letra a 200%', 2.0, 480.0, 340.0),
+      ('coluna estreita', 1.0, 200.0, 300.0),
+      ('quase sem altura', 1.0, 480.0, 90.0),
     ]) {
-      testWidgets('${tv ? 'TV' : 'Windows'}, $nome: nada se toca nem sai do sítio, em todo o caminho', (t) async {
-        final m = await montar(t, tv: tv, guia: guia, letra: letra, ps: [
-          Programa(agora - 900, agora + 900, titulo, 'As notícias do dia.'),
-          programas.last,
+      testWidgets('${tv ? 'TV' : 'Windows'}, $nome: nada transborda nem se pinta fora', (t) async {
+        await montar(t, tv: tv, letra: letra, largura: largura, altura: altura, ps: [
+          Programa(agora - 900, agora + 900, 'Os Mistérios do Fundo do Mar ' * 4, 'As notícias do dia. ' * 20),
+          ...programas.skip(1),
         ]);
-        final chave = guia ? 'detalhe-agora' : 'detalhe-nome';
-        var antes = onde(t, chave).topLeft;
-        for (var i = 0; i <= 100; i++) {
-          p.value = i / 100;
-          await t.pump();
-          expect(t.takeException(), isNull);
-          final logo = onde(t, 'logo-detalhe'), tit = onde(t, chave);
-          expect(tit.overlaps(logo), isFalse, reason: 'p=$i: título $tit, logótipo $logo');
-          expect(tit.right, lessThanOrEqualTo(520 + 60), reason: 'p=$i');
-          // o que se vê nunca passa do destaque (que vai de inteiro a faixa)
-          final fim = m.inteiro - m.curso * p.value;
-          for (final k in [chave, if (guia) 'detalhe-progresso', 'logo-detalhe']) {
-            expect(onde(t, k).bottom, lessThanOrEqualTo(fim + .5), reason: '$k em p=$i');
-            expect(onde(t, k).top, greaterThanOrEqualTo(0), reason: '$k em p=$i');
-          }
-          expect((tit.topLeft - antes).distance, lessThan(6), reason: 'sem saltos: p=$i');
-          antes = tit.topLeft;
+        expect(t.takeException(), isNull);
+        for (final k in partes) {
+          expect(onde(t, k).right, lessThanOrEqualTo(largura + .5), reason: k);
         }
       });
     }
   }
 
-  testWidgets('em faixa, o título inteiro cabe na largura', (t) async {
-    await montar(t, ps: [Programa(agora - 900, agora + 900, 'Um título comprido ' * 9), programas.last]);
-    p.value = 1;
-    await t.pump();
-    expect(onde(t, 'detalhe-agora').right, lessThanOrEqualTo(520));
+  testWidgets('o que não cabe em altura não se pinta a meio', (t) async {
+    final cores = <int>[];
+    Widget faixa(int i) => SizedBox(height: 40, child: CustomPaint(painter: _Avisa(() => cores.add(i))));
+    await t.pumpWidget(Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: 100, height: 100, child: SoOQueCabe(children: [for (var i = 0; i < 4; i++) faixa(i)])),
+    ));
+    expect(cores, [0, 1]);
   });
 
-  testWidgets('num ecrã baixo fica sempre em faixa', (t) async {
-    final m = await montar(t, altura: 330);
-    expect(m.curso, 0);
-    expect(onde(t, 'detalhe-agora').left, greaterThan(40), reason: 'ao lado do logótipo');
-    expect(onde(t, 'detalhe-agora').bottom, lessThan(m.faixa));
-  });
-
-  testWidgets('a imagem não se constrói nem muda de tamanho enquanto encolhe', (t) async {
-    p.value = 0;
-    _Conta.construcoes = 0;
-    await t.pumpWidget(appTeste(Align(
-      alignment: Alignment.topRight,
-      child: SizedBox(width: 400, height: 268, child: ImagemDestaqueLista(p: p, curso: 106, child: const _Conta())),
-    )));
-    final tamanho = t.getSize(find.byType(_Conta));
-    final cima = t.getTopLeft(find.byType(_Conta)).dy;
-    for (var i = 0; i <= 50; i++) {
-      p.value = i / 50;
-      await t.pump();
+  testWidgets('as três colunas cabem e a imagem é 16:9, em todos os tamanhos', (t) async {
+    for (final (tv, w, h) in [
+      (false, 720.0, 480.0), (false, 800.0, 600.0), (false, 1240.0, 700.0), (false, 1920.0, 1040.0), //
+      (false, 1280.0, 420.0), (true, 960.0, 540.0), (true, 1280.0, 680.0),
+    ]) {
+      EcraTv.nativo = tv;
+      addTearDown(() => EcraTv.nativo = false);
+      late MedidasColunas m;
+      await t.pumpWidget(appTeste(Builder(builder: (context) {
+        m = MedidasColunas.de(context, Size(w, h));
+        return const SizedBox();
+      })));
+      expect(m.imagem.aspectRatio, closeTo(16 / 9, .001), reason: '$w×$h');
+      expect(w - m.grupos - m.detalhe, greaterThanOrEqualTo(270), reason: 'os canais em $w×$h');
+      expect(h - m.imagem.height, greaterThanOrEqualTo(h * .4), reason: 'o programa em $w×$h');
+      if (w >= 1200 && h >= 650) expect(m.imagem.width, greaterThan(w * .42), reason: 'grande em $w×$h');
     }
-    expect(_Conta.construcoes, 1);
-    expect(t.getSize(find.byType(_Conta)), tamanho);
-    expect(t.getTopLeft(find.byType(_Conta)).dy, closeTo(cima - 106 * .4, .01));
   });
 
   test('o Seguidor só muda depois de parar, e o primeiro valor passa logo', () async {
@@ -156,4 +145,13 @@ void main() {
     s.dispose();
     o.dispose();
   });
+}
+
+class _Avisa extends CustomPainter {
+  _Avisa(this.f);
+  final VoidCallback f;
+  @override
+  void paint(Canvas canvas, Size size) => f();
+  @override
+  bool shouldRepaint(_Avisa antigo) => false;
 }
