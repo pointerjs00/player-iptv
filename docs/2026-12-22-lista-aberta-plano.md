@@ -324,4 +324,8 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **I1 feita:** a introdução (`lib/ui/introducao/`, `test/ui/introducao_test.dart`), suite 2208/2208, imagens vistas nos três formatos. Abre sozinha só sem listas e uma vez (`introducaoVista`); «Começar» em Ver TV vazio e «Ver a introdução outra vez» nas Definições usam `abrirIntroducao`.
 
-**Próximo passo:** I2: lições no player (`lib/ui/player/licoes.dart`, ligadas em `ControlosPlayer`; campo `licoes` na mensagem «abrir» de `janela_player.dart`), dicas em Ver TV e no Gestor (`lib/ui/design/dica_ecra.dart`), interruptor «Dicas na primeira vez», «Experimentar num canal». Depois F.
+**I2 feita:** lições no player (`licoes.dart`, `test/ui/player/licoes_test.dart`), dicas em Ver TV e no Gestor (`dica_ecra.dart`), «Dicas na primeira vez» e «Experimentar num canal». Suite 2220 (a única falha era a lista de opções do teste das Definições, corrigida). De caminho: um deslize vertical devagar no player ia sempre para o canal anterior; agora conta o caminho feito.
+
+**Decisões minhas:** a lição só conta como vista quando um canal dá imagem; com o comando não há «Saltar» (as setas são do vídeo), sai sozinha ao fim de 45 s; no modo «Jogo» não há lições; em inglês diz-se «list», como no resto da app.
+
+**Próximo passo:** F: fluidez em profile (lista aberta, Definições, introdução, lições), edição de partilha, e esperar que o João peça a 1.0.46.

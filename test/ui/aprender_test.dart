@@ -7,8 +7,12 @@ import 'package:player_iptv/dados/area_gestor.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
 import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/desporto/preferencias_jogos.dart';
+import 'package:player_iptv/importar/importar.dart';
+import 'package:player_iptv/modelo/canal.dart';
+import 'package:player_iptv/modelo/conta.dart';
 import 'package:player_iptv/ui/definicoes/aprender.dart';
 import 'package:player_iptv/ui/definicoes/tela_definicoes.dart';
+import 'package:player_iptv/ui/design/dica_ecra.dart';
 import 'package:player_iptv/ui/player/maquina_controlos.dart';
 import 'package:player_iptv/ui/principal/tela_principal.dart';
 
@@ -50,6 +54,60 @@ void main() {
     await t.pumpWidget(appTeste(tela(comJogos: comJogos)));
     await t.pumpAndSettle();
   }
+
+  testWidgets('«Experimentar num canal» abre o último visto com as lições; sem nenhum, não aparece', (t) async {
+    final abertos = <String?>[];
+    Future<void> irAoPlayer() async {
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(appTeste(TelaDefinicoes(
+          biblioteca: bib,
+          area: area,
+          preferencias: prefs,
+          jogos: jogos,
+          android: true,
+          verCanal: (_, _, _, l, c) async => abertos.add(c?.nome))));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('cartao-aprender')));
+      await t.pumpAndSettle();
+      await t.tap(tema(TemaAprender.player));
+      await t.pumpAndSettle();
+    }
+
+    await irAoPlayer();
+    expect(find.text('Experimentar num canal'), findsNothing);
+    await t.runAsync(() async {
+      await bib.adicionar([Importada(contaDeLinha('http://boa.tv/get.php?username=u&password=p&type=m3u')!, null)]);
+      await bib.registarVisto(bib.listas.single.id, const Canal(id: '7', nome: 'RTP 1', grupo: 'PT'));
+    });
+    await irAoPlayer();
+    await t.ensureVisible(find.text('Experimentar num canal'));
+    await t.tap(find.text('Experimentar num canal'));
+    await t.pumpAndSettle();
+    expect(abertos, ['RTP 1']);
+    expect(prefs.faltaDica(Dica.player), isTrue);
+  });
+
+  testWidgets('dica de um ecrã: só depois de armada, e «Percebi» tira-a de vez', (t) async {
+    Widget w() => appTeste(Scaffold(
+        body: DicaEcra(Dica.gestor, titulo: 'Título.', texto: 'texto', preferencias: prefs)));
+    await t.pumpWidget(w());
+    expect(find.text('Percebi'), findsNothing);
+    prefs.armarDicas([Dica.gestor]);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Título.'), findsOneWidget);
+    prefs.dicas = false; // «Dicas na primeira vez» desligado
+    await t.pumpAndSettle();
+    expect(find.text('Percebi'), findsNothing);
+    prefs.dicas = true;
+    await t.pumpAndSettle();
+    await t.tap(find.text('Percebi'));
+    await t.pumpAndSettle();
+    expect(find.text('Percebi'), findsNothing);
+    expect(prefs.faltaDica(Dica.gestor), isFalse);
+  });
 
   testWidgets('telemóvel: do cartão no topo aos temas, a um tema, e Voltar desfaz passo a passo', (t) async {
     await telemovel(t);

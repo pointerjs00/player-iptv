@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player_iptv/dados/biblioteca.dart';
+import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/guia/programa.dart';
 import 'package:player_iptv/desporto/onde_ver.dart';
 import 'package:player_iptv/janelas/janela_player.dart';
@@ -82,6 +83,30 @@ void main() {
     await j.mostrar(_lista, _canais, 0);
     expect(await it.moveNext(), isTrue);
     expect(it.current.aviso, isNull);
+  });
+
+  test('as lições da primeira vez: vão com o canal até um dar imagem', () async {
+    final antes = Preferencias.atual;
+    addTearDown(() => Preferencias.atual = antes);
+    Preferencias.atual = Preferencias.omissao()..armarDicas([Dica.player]);
+    int? p;
+    String? tk;
+    final j = JanelaPlayer.paraTestes((porta, t) async => (p, tk) = (porta, t), sinal: SinalPlayer());
+    addTearDown(j.fechar);
+    await j.mostrar(_lista, _canais, 0);
+    final l = await LigacaoPrincipal.ligar(p!, token: tk!, aoFechar: () {});
+    final it = StreamIterator(l.aberturas.stream);
+    expect(await it.moveNext(), isTrue);
+    expect(it.current.licoes, isTrue);
+    expect(Preferencias.atual.faltaDica(Dica.player), isTrue, reason: 'ainda não se viu nada');
+    l.funcionou(0, '1');
+    for (var k = 0; k < 50 && Preferencias.atual.faltaDica(Dica.player); k++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(Preferencias.atual.faltaDica(Dica.player), isFalse);
+    await j.mostrar(_lista, _canais, 0);
+    expect(await it.moveNext(), isTrue);
+    expect(it.current.licoes, isFalse);
   });
 
   group('o sinal de player aberto', () {

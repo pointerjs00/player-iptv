@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../dados/area_gestor.dart';
 import '../../dados/biblioteca.dart';
+import '../../modelo/canal.dart';
+import '../gestor/ver_ja.dart' show VerCanalJa, verCanalJa;
 import '../../dados/copia_seguranca.dart';
 import '../../dados/estatisticas.dart';
 import '../../dados/guardar_ficheiro.dart';
@@ -13,7 +16,6 @@ import '../../dados/preferencias.dart';
 import '../../edicao.dart';
 import '../../desporto/preferencias_jogos.dart';
 import '../../marca.dart';
-import '../../modelo/canal.dart' show semAcentos;
 import '../../rede/http.dart';
 import '../../verificar/servico.dart';
 import '../campo_tv.dart';
@@ -61,7 +63,11 @@ class TelaDefinicoes extends StatefulWidget {
     this.jogos,
     this.atualizador,
     this.aoVerIntroducao,
+    this.verCanal = verCanalJa,
   });
+
+  /// Para testes: em vez de abrir o player.
+  final VerCanalJa verCanal;
 
   /// «Ver a introdução outra vez» (null: a opção não aparece).
   final void Function(BuildContext context)? aoVerIntroducao;
@@ -534,7 +540,35 @@ class _TelaDefinicoesState extends State<TelaDefinicoes> {
             aoEscolher: _abrirTema)
       else
         PassosTema(t),
+      if (t == TemaAprender.player && _ultimoCanal != null)
+        Padding(
+          padding: const EdgeInsets.only(top: Tokens.e16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+                key: const ValueKey('experimentar-canal'),
+                onPressed: () => unawaited(_experimentarNumCanal()),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(tr('Experimentar num canal'))),
+          ),
+        ),
     ];
+  }
+
+  /// O último canal visto e a lista dele (null: ainda não se viu nenhum).
+  (Lista, Canal)? get _ultimoCanal {
+    final v = widget.biblioteca.ultimoVisto;
+    final l = v == null ? null : widget.biblioteca.porId(v.lista);
+    return l == null ? null : (l, Canal(id: v!.canal, nome: v.nome, grupo: v.grupo, logo: v.logo));
+  }
+
+  /// Abre o último canal com as lições do player, mesmo a quem já as viu.
+  Future<void> _experimentarNumCanal() async {
+    final (l, c) = _ultimoCanal!;
+    _p
+      ..dicas = true
+      ..armarDicas(const [Dica.player]);
+    await widget.verCanal(context, widget.biblioteca, widget.area, l, c);
   }
 
   String get _tituloPagina => _guia ? _tema?.titulo ?? tr('Aprender a usar') : _cat.titulo;

@@ -18,6 +18,7 @@ import '../campo_tv.dart';
 import '../conteudo/opcoes_conteudo.dart' show OkMantido;
 import '../design/barra_teclas.dart';
 import '../design/design.dart';
+import '../design/dica_ecra.dart';
 import '../navegacao_blocos.dart';
 import '../poupanca_dados.dart';
 import '../principal/tela_principal.dart';
@@ -651,6 +652,15 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
                       aoAgir: (a) => unawaited(_agir(a)),
                     ),
                     cima: telemovel ? Tokens.e12 : Tokens.e24,
+                  ),
+                  SliverToBoxAdapter(
+                    child: DicaEcra(
+                      Dica.gestor,
+                      preferencias: _p,
+                      margem: EdgeInsets.fromLTRB(margem, Tokens.e12, margem, 0),
+                      titulo: tr('«Atualizar tudo» faz o trabalho.'),
+                      texto: tr('Procura listas novas, testa cada uma e deixa-te ver as boas logo que aparecem.'),
+                    ),
                   ),
                   SliverToBoxAdapter(
                     child: zona(

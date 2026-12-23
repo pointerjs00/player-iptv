@@ -22,7 +22,10 @@ import '../conteudo/painel_canal.dart' show LogoCanal;
 import '../conteudo/tela_conteudo.dart';
 import '../design/atalhos.dart';
 import '../design/barra_teclas.dart';
+import '../../dados/preferencias.dart';
+import '../definicoes/aprender.dart' show ModoUso;
 import '../design/design.dart';
+import '../design/dica_ecra.dart';
 import '../principal/tela_principal.dart';
 import 'acoes_lista.dart';
 import 'cartao_lista.dart';
@@ -859,6 +862,21 @@ class _TelaInicioState extends State<TelaInicio> with AvancaComOTempo {
                         ),
                         delegate: SliverChildBuilderDelegate(childCount: vis.length, (_, i) => cartao(i)),
                       ),
+              ),
+            // na primeira vez; nunca a meio de uma pesquisa
+            if (_q.isEmpty)
+              SliverToBoxAdapter(
+                child: DicaEcra(
+                  Dica.verTv,
+                  margem: EdgeInsets.fromLTRB(ecraTelemovel(context) ? Tokens.e16 : Tokens.e24, 0,
+                      ecraTelemovel(context) ? Tokens.e16 : Tokens.e24, Tokens.e24),
+                  titulo: switch (ModoUso.de(context)) {
+                    ModoUso.toque => tr('Mantém o dedo na lista'),
+                    ModoUso.teclado => tr('Botão direito na lista'),
+                    ModoUso.comando => tr('OK mantido na lista'),
+                  },
+                  texto: tr('para a editar, pôr nos favoritos ou remover.'),
+                ),
               ),
             if (aPesquisarCanais && (_achados.isNotEmpty || _aProcurar)) ..._canaisEncontrados(tv),
             SliverToBoxAdapter(child: SizedBox(height: margemFundo(context))),

@@ -2,7 +2,7 @@
 /// A janela principal abre um socket em 127.0.0.1 e manda-lhe linhas JSON:
 ///   principal → player: {"tipo":"abrir","lista":"001X","canais":[...],"i":3}
 ///   (modo «Jogo», as fontes de um canal em várias listas: também "listas" e "listaIds", um por
-///   canal, e "troca": true)
+///   canal, e "troca": true; na primeira vez, "licoes": true)
 ///   player → principal: {"tipo":"fonte","pedido":7,"i":4}
 ///   player → principal: {"tipo":"funcionou","i":4,"id":"…"} (o canal que deu imagem)
 ///   principal → player: {"tipo":"fonte","pedido":7,"url":"…","headers":{…}} ou {"…","erro":"…"}
@@ -24,6 +24,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 
 import '../dados/biblioteca.dart';
+import '../dados/preferencias.dart';
 import '../desporto/onde_ver.dart';
 import '../guia/programa.dart';
 import '../modelo/canal.dart';
@@ -65,6 +66,9 @@ class JanelaPlayer {
   Lista Function(int i)? _listaDe;
   List<Canal> _canais = const [];
   Map<String, dynamic>? _pendente;
+
+  /// A janela aberta está a mostrar as lições da primeira vez.
+  bool _comLicoes = false;
   void Function(Canal canal)? _aoVer;
   void Function(int i)? _aoFuncionar;
 
@@ -115,6 +119,8 @@ class JanelaPlayer {
   Future<void> _mostrar(Map<String, dynamic> msg, void Function(String motivo)? aoFalhar) async {
     final novo = !_sinal.aberto;
     _sinal.abrir(this, conta: _listaDe?.call(msg['i'] as int).conta);
+    if (msg['listas'] == null && Preferencias.atual.faltaDica(Dica.player)) msg['licoes'] = true;
+    _comLicoes = msg['licoes'] == true;
     // só ao abrir a janela: a trocar de canal já se disse
     if (novo && _sinal.aviso != null) msg['aviso'] = _sinal.aviso;
     if (_ligacao != null) {
@@ -231,6 +237,7 @@ class JanelaPlayer {
     }
     final i = m['i'] as int? ?? -1;
     if (m['tipo'] == 'funcionou') {
+      if (_comLicoes) darDicaComoVista(Dica.player);
       // com o id: se entretanto se mandou abrir outra lista, o índice já é de outro canal
       final id = m['id'];
       if (i >= 0 && i < _canais.length && (id == null || id == _canais[i].id)) _aoFuncionar?.call(i);
@@ -307,6 +314,7 @@ typedef Abertura = ({
   List<String>? listaIds,
   bool troca,
   String? aviso,
+  bool licoes,
 });
 
 /// O título da janela do player: o canal `i` e a lista dele (no modo «Jogo», a dessa fonte).
@@ -363,6 +371,7 @@ class LigacaoPrincipal {
         listaIds: textos(m['listaIds']),
         troca: m['troca'] == true,
         aviso: m['aviso'] as String?,
+        licoes: m['licoes'] == true,
       ));
     } else if (m['tipo'] == 'programas') {
       _pedidosProgramas.remove(m['pedido'])?.complete((Programa.deLista(m['atual']), Programa.deLista(m['seguinte'])));

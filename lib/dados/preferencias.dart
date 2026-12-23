@@ -1,6 +1,7 @@
 import '../edicao.dart';
 import '../importar/posts_por_data.dart' show stbBase;
 import '../importar/telegram.dart' show telegramCanalOmissao;
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -84,6 +85,14 @@ enum TamanhoInterface {
 
 /// O que a app ensina uma vez, depois da introdução.
 enum Dica { player, verTv, gestor }
+
+/// Já se viu esta dica: fica gravado logo.
+void darDicaComoVista(Dica d, [Preferencias? preferencias]) {
+  final p = preferencias ?? Preferencias.atual;
+  if (!p._dicasPorVer.contains(d.name)) return;
+  p.dicaVista(d);
+  unawaited(p.guardar().catchError((Object _) {})); // fica por gravar e volta a tentar-se
+}
 
 /// O motor do player no Android (no Windows é sempre o mpv).
 enum MotorAndroid {

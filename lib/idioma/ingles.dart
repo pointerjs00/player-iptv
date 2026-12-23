@@ -3010,19 +3010,19 @@ const textosIngles = <String, String>{
   'Vai às ações da lista onde estás.':
       'Goes to the actions for the list you are on.',
   'A app mostra os canais das tuas listas. Por onde queres começar?':
-      'The app shows the channels in your playlists. Where do you want to start?',
+      'The app shows the channels in your lists. Where do you want to start?',
   'A app procura na internet e fica com as que funcionam':
       'The app searches the internet and keeps the ones that work',
   'A cópia não tem listas de Ver TV.':
-      'The backup has no playlists for Watch TV.',
+      'The backup has no lists for Watch TV.',
   'A juntar as tuas listas':
-      'Adding your playlists',
+      'Adding your lists',
   'A ler a cópia':
       'Reading the backup',
   'A lista está a funcionar.':
-      'The playlist is working.',
+      'The list is working.',
   'A lista respondeu, mas sem imagem':
-      'The playlist answered, but with no picture',
+      'The list answered, but with no picture',
   'A procura continua no Gestor.':
       'The search continues in the Manager.',
   'A sintonizar':
@@ -3034,29 +3034,29 @@ const textosIngles = <String, String>{
   'Abrir um ficheiro':
       'Open a file',
   'As listas e os favoritos que já tens noutro lado':
-      'The playlists and favourites you already have elsewhere',
+      'The lists and favourites you already have elsewhere',
   'As tuas listas ficam como estão.':
-      'Your playlists stay as they are.',
+      'Your lists stay as they are.',
   'As tuas listas já cá estão':
-      'Your playlists are here',
+      'Your lists are here',
   'Assim que houver imagem, aparece aqui.':
       'As soon as there is a picture, it shows up here.',
   'Cola o link da tua lista':
-      'Paste your playlist link',
+      'Paste your list link',
   'Colar':
       'Paste',
   'Começar':
       'Get started',
   'Confirma se o link está completo e se a lista ainda está dentro do prazo.':
-      'Check that the link is complete and the playlist has not expired.',
+      'Check that the link is complete and the list has not expired.',
   'Corrigir o link':
       'Fix the link',
   'Escreve o link da tua lista':
-      'Type your playlist link',
+      'Type your list link',
   'Escreve primeiro o link.':
       'Type the link first.',
   'Esta lista não respondeu':
-      'This playlist did not answer',
+      'This list did not answer',
   'Experimentar':
       'Try it',
   'Explorar sem ajuda':
@@ -3064,23 +3064,23 @@ const textosIngles = <String, String>{
   'Fica com as que derem imagem. O resto continua no Gestor.':
       'It keeps the ones with a picture. The rest continues in the Manager.',
   'Ficar com a lista':
-      'Keep the playlist',
+      'Keep the list',
   'Há 1 lista a funcionar.':
-      '1 playlist is working.',
+      '1 list is working.',
   'Há {0} listas a funcionar.':
-      '{0} playlists are working.',
+      '{0} lists are working.',
   'Isto não parece o link de uma lista. Confirma se está completo.':
-      'This does not look like a playlist link. Check that it is complete.',
+      'This does not look like a list link. Check that it is complete.',
   'Já tenho uma lista':
-      'I already have a playlist',
+      'I already have a list',
   'Já tens TV':
       'You have TV',
   'Link da lista':
-      'Playlist link',
+      'List link',
   'Nenhuma destas listas respondeu':
-      'None of these playlists answered',
+      'None of these lists answered',
   'Nenhuma lista deu imagem':
-      'No playlist gave a picture',
+      'No list gave a picture',
   'No aparelho onde já tens tudo, abre Definições, Dados guardados, Exportar cópia. Depois passa o ficheiro para aqui.':
       'On the device where you already have everything, open Settings, Saved data, Export backup. Then bring the file here.',
   'Não foi possível procurar':
@@ -3094,11 +3094,11 @@ const textosIngles = <String, String>{
   'Os sítios onde a app procura não responderam. Confirma a ligação à internet.':
       'The places the app searches did not answer. Check your internet connection.',
   'Procurar listas por mim':
-      'Find playlists for me',
+      'Find lists for me',
   'Procurar outras por mim':
       'Find others for me',
   'Saem listas novas todos os dias: podes tentar mais tarde ou usar um link teu.':
-      'New playlists come out every day: try again later or use a link of your own.',
+      'New lists come out every day: try again later or use a link of your own.',
   'Serve M3U, Xtream ou portal com MAC. A app percebe qual é.':
       'M3U, Xtream or a MAC portal all work. The app figures out which one it is.',
   'Trazer de outro aparelho':
@@ -3108,9 +3108,9 @@ const textosIngles = <String, String>{
   'Vamos pôr TV a dar':
       'Let’s get TV on',
   'Veio 1 lista.':
-      '1 playlist came over.',
+      '1 list came over.',
   'Veio 1 lista. Escolhe um canal em Ver TV.':
-      '1 playlist came over. Pick a channel in Watch TV.',
+      '1 list came over. Pick a channel in Watch TV.',
   'Ver a introdução outra vez':
       'See the introduction again',
   'Ver agora':
@@ -3118,11 +3118,63 @@ const textosIngles = <String, String>{
   'Ver todos os canais':
       'See all channels',
   'Vieram {0} listas.':
-      '{0} playlists came over.',
+      '{0} lists came over.',
   'Vieram {0} listas. Escolhe um canal em Ver TV.':
-      '{0} playlists came over. Pick a channel in Watch TV.',
+      '{0} lists came over. Pick a channel in Watch TV.',
   'Vêm as listas, os favoritos e as definições.':
-      'It brings the playlists, favourites and settings.',
+      'It brings the lists, favourites and settings.',
   'À procura de TV':
       'Looking for TV',
+  'Abre a lista de canais sem sair daqui.':
+      'Opens the channel list without leaving this screen.',
+  'Aparecem os comandos.':
+      'The controls show up.',
+  'Botão direito na lista':
+      'Right-click the list',
+  'Carrega em L':
+      'Press L',
+  'Carrega em OK':
+      'Press OK',
+  'Carrega em Voltar':
+      'Press Back',
+  'Carrega na seta para cima':
+      'Press the up arrow',
+  'Carrega para cima':
+      'Press up',
+  'Desliza para cima no meio':
+      'Swipe up in the middle',
+  'Desliza à direita':
+      'Swipe on the right',
+  'Isso mesmo':
+      'That’s it',
+  'Mantém o dedo na lista':
+      'Hold your finger on the list',
+  'Mexe o rato':
+      'Move the mouse',
+  'Muda o volume. À esquerda, o brilho.':
+      'Changes the volume. On the left, the brightness.',
+  'Muda para o canal seguinte.':
+      'Goes to the next channel.',
+  'O resto está em Definições, Ajuda e sobre.':
+      'The rest is in Settings, Help and about.',
+  'Percebi':
+      'Got it',
+  'Procura listas novas, testa cada uma e deixa-te ver as boas logo que aparecem.':
+      'It finds new lists, tests each one and lets you watch the good ones as soon as they show up.',
+  'Sai do canal e mostra as tuas listas.':
+      'Leaves the channel and shows your lists.',
+  'Saltar':
+      'Skip',
+  'Toca no vídeo':
+      'Tap the video',
+  'para a editar, pôr nos favoritos ou remover.':
+      'to edit it, add it to favourites or remove it.',
+  '«Atualizar tudo» faz o trabalho.':
+      '“Update everything” does the work.',
+  'Dicas na primeira vez':
+      'First-time tips',
+  'Uma ajuda curta quando abres algo novo.':
+      'A short tip when you open something new.',
+  'Experimentar num canal':
+      'Try it on a channel',
 };

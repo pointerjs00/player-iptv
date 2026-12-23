@@ -336,6 +336,9 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
   /// O que se diz ao aparecer a imagem (a verificação em pausa).
   String? _aviso;
 
+  /// As lições da primeira vez (uma segunda abertura não as tira a meio).
+  bool _licoes = false;
+
   /// O tempo visto (as estatísticas), pela lista aberta.
   void Function(Canal, Duration)? _tempoVisto;
 
@@ -369,6 +372,7 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
         _listas = a.listas;
         _troca = a.troca;
         _aviso = a.aviso;
+        _licoes = _licoes || a.licoes;
         _tempoVisto = _contadorPara(a);
       });
       _porTitulo(a.i);
@@ -419,6 +423,7 @@ class _AppJanelaPlayerState extends State<AppJanelaPlayer> {
                   listaDe: _listas == null ? null : (c) => _listas![_canais.indexOf(c)],
                   trocaAutomatica: _troca,
                   aviso: _aviso,
+                  licoes: _licoes,
                   aoMudarCanal: _porTitulo,
                   aoFuncionar: (i) => widget.ligacao.funcionou(i, _canais[i].id),
                   resolver: (c, {continuar = false}) => widget.ligacao.fonte(_canais.indexOf(c)),

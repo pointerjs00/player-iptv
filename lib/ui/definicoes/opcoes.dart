@@ -429,6 +429,13 @@ class OpcoesDefinicoes {
             explicacao: tr('As tuas listas ficam como estão.'),
             rotulo: tr('Ver'),
             aoCarregar: acoes.introducao),
+      OpcaoInterruptor(
+          chave: 'dicas',
+          grupo: aprender,
+          titulo: tr('Dicas na primeira vez'),
+          explicacao: tr('Uma ajuda curta quando abres algo novo.'),
+          ligado: p.dicas,
+          aoMudar: (v) => mudar(() => p.dicas = v)),
       OpcaoAcao(
           chave: 'novidades',
           grupo: sobre,

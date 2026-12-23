@@ -11,6 +11,7 @@ import '../../direto/sessao_direto.dart';
 import '../../modelo/canal.dart';
 import '../../protocolos/protocolo.dart';
 import '../../rede/http.dart';
+import '../definicoes/aprender.dart' show ModoUso;
 import '../design/componentes.dart';
 import '../design/ecra.dart';
 import 'ajuste_toque.dart';
@@ -38,6 +39,7 @@ import 'motor_na_sessao.dart';
 import 'motor_reproducao.dart';
 import 'mpv_fora_da_ui.dart';
 import 'numero_canal.dart';
+import 'licoes.dart';
 import 'painel_definicoes.dart';
 import 'progresso.dart';
 import 'relogio_direto.dart';
@@ -100,7 +102,11 @@ class PlayerCanais extends StatefulWidget {
       this.criarMotor = criarMotorMpv, this.criarMotorExo = novoMotorExo, this.criarSessao,
       @visibleForTesting this.plataforma, @visibleForTesting this.agora, this.aoTempoVisto,
       this.listaDe, this.trocaAutomatica = false, this.aoFuncionar, this.programasDe, this.aviso,
-      this.programaGuardado, this.aoRodar, this.imagemInicial});
+      this.programaGuardado, this.aoRodar, this.imagemInicial,
+      this.licoes = false});
+
+  /// A primeira vez no player: ensina os gestos (ou as teclas) quando o canal dá imagem.
+  final bool licoes;
 
   /// A imagem com que o player abriu (a do destaque): fica por baixo do indicador até o canal dar.
   final ui.Image? imagemInicial;
@@ -266,6 +272,10 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
   bool _buffering = false;
   double? _percentagemBuffer;
   bool _aTocar = true;
+
+  /// O canal já deu imagem: as lições podem aparecer (e ficam até acabarem).
+  bool _comLicoes = false;
+  ModoUso get _modoUso => _ajuste != null ? ModoUso.toque : (_android ? ModoUso.comando : ModoUso.teclado);
   double _velocidade = 1;
 
   /// O direto gravado do canal aberto ([PlayerCanais.criarSessao]): no máximo uma; fecha-se antes
@@ -452,6 +462,7 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
         _avisoDito = true;
         mostrarMensagem(context, widget.aviso!);
       }
+      if (widget.licoes && !_comLicoes) setState(() => _comLicoes = true);
       if (!retomou) widget.aoFuncionar?.call(_i);
       _vigiarImagem(_pedido);
       _verEntrelacamento(_pedido);
@@ -2355,6 +2366,10 @@ class PlayerCanaisState extends State<PlayerCanais> with WidgetsBindingObserver 
         aoRodar: widget.aoRodar,
         comEcraInteiro: widget.alternarEcraInteiro != null,
         ajusteToque: _ajuste,
+        modo: _modoUso,
+        licoes: _comLicoes
+            ? Licao.de(_modoUso, varios: _canais.length > 1, comLista: widget.listaDe == null && _canais.length > 1)
+            : const [],
         child: Stack(fit: StackFit.expand, children: [
           video,
           // ao reabrir depois de um corte: a última imagem por baixo do "A carregar…"

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../dados/biblioteca.dart';
+import '../../dados/preferencias.dart';
 import '../../desporto/onde_ver.dart';
 import '../../direto/sessao_direto.dart';
 import '../../guia/programa.dart';
@@ -49,6 +50,7 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
   // o tempo visto (as estatísticas), por esta lista
   final tempoVisto = contadorDeTempo(lista.id, lista.nomeMostrado);
   final conta = lista.conta;
+  final licoes = Preferencias.atual.faltaDica(Dica.player);
   await _mostrarPagina(
     context,
     (aoSair, aoRodar) => PlayerCanais(
@@ -59,7 +61,11 @@ Future<int?> abrirCanal(BuildContext context, Lista lista, List<Canal> canais, i
       nomeLista: lista.nomeMostrado,
       aviso: SinalPlayer.instancia.aviso,
       resolver: (c, {continuar = false}) => Protocolo.para(conta).fonte(conta, c),
-      aoFuncionar: aoVer == null ? null : (i) => aoVer(canais[i]),
+      licoes: licoes,
+      aoFuncionar: (i) {
+        if (licoes) darDicaComoVista(Dica.player);
+        aoVer?.call(canais[i]);
+      },
       aoSair: aoSair,
       aoMudarCanal: (i) => atual.value = i,
       // o direto gravado (2 GB na cache da app); a preferência vem depois

@@ -166,7 +166,7 @@ void main() {
       'Dados guardados': [
         'Exportar cópia', 'Importar cópia', 'Contar o tempo de visualização', 'Apagar as estatísticas',
       ],
-      'Ajuda e sobre': ['Aprender a usar', 'Novidades', 'Atualizações', 'Licenças'],
+      'Ajuda e sobre': ['Aprender a usar', 'Dicas na primeira vez', 'Novidades', 'Atualizações', 'Licenças'],
       'Avançado': ['Desentrelaçamento', 'Descodificação por hardware', 'User-agent', 'Repor o Avançado'],
     };
     for (final e in opcoes.entries) {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../definicoes/aprender.dart' show ModoUso;
 import '../design/andar_suave.dart';
 import '../../guia/programa.dart';
 import '../conteudo/painel_canal.dart' show horaCurta, intervaloPrograma;
@@ -17,6 +18,7 @@ import 'barra_progresso.dart';
 import 'controlo_volume.dart';
 import 'maquina_controlos.dart';
 import 'numero_canal.dart';
+import 'licoes.dart';
 import 'painel_definicoes.dart';
 import 'progresso.dart';
 import 'relogio_direto.dart';
@@ -82,7 +84,13 @@ class ControlosPlayer extends StatefulWidget {
     this.canais,
     this.aoAlto,
     this.aoRodar,
+    this.licoes = const [],
+    this.modo = ModoUso.teclado,
   });
+
+  /// As lições da primeira vez, por cima do vídeo (vazio: nenhuma), ditas como neste aparelho.
+  final List<Licao> licoes;
+  final ModoUso modo;
 
   /// A lista de canais por cima do vídeo (`fechar` depois de se escolher um); null = sem ela.
   final Widget Function(BuildContext context, VoidCallback fechar)? canais;
@@ -150,6 +158,16 @@ class ControlosPlayer extends StatefulWidget {
 }
 
 class ControlosPlayerState extends State<ControlosPlayer> {
+  final _licoes = GlobalKey<LicoesPlayerState>();
+  void _fez(Licao l) => _licoes.currentState?.fez(l);
+
+  /// A barra sai para o gesto da lição servir (com ela à vista, as setas andam nos botões).
+  void _limparParaLicao() {
+    if (_m.vista != VistaPlayer.controlos) return;
+    _m.esconder();
+    _executar(AcaoPlayer.esconderControlos);
+  }
+
   final _m = MaquinaControlos();
   // fora da navegação com as setas: com o ecrã todo, era o "vizinho" de qualquer botão da barra
   final _raiz = FocusNode(debugLabel: 'player', skipTraversal: true);
@@ -161,6 +179,9 @@ class ControlosPlayerState extends State<ControlosPlayer> {
   final _progresso = FocusNode(debugLabel: 'progresso');
   final _painel = FocusNode(debugLabel: 'painel', skipTraversal: true);
   Timer? _esconder;
+
+  /// Quanto já se deslizou na vertical (negativo = para cima).
+  double _deslizado = 0;
 
   /// Só com o vídeo à vista, o cursor do rato some passado [_cursorApos]; volta ao mexer.
   static const _cursorApos = Duration(seconds: 2);
@@ -339,6 +360,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
 
   /// Mostra a barra (OK, toque, rato) com o foco no play/pausa.
   void _mostrar() {
+    _fez(Licao.comandos);
     if (_m.vista != VistaPlayer.escondida) {
       _agendar();
       return;
@@ -366,6 +388,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
 
   void _abrirLista() {
     if (widget.canais == null) return;
+    _fez(Licao.lista);
     _m.abrirLista(); // o foco vai para o canal que está a dar (autofocus da lista)
     _depoisMudarVista();
   }
@@ -412,8 +435,13 @@ class ControlosPlayerState extends State<ControlosPlayer> {
         _fimNumero?.cancel();
         setState(() {});
       default:
-        widget.aoAgir(a);
+        _agir(a);
     }
+  }
+
+  void _agir(AcaoPlayer a) {
+    if (a == AcaoPlayer.canalSeguinte || a == AcaoPlayer.canalAnterior) _fez(Licao.canal);
+    widget.aoAgir(a);
   }
 
   /// O primeiro botão do cartão de erro (com a barra escondida, os únicos focáveis por baixo da
@@ -440,6 +468,8 @@ class ControlosPlayerState extends State<ControlosPlayer> {
       return _m.vista == VistaPlayer.escondida ? KeyEventResult.handled : KeyEventResult.ignored;
     }
     if (widget.aoNumero == null && algarismoDe(e.logicalKey) != null) return KeyEventResult.ignored;
+    // a lição pede a seta para cima: também serve com a barra à vista
+    if (e.logicalKey == LogicalKeyboardKey.arrowUp && _licoes.currentState?.atual == Licao.canal) _limparParaLicao();
     // o foco saiu da raiz com o vídeo sozinho: está num botão do cartão de erro
     final focoNoErro = widget.estado.erro && _m.vista == VistaPlayer.escondida && !_raiz.hasPrimaryFocus;
     final a = _m.tecla(e.logicalKey, erro: widget.estado.erro, focoNoErro: focoNoErro);
@@ -476,7 +506,7 @@ class ControlosPlayerState extends State<ControlosPlayer> {
       // o Voltar do sistema quando não chega como tecla (gesto/predictive back)
       canPop: vista == VistaPlayer.escondida && _m.numero.isEmpty,
       onPopInvokedWithResult: (saiu, _) {
-        if (!saiu) _executar(_m.voltar());
+        saiu ? _fez(Licao.sair) : _executar(_m.voltar());
       },
       child: Focus(
         focusNode: _raiz,
@@ -497,21 +527,26 @@ class ControlosPlayerState extends State<ControlosPlayer> {
               onDoubleTap: widget.comEcraInteiro ? () => widget.aoAgir(AcaoPlayer.ecraInteiro) : null,
               onLongPress: () => widget.aoAgir(AcaoPlayer.estatisticas),
               onVerticalDragStart: widget.ajusteToque == null
-                  ? null
+                  ? (_) => _deslizado = 0
                   : (d) {
+                      _deslizado = 0;
                       final largura = context.size?.width ?? 0;
                       if (largura > 0) widget.ajusteToque!.comecar(d.localPosition.dx / largura);
                     },
               onVerticalDragUpdate: widget.ajusteToque == null
-                  ? null
+                  ? (d) => _deslizado += d.delta.dy
                   : (d) {
+                      _deslizado += d.delta.dy;
                       final altura = alto?.altura ?? context.size?.height ?? 0;
                       if (altura > 0) widget.ajusteToque!.mover(-d.delta.dy / altura);
                     },
               onVerticalDragEnd: (d) {
-                if (widget.ajusteToque?.terminar() ?? false) return;
+                if (widget.ajusteToque?.terminar() ?? false) return _fez(Licao.volume);
+                if (_licoes.currentState?.atual == Licao.canal) _limparParaLicao();
                 if (_m.vista != VistaPlayer.escondida) return;
-                widget.aoAgir((d.primaryVelocity ?? 0) < 0 ? AcaoPlayer.canalSeguinte : AcaoPlayer.canalAnterior);
+                // devagar, ou parado antes de largar, manda o caminho feito e não a velocidade
+                final v = d.primaryVelocity ?? 0;
+                _agir((v.abs() < 50 ? _deslizado : v) < 0 ? AcaoPlayer.canalSeguinte : AcaoPlayer.canalAnterior);
               },
               child: widget.child,
             )),
@@ -558,6 +593,21 @@ class ControlosPlayerState extends State<ControlosPlayer> {
             ],
             if (widget.ajusteToque != null) naCaixa(IndicadoresAjuste(ajuste: widget.ajusteToque!)),
             if (_m.numero.isNotEmpty) IgnorePointer(child: MostradorNumero(numero: _m.numero)),
+            if (widget.licoes.isNotEmpty)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SafeArea(
+                  minimum: EdgeInsets.fromLTRB(
+                      14, 14, 14, alto != null ? 28 : MediaQuery.sizeOf(context).height < 480 ? 76 : 116),
+                  child: LicoesPlayer(
+                    key: _licoes,
+                    licoes: widget.licoes,
+                    modo: widget.modo,
+                    aoMostrar: _limparParaLicao,
+                    aVista: vista != VistaPlayer.painel && !widget.estado.erro,
+                  ),
+                ),
+              ),
             AnimatedSwitcher(
               duration: duracao,
               child: vista == VistaPlayer.painel
