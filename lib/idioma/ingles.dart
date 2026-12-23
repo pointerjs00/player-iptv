@@ -2637,4 +2637,150 @@ const textosIngles = <String, String>{
       'Done: 1 playlist working',
   'Pronto: {0} listas a funcionar':
       'Done: {0} playlists working',
+  'Portugal':
+      'Portugal',
+  'Brasil':
+      'Brazil',
+  'Espanha':
+      'Spain',
+  'França':
+      'France',
+  'Reino Unido':
+      'United Kingdom',
+  'Irlanda':
+      'Ireland',
+  'Estados Unidos':
+      'United States',
+  'Canadá':
+      'Canada',
+  'México':
+      'Mexico',
+  'Alemanha':
+      'Germany',
+  'Áustria':
+      'Austria',
+  'Suíça':
+      'Switzerland',
+  'Itália':
+      'Italy',
+  'Países Baixos':
+      'Netherlands',
+  'Bélgica':
+      'Belgium',
+  'Suécia':
+      'Sweden',
+  'Noruega':
+      'Norway',
+  'Dinamarca':
+      'Denmark',
+  'Finlândia':
+      'Finland',
+  'Islândia':
+      'Iceland',
+  'Polónia':
+      'Poland',
+  'Chéquia':
+      'Czechia',
+  'Eslováquia':
+      'Slovakia',
+  'Hungria':
+      'Hungary',
+  'Roménia':
+      'Romania',
+  'Bulgária':
+      'Bulgaria',
+  'Grécia':
+      'Greece',
+  'Chipre':
+      'Cyprus',
+  'Malta':
+      'Malta',
+  'Turquia':
+      'Turkey',
+  'Albânia':
+      'Albania',
+  'Ex-Jugoslávia':
+      'Ex-Yugoslavia',
+  'Sérvia':
+      'Serbia',
+  'Croácia':
+      'Croatia',
+  'Bósnia':
+      'Bosnia',
+  'Eslovénia':
+      'Slovenia',
+  'Montenegro':
+      'Montenegro',
+  'Macedónia do Norte':
+      'North Macedonia',
+  'Ucrânia':
+      'Ukraine',
+  'Rússia':
+      'Russia',
+  'Lituânia':
+      'Lithuania',
+  'Letónia':
+      'Latvia',
+  'Estónia':
+      'Estonia',
+  'Arménia':
+      'Armenia',
+  'Azerbaijão':
+      'Azerbaijan',
+  'Israel':
+      'Israel',
+  'Irão':
+      'Iran',
+  'Curdistão':
+      'Kurdistan',
+  'Países árabes':
+      'Arab countries',
+  'Marrocos':
+      'Morocco',
+  'Índia':
+      'India',
+  'Paquistão':
+      'Pakistan',
+  'Bangladexe':
+      'Bangladesh',
+  'Filipinas':
+      'Philippines',
+  'Indonésia':
+      'Indonesia',
+  'Austrália':
+      'Australia',
+  'Nova Zelândia':
+      'New Zealand',
+  'Quénia':
+      'Kenya',
+  'Angola':
+      'Angola',
+  'Moçambique':
+      'Mozambique',
+  'Argentina':
+      'Argentina',
+  'Chile':
+      'Chile',
+  'Colômbia':
+      'Colombia',
+  'Peru':
+      'Peru',
+  'Equador':
+      'Ecuador',
+  'Venezuela':
+      'Venezuela',
+  'Uruguai':
+      'Uruguay',
+  'Suriname':
+      'Suriname',
+  'Europa':
+      'Europe',
+  'América':
+      'America',
+  'América Latina':
+      'Latin America',
+  'Ásia':
+      'Asia',
+  'África':
+      'Africa',
 };
