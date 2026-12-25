@@ -356,6 +356,8 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **Decisão minha:** BAIXO deixou de saltar o cabeçalho (mais um toque até aos filtros, compensado pelos atalhos).
 
-**Estado (25/12):** no commit «na TV, tudo mais perto do comando», sem push. Suite: 2229 de 2230 com a máquina carregada; a que falhou (`test/dados/estatisticas_test.dart`, espera fixa de 300 ms pelo disco) passa sozinha, 3 em 3. Visto em imagens no formato da TV, a correr no Windows. Por provar: numa box a sério.
+**Estado (25/12):** no commit «na TV, tudo mais perto do comando». Suite: 2229 de 2230 com a máquina carregada; a que falhou (`test/dados/estatisticas_test.dart`, espera fixa de 300 ms pelo disco) passa sozinha, 3 em 3. Visto em imagens no formato da TV, a correr no Windows. Por provar: numa box a sério.
 
-**Próximo passo:** com pedido do João, push e 1.0.48 (novidades com inglês, `pubspec.yaml` `1.0.48+49`).
+**Publicada (25/12):** 1.0.48, a pedido do João, a partir de `a18b693` (`v1.0.48`, latest, e `partilha-v1.0.48`; SHA-256 iguais aos de `dist/TVIntel-1.0.48`), com push do `feature/redesenho`. Suite 2231/2231 e edição de partilha 12/12. Inclui também o inglês dos botões das janelas «Juntar listas», que faltava. `main` não foi mexido.
+
+**Próximo passo:** esperar que o João experimente o comando numa box. A Release local do Windows (`build/windows/x64/runner/Release`) ainda é anterior: reconstruir quando o TVIntel.exe estiver fechado.
