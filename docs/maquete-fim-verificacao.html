@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<title>Maquete do fim da verificação</title>
+<meta name="claude:search" content="Maquete interativa de uma app de televisão: o fim da verificação das listas e o ecrã onde se escolhe que listas entram, ficam ou saem de Ver TV. Dá para acabar a verificação, usar três escolhas rápidas, marcar listas uma a uma e ver logo o resultado, em telemóvel e em PC ou TV. Ecrã escuro, azul.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ok:#5ee0a0;--av:#ffd27a;--mau:#ff9a9a;--t:#eef4ff;--t2:#a3b8d6;--az:#8ec5ff;--ac:#2f7bff;--bd:#78a0ff2e;--ca:#0a1430}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#02060f;color:var(--t);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+body>header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px 20px;max-width:1280px;margin:auto}
+body>header h1{font-size:22px;flex:1 1 280px}
+.seg{display:flex;border:1px solid var(--bd);border-radius:99px;padding:3px}
+.seg button{min-height:44px;padding:0 16px;border-radius:99px;color:var(--t2);font-size:14px;font-weight:600}
+.seg [aria-pressed=true]{background:#1c4aa6;color:#fff}
+#dev{position:relative;margin:0 auto;background:linear-gradient(150deg,#071228,#040a19 55%);border:1px solid #ffffff1f;border-radius:20px;overflow:hidden;width:min(1240px,calc(100% - 24px));height:740px;display:flex;flex-direction:column}
+#dev.tel{width:min(400px,calc(100% - 24px));height:800px;border-radius:34px}
+#rol{flex:1;overflow-y:auto;padding:24px}
+.tel #rol{padding:20px 16px}
+.car{background:var(--ca);border:1px solid var(--bd);border-radius:20px;padding:24px;margin-bottom:24px}
+.tel .car{padding:18px}
+.fim{border-color:#5ee0a070;background:linear-gradient(100deg,#0d3a30,#0a1b33 60%)}
+.topo{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.topo>div:first-child{flex:1 1 300px}
+.tit{display:flex;gap:16px;align-items:center}.tit svg{flex:none;width:56px;height:56px}
+.tel .tit svg{width:44px;height:44px}
+.tit h2{font-size:32px}.tel .tit h2{font-size:24px}
+.tit p{margin:4px 0 0;color:var(--t2);font-size:17px}.tel .tit p{font-size:15px}
+.nums{display:flex;gap:36px;align-items:flex-end}.nums b{display:block;font:600 52px/1 "Space Grotesk",sans-serif}.nums div:first-child b{font-size:80px;color:var(--ok)}
+.nums span{color:var(--t2);font-size:14px}.tel .nums{gap:18px}.tel .nums b{font-size:34px}.tel .nums div:first-child b{font-size:60px}
+.bar{height:10px;border-radius:9px;background:#ffffff14;overflow:hidden;display:flex;gap:3px;margin:20px 0 12px}
+.bar i{transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--t2)}.leg b{color:var(--t)}
+.bts{display:flex;flex-wrap:wrap;gap:10px}.tel .bts{width:100%}.tel .bts button{flex:1 1 40%}.tel .bts .pri{flex-basis:100%;order:-1}
+.b{min-height:46px;padding:0 20px;border-radius:99px;border:1px solid var(--bd);font-weight:600;color:var(--az);font-size:15px}
+.pri{background:linear-gradient(90deg,var(--ac),#1e5bd8);color:#fff;border-color:transparent}
+.pri:disabled{background:#22324a;color:var(--t2);cursor:default}
+.lin{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px 14px;min-height:58px;border-radius:12px}
+.srv{background:#0a143099;margin-bottom:6px}
+.lin>span:not(.cx,.et){flex:1}.lin b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lin small{font-size:13px;color:var(--t2)}
+.funciona{color:var(--ok)!important}.inconclusiva{color:var(--av)!important}.falhou{color:var(--mau)!important}
+.cx{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #6d86ab;display:grid;place-items:center}
+.cx svg{width:16px;opacity:0}[aria-checked=true]>.cx{background:var(--ac);border-color:var(--ac)}[aria-checked=true]>.cx svg{opacity:1}
+[aria-checked=mixed]>.cx{border-color:var(--ac);background:linear-gradient(var(--ac),var(--ac)) center/12px 3px no-repeat}
+#dev h3{font-size:19px;margin-bottom:10px}
+#cola{position:absolute;inset:14px 14px auto;z-index:3;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:#0d3a30;border:1px solid #5ee0a080;border-radius:18px;padding:10px 12px 10px 18px;box-shadow:0 12px 40px #000a;transform:translateY(-150%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s}
+#cola.v{transform:none;visibility:visible}#cola span{flex:1 1 180px;font-weight:600}
+.esc{flex:1;display:flex;flex-direction:column;min-height:0;animation:e .3s cubic-bezier(.2,.8,.2,1)}@keyframes e{from{opacity:0;transform:translateY(16px)}}
+.cab{padding:20px 24px 14px;display:flex;gap:14px;align-items:center}.tel .cab{padding:18px 16px 12px}.cab h2{font-size:26px;flex:1}.tel .cab h2{font-size:21px}
+.rap{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 24px 16px}.tel .rap{grid-template-columns:1fr;padding:0 16px 12px;gap:6px}
+.rap button{text-align:left;border:1px solid var(--bd);border-radius:16px;padding:12px 16px;background:var(--ca)}.tel .rap button{padding:8px 14px}
+.rap b{display:block;font-size:16px}.rap span{font-size:13px;color:var(--t2)}
+.rap [aria-checked=true]{background:#1c4aa6;border-color:var(--az)}.rap [aria-checked=true] span{color:#dbe8ff}
+.col{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 24px 16px}
+.col>section{overflow-y:auto;background:#0a143099;border:1px solid var(--bd);border-radius:18px;padding:16px 10px}
+.col h3{padding:0 14px}.col h3 small{font:400 13px Inter,sans-serif;color:var(--t2);display:block;margin-top:3px}
+.tel .col{display:block;overflow-y:auto;padding:0 16px 12px}.tel .col>section{overflow:visible;margin-bottom:12px;padding:14px 4px}
+.gr{border-bottom:1px solid var(--bd);border-radius:12px 12px 0 0;min-height:48px;margin-top:6px}
+.sai b{text-decoration:line-through;color:var(--t2)}
+.et{flex:none;font-size:13px;font-weight:600;border-radius:99px;padding:3px 11px;background:#22324a;color:var(--t2)}
+.et.entra{background:#123f33;color:var(--ok)}.et.fora{background:#4a1e24;color:var(--mau)}
+.res{border-top:1px solid var(--bd);background:#081026;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}.tel .res{padding:12px 16px 16px}
+.res p{margin:0;flex:1 1 260px;font-size:14px;color:var(--t2)}.res p b{display:block;font:600 20px/1.2 "Space Grotesk",sans-serif;color:var(--t)}.tel .res button{flex:1 1 100%}.tel .res{gap:8px}
+#av{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#10204a;border:1px solid #8ec5ff4d;border-radius:18px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 24px);box-shadow:0 12px 40px #000a;z-index:4}
+main{max-width:1240px;margin:0 auto;padding:22px 20px 60px}main h2{font-size:22px;margin-bottom:10px}
+main ol{margin:0;padding-left:22px;max-width:70ch}main li{margin-bottom:8px}main p{color:var(--t2);font-size:14px}
+@media(max-width:820px){#dev:not(.tel) .col{display:block;overflow-y:auto}#dev:not(.tel) .col>section{overflow:visible;margin-bottom:12px}#dev:not(.tel) .rap{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header><h1>Fim da verificação e escolha das listas</h1>
+<div class="seg" role="group" aria-label="Aparelho"><button data-d="pc">PC e TV</button><button data-d="tel">Telemóvel</button></div>
+<div class="seg" role="group" aria-label="Como começou"><button data-m="mao">Listas juntas por mim</button><button data-m="tudo">Atualizar tudo</button></div>
+<button class="b" id="rep">Repetir</button></header>
+<div id="dev"></div>
+<main><h2>Experimentar</h2><ol>
+<li>Espera uns segundos: o cartão muda todo quando a verificação acaba.</li>
+<li>Carrega em «Repetir» e desce logo até às listas: o aviso do fim aparece lá em cima.</li>
+<li>Abre «Escolher para Ver TV» e troca entre as três escolhas rápidas. As marcas e o resultado mudam logo.</li>
+<li>Marca ou desmarca listas uma a uma e guarda. «Desfazer» volta atrás.</li></ol>
+<p>As setas, Enter e Esc funcionam como o comando. Listas e números inventados.</p></main>
+<script>{
+const V='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const L=[['lince-tv 02','funciona',0,42],['tejo-tv 04','funciona',0,44],['atlas-tv','funciona',0,51],['serra-tv 11','funciona',0,38],['douro-tv','inconclusiva',0,0],['pinhal-tv 03','inconclusiva',0,0],['areal-tv','inconclusiva',0,0],['brisa-tv 07','falhou',0,0],
+['mira-tv','funciona',1,120],['tejo-tv 01','funciona',1,47],['lince-tv 07','funciona',1,40],['ilha-tv','inconclusiva',1,0],['cabo-tv 09','falhou',1,0],['norte-tv','falhou',2,0],['vale-tv','fora',1,63],['costa-tv 05','fora',1,29]].map(([n,e,tv,c],i)=>({i,n,e,tv,c}));
+const ORD=[0,8,9,1,12,4,2,10,5,7,3,11,13,6],NOM={funciona:['Funcionam','Funciona'],inconclusiva:['Inconclusivas','Inconclusiva'],falhou:['Não funcionam','Não funciona'],fora:['','Não entrou nesta verificação']},Q=14;
+let dev=innerWidth<700?'tel':'pc',modo='mao',feitas=8,ecra='gestor',sel=new Set,rap='juntar',guard=null,aviso='',rel=0;
+const D=document.getElementById('dev'),T=()=>L.filter(l=>l.tv),N=()=>L.filter(l=>!l.tv),pl=(n,a,b)=>n+' '+(n==1?a:b);
+const emTv=()=>guard||new Set([...T().map(l=>l.i),...(modo=='tudo'?N().filter(l=>l.e=='funciona').map(l=>l.i):[])]);
+const RAP={juntar:['Juntar às que tenho','Entram as que funcionam. Não sai nenhuma.',l=>base.has(l.i)||l.e=='funciona'],
+trocar:['Trocar as que falharam','Entram as que funcionam e saem as que deixaram de dar.',l=>l.e=='funciona'||(base.has(l.i)&&(l.e!='falhou'||l.tv==2))],
+so:['Ficar só com estas','Ficam as que funcionaram agora e as favoritas. O resto sai.',l=>l.e=='funciona'||(base.has(l.i)&&l.tv==2)]};
+let base=emTv();
+const usar=k=>{rap=k;sel=new Set(L.filter(RAP[k][2]).map(l=>l.i))};
+const cx=(on,id,cls,txt,et='')=>`<button class="lin ${cls}" role="checkbox" aria-checked="${on}" data-a="${id}"><span class="cx">${V}</span>${txt}${et}</button>`;
+function gestor(){const f=feitas>=Q,v=ORD.slice(0,feitas).map(i=>L[i]),c=e=>v.filter(l=>l.e==e).length,b=c('funciona'),p=x=>x/Q*100,novas=N().filter(l=>l.e=='funciona'&&!base.has(l.i)).length;
+const cor=`<div class="bar"><i style="width:${p(b)}%;background:var(--ok)"></i><i style="width:${p(c('inconclusiva'))}%;background:var(--av)"></i><i style="width:${p(c('falhou'))}%;background:var(--mau)"></i></div><div class="leg"><span><b class="funciona">${b}</b> funcionam</span><span><b class="inconclusiva">${c('inconclusiva')}</b> inconclusivas</span><span><b class="falhou">${c('falhou')}</b> não funcionam</span></div>`;
+const pri=novas?['esc','Escolher para Ver TV']:['tv','Ver TV'];
+return `<div id="cola" role="status"><span>Verificação terminada: ${b} listas funcionam</span><button class="b pri" data-a="${pri[0]}">${pri[1]}</button></div><div id="rol"><div class="car ${f?'fim':''}"><div class="topo">${f?
+`<div class="tit"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#5ee0a0"/><path d="M6.5 12.5l3.7 3.7 7.3-7.6" fill="none" stroke="#06281d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h2>Verificação terminada</h2><p>${b} de ${Q} listas funcionam. ${novas?`${novas} ainda não estão em Ver TV.`:'Já estão todas em Ver TV.'}</p></div></div>`
+:`<div><div class="nums"><div><b>${b}</b><span>a funcionar</span></div><div><b>${feitas}</b><span>verificadas</span></div><div><b style="color:var(--az)">${Q-feitas}</b><span>por verificar</span></div></div><p style="margin:14px 0 0;color:var(--t2)">Está quase</p></div>`}
+<div class="bts">${f?`${novas?'':`<button class="b" data-a="esc">Escolher o que fica</button>`}<button class="b" data-a="rep">Verificar outra vez</button><button class="b pri" data-a="${pri[0]}">${pri[1]}</button>`:'<button class="b">Parar</button><button class="b">Detalhes</button>'}</div></div>${cor}</div>
+<h3>As minhas listas</h3>${L.map(l=>{const x=v.includes(l)||l.e=='fora';return `<div class="lin srv"><span><b>${l.n}</b><small>${base.has(l.i)?'Em Ver TV':'Só no Gestor'}</small></span><small class="${x?l.e:''}">${x?NOM[l.e][1]:'A verificar'}</small></div>`}).join('')}</div>`}
+function escolher(){const nov=L.filter(l=>!base.has(l.i)),ja=L.filter(l=>base.has(l.i)),ent=nov.filter(l=>sel.has(l.i)).length,sai=ja.filter(l=>!sel.has(l.i)).length,fic=ja.length-sai;
+const lin=l=>{const on=sel.has(l.i),t=base.has(l.i);return cx(on,'l'+l.i,t&&!on?'sai':'',`<span><b>${l.n}${l.tv==2?' ★':''}</b><small class="${l.e}">${NOM[l.e][1]}${l.c?`, ${l.c} canais`:''}</small></span>`,t?`<span class="et ${on?'':'fora'}">${on?'Fica':'Sai'}</span>`:on?'<span class="et entra">Entra</span>':'')};
+const gr=Object.keys(NOM).map(e=>{const g=nov.filter(l=>l.e==e),n=g.filter(l=>sel.has(l.i)).length;return g.length?cx(n==0?'false':n==g.length?'true':'mixed','g'+e,'gr',`<span><b class="${e}">${NOM[e][0]}</b></span>`,`<small>${n} de ${g.length}</small>`)+g.map(lin).join(''):''}).join('');
+const bt=ent&&sai?`Juntar ${ent} e tirar ${sai}`:ent?`Juntar ${pl(ent,'lista','listas')}`:sai?`Tirar ${pl(sai,'lista','listas')}`:'Nada a mudar';
+return `<div class="esc"><div class="cab"><h2>O que fica em Ver TV?</h2><button class="b" data-a="can">Cancelar</button></div>
+<div class="rap" role="radiogroup" aria-label="Escolhas rápidas">${Object.entries(RAP).map(([k,r])=>`<button role="radio" aria-checked="${rap==k}" data-a="r${k}"><b>${r[0]}</b><span>${r[1]}</span></button>`).join('')}</div>
+<div class="col"><section><h3>Podem entrar<small>Verificadas agora, ainda fora de Ver TV</small></h3>${gr||'<p style="padding:0 14px;color:var(--t2)">Já estão todas em Ver TV.</p>'}</section><section><h3>Já estão em Ver TV<small>Desmarca as que queres tirar</small></h3>${ja.map(lin).join('')}</section></div>
+<div class="res"><p aria-live="polite"><b>Ver TV fica com ${pl(fic+ent,'lista','listas')}</b>${pl(fic,'que já tinhas','que já tinhas')}, ${pl(ent,'nova','novas')}${sai?`, ${pl(sai,'sai','saem')}`:''}</p><button class="b pri" data-a="ok" ${ent||sai?'':'disabled'}>${bt}</button></div></div>`}
+function verTv(){return `<div class="esc"><div class="cab"><h2>Ver TV</h2><button class="b" data-a="can">Voltar ao Gestor</button></div><div id="rol" style="padding-top:0">${L.filter(l=>base.has(l.i)).map(l=>`<div class="lin srv"><span><b>${l.n}${l.tv==2?' ★':''}</b><small>${l.c?l.c+' canais':'Sem canais'}</small></span><small class="${l.e}">${NOM[l.e][1]}</small></div>`).join('')}</div></div>`}
+function pintar(foco){const a=foco||document.activeElement?.dataset?.a,y=[...D.querySelectorAll('#rol,.col,.col>section')].map(e=>e.scrollTop),ant=D.dataset.e;
+D.className=dev=='tel'?'tel':'';D.innerHTML=(ecra=='gestor'?gestor():ecra=='tv'?verTv():escolher())+(aviso?`<div id="av" role="status">${aviso}<button class="b" data-a="des">Desfazer</button></div>`:'');
+if(ant==ecra){[...D.querySelectorAll('#rol,.col,.col>section')].forEach((e,i)=>e.scrollTop=y[i]||0);const x=D.querySelector('.esc');if(x)x.style.animation='none'}D.dataset.e=ecra;
+if(a)D.querySelector(`[data-a="${a}"]`)?.focus({preventScroll:true});
+document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==dev));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==modo));
+const r=document.getElementById('rol');if(r){r.onscroll=cola;cola()}}
+function cola(){const r=document.getElementById('rol');document.getElementById('cola')?.classList.toggle('v',ecra=='gestor'&&feitas>=Q&&!aviso&&r.scrollTop>150)}
+function repetir(){clearInterval(rel);feitas=8;ecra='gestor';guard=null;aviso='';base=emTv();pintar();rel=setInterval(()=>{feitas++;if(feitas>=Q)clearInterval(rel);if(ecra=='gestor')pintar()},900)}
+let antes=null;
+function agir(a){if(a=='rep')return repetir();if(a=='esc'){aviso='';usar('juntar');ecra='escolher';return pintar('rjuntar')}if(a=='can'){ecra='gestor';return pintar('esc')}
+if(a=='ok'){antes=guard;const n=sel.size;guard=new Set(sel);base=guard;ecra='gestor';aviso=`<span>Ver TV tem agora ${pl(n,'lista','listas')}</span>`;return pintar('des')}
+if(a=='des'){guard=antes;base=emTv();aviso='';return pintar('esc')}
+if(a=='tv'){aviso='';ecra='tv';return pintar('can')}
+if(a[0]=='r'){usar(a.slice(1));return pintar()}
+if(a[0]=='l'){const i=+a.slice(1);sel.has(i)?sel.delete(i):sel.add(i)}
+if(a[0]=='g'){const g=L.filter(l=>!base.has(l.i)&&l.e==a.slice(1)),t=g.every(l=>sel.has(l.i));g.forEach(l=>t?sel.delete(l.i):sel.add(l.i))}
+rap=Object.keys(RAP).find(k=>L.every(l=>!!RAP[k][2](l)==sel.has(l.i)))||'';pintar()}
+D.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)agir(b.dataset.a)});
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dev=b.dataset.d;pintar()});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{modo=b.dataset.m;repetir()});
+document.getElementById('rep').onclick=repetir;
+addEventListener('keydown',e=>{if(e.key=='Escape'&&ecra!='gestor')return agir('can');const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key],f=document.activeElement;if(!d||!D.contains(f))return;
+const r=f.getBoundingClientRect(),m=b=>[b.left+b.width/2,b.top+b.height/2],[x,y]=m(r);let q=null,mel=1e9;
+D.querySelectorAll('button:not(:disabled)').forEach(b=>{if(b==f||getComputedStyle(b).visibility=='hidden')return;const k=b.getBoundingClientRect(),[u,w]=m(k),ao=d[0]?(u-x)*d[0]:(w-y)*d[1],la=d[0]?Math.abs(w-y):Math.max(0,k.left-r.right,r.left-k.right);if(ao>4&&ao+la*3<mel){mel=ao+la*3;q=b}});if(q){e.preventDefault();q.focus()}});
+repetir();
+}</script></body></html>

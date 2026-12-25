@@ -361,3 +361,11 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 **Publicada (25/12):** 1.0.48, a pedido do João, a partir de `a18b693` (`v1.0.48`, latest, e `partilha-v1.0.48`; SHA-256 iguais aos de `dist/TVIntel-1.0.48`), com push do `feature/redesenho`. Suite 2231/2231 e edição de partilha 12/12. Inclui também o inglês dos botões das janelas «Juntar listas», que faltava. `main` não foi mexido.
 
 **Próximo passo:** esperar que o João experimente o comando numa box. A Release local do Windows (`build/windows/x64/runner/Release`) ainda é anterior: reconstruir quando o TVIntel.exe estiver fechado.
+
+## Fim da verificação e escolha das listas para Ver TV (pedido de 25/12/2026)
+
+**O que está mal hoje:** o cartão do fim é quase igual ao de «a verificar» (`cartao_rotina.dart`: só a linha passa a «Pronto»); com o Gestor à vista não há aviso nenhum (`_noGestor`, em `tela_principal.dart`), nem para quem desceu até às listas; «Enviar para Ver TV» sem nada marcado leva todas, também as que não funcionam; a janela (`_DialogoEnvio`, em `dialogos_gestor.dart`) pergunta «Adicionar/Substituir» sem dizer quais entram, ficam e saem.
+
+**Proposta (maquete em `docs/maquete-fim-verificacao.html`):** cartão verde «Verificação terminada» com uma ação principal; aviso preso no topo para quem está mais abaixo; um ecrã «O que fica em Ver TV?» com três escolhas rápidas (juntar, trocar as que falharam, ficar só com estas), marcas lista a lista, o resultado sempre à vista e «Desfazer».
+
+**Estado:** só maquete; nada mudou em `lib/`. **Próximo passo:** esperar que o João a aprove; depois passar para a app (falta em `biblioteca.receber` aceitar os ids a manter e devolver o «Desfazer»).
