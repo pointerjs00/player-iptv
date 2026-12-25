@@ -347,3 +347,15 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 **Publicada (23/12):** 1.0.47, a pedido do João, a partir de `0c89fdc` (`v1.0.47`, latest, e `partilha-v1.0.47`; SHA-256 iguais aos de `dist/TVIntel-1.0.47`), com push do `feature/redesenho`. `main` continua em `ac8bcdb`.
 
 **Próximo passo:** esperar que o João experimente no telemóvel e na box. Sugestão por aprovar: notificação ao acabar uma verificação.
+
+## Gestor com o comando e a imagem da lista aberta (pedido de 25/12/2026)
+
+- [x] Lista aberta: a imagem fica dentro da coluna dela, 12 px afastada dos canais (`MedidasColunas.de`, em `lib/ui/conteudo/destaque_lista.dart`).
+- [x] Gestor (`tela_gestor.dart`): DIREITA no fim de qualquer linha vai às ações; daí ESQUERDA ou Voltar regressam ao sítio e CIMA vai às listas. Menu fora das listas abre «Ir para». Voltar passa das listas aos filtros e só depois ao cartão. BAIXO já não salta «Procurar», «Marcar todas» e «Como verificar», e entra nas listas pelo nome do servidor. A barra das teclas muda com o sítio.
+- [x] Janelas na TV (`_AtalhoAcoes`, em `lib/ui/design/janela.dart`): DIREITA no fim de uma linha vai ao botão principal e ESQUERDA volta. Vale para todas as janelas com botões.
+
+**Decisão minha:** BAIXO deixou de saltar o cabeçalho (mais um toque até aos filtros, compensado pelos atalhos).
+
+**Estado (25/12):** no commit «na TV, tudo mais perto do comando», sem push. Suite: 2229 de 2230 com a máquina carregada; a que falhou (`test/dados/estatisticas_test.dart`, espera fixa de 300 ms pelo disco) passa sozinha, 3 em 3. Visto em imagens no formato da TV, a correr no Windows. Por provar: numa box a sério.
+
+**Próximo passo:** com pedido do João, push e 1.0.48 (novidades com inglês, `pubspec.yaml` `1.0.48+49`).
