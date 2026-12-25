@@ -375,6 +375,8 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **Decisão minha:** o botão do cartão passou a abrir a mesma janela quando Ver TV já tem listas.
 
-**Estado (25/12):** em commit, sem push. Suite 2235/2235, edição de partilha 12/12, `analyze` limpo. Visto em imagens nos três formatos, a correr no Windows. Por provar: box e telemóvel a sério.
+**Estado (25/12):** em commit (`371f10d`) e publicado. Suite 2235/2235, edição de partilha 12/12, `analyze` limpo. Visto em imagens nos três formatos, a correr no Windows. Por provar: box e telemóvel a sério.
 
-**Próximo passo:** esperar pela opinião do João; com pedido dele, 1.0.49 (novidades com inglês, `pubspec.yaml` `1.0.49+50`) e push.
+**Publicada (25/12):** 1.0.49, a pedido do João, a partir de `493b113` (`v1.0.49`, latest, e `partilha-v1.0.49`; SHA-256 iguais aos de `dist/TVIntel-1.0.49`), com push do `feature/redesenho`. `main` não foi mexido.
+
+**Próximo passo:** esperar pela opinião do João e pela experiência numa box e num telemóvel a sério. A Release local do Windows (`build/windows/x64/runner/Release`) ainda é anterior: reconstruir quando o TVIntel.exe estiver fechado.
