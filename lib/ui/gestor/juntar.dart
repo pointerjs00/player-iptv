@@ -253,6 +253,7 @@ class _JanelaPesquisaState extends State<_JanelaPesquisa> {
         explicacao: explicacaoFontes(telegram: widget.telegram),
         largura: 620,
         acoes: _botoes(_procurar, juntar: 'Procurar', verificar: 'Procurar e verificar'),
+        teclas: teclasFontes('procurar e verificar'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           FontesGuardadas(
             key: _fontes,

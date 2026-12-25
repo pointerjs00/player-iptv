@@ -30,6 +30,16 @@ FocusNode? cantoDe(List<FocusNode> nos, {bool ultimaLinha = false}) {
   return linha.reduce((a, b) => a.rect.left <= b.rect.left ? a : b);
 }
 
+/// Há algum controlo de `nos` à direita (ou à esquerda) de `f`, à mesma altura?
+bool haAoLadoDe(FocusNode f, Iterable<FocusNode> nos, {bool direita = true}) {
+  final r = f.rect;
+  return nos.any((n) =>
+      n != f &&
+      n.rect.top < r.bottom &&
+      n.rect.bottom > r.top &&
+      (direita ? n.rect.left >= r.right - 1 : n.rect.right <= r.left + 1));
+}
+
 /// Dois controlos estão na mesma linha se os centros diferem menos do que isto.
 const _mesmaLinha = 10.0;
 

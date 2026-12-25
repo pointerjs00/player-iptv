@@ -43,9 +43,10 @@ export 'acoes_gestor.dart' show guardarNoAparelho;
 /// As listas vêm juntas por servidor (as dele abrem-se por baixo) ou uma a uma, em 3, 2 ou 1 colunas.
 ///
 /// Comando: CIMA/BAIXO percorrem as zonas e as linhas; num servidor OK abre e ESQUERDA vai à caixa que
-/// marca todas as dele; numa lista OK marca. No fim da linha DIREITA vai à barra (onde ESQUERDA ou CIMA
-/// voltam à mesma linha) e Menu ou OK mantido abrem as ações dessa lista. Voltar sobe um nível: da
-/// barra à linha, da lista ao cartão, do cartão para fora.
+/// marca todas as dele; numa lista OK marca. No fim de qualquer linha, em todas as zonas, DIREITA vai à
+/// barra: ESQUERDA volta ao sítio de onde se veio e CIMA às listas. Numa lista, Menu ou OK mantido abrem
+/// as ações dela; no resto do ecrã, Menu é «Ir para…», com todas as zonas. Voltar sobe um nível: da
+/// barra ao sítio de onde se veio, das listas aos filtros, dos filtros ao cartão, do cartão para fora.
 class TelaGestor extends StatefulWidget {
   const TelaGestor({super.key, required this.biblioteca, required this.area, required this.servico,
       required this.tarefas, required this.rotina, this.preferencias, this.guardar = guardarNoAparelho, this.agora,
@@ -101,6 +102,9 @@ class _ItemLinhas extends _Item {
   final Animation<double>? abertura;
 }
 
+/// Os destinos de «Ir para…».
+enum _Destino { atualizar, verJa, juntar, procurar, filtros, listas, acoes }
+
 enum _Acao { verificar, cancelar, enviar, guardar, remover }
 
 class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerProviderStateMixin {
@@ -146,8 +150,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   /// As zonas, de cima para baixo.
   static FocusNode _zona(String nome) => FocusNode(debugLabel: nome, canRequestFocus: false, skipTraversal: true);
   final _zCartao = _zona('Cartão'), _zVerJa = _zona('Ver já'), _zJuntar = _zona('Juntar'), _zCabecalho = _zona('Cabeçalho');
-  final _zFiltros = _zona('Filtros'), _zLinhas = _zona('Listas'), _zBarra = _zona('Barra');
-  late final _zonas = [_zCartao, _zVerJa, _zJuntar, _zCabecalho, _zFiltros, _zLinhas, _zBarra];
+  final _zDica = _zona('Dica'), _zFiltros = _zona('Filtros'), _zLinhas = _zona('Listas'), _zBarra = _zona('Barra');
+  late final _zonas = [_zCartao, _zDica, _zVerJa, _zJuntar, _zCabecalho, _zFiltros, _zLinhas, _zBarra];
 
   final _focosFiltros = [for (final (_, t, _) in _filtros) FocusNode(debugLabel: 'Filtro $t')];
   final _focoMotivo = FocusNode(debugLabel: 'Filtro motivo');
@@ -157,6 +161,9 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   /// A última linha com o foco (a barra devolve-lho) e a ordem em que as linhas estavam.
   String? _linha;
   List<String> _ordem = const [];
+
+  /// De onde se veio para a barra, quando não foi das listas.
+  FocusNode? _antesDaBarra;
 
   /// Com o foco numa linha, as que se veem não mudam de sítio nem saem quando chega um resultado.
   List<String>? _congeladas;
@@ -474,8 +481,11 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
       ? _focarCartao()
       : _focar(_motivo != null ? _focoMotivo : _focosFiltros[_filtros.indexWhere((f) => f.$1 == _filtro)]);
 
-  void _focar(FocusNode f) => pedirFocoSuave(f,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+  /// O foco, e o ecrã até ele, esteja acima ou abaixo do que se vê.
+  void _focar(FocusNode f) {
+    pedirFocoSuave(f, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+    if (f.context case final c?) mostrarSuave(c, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+  }
 
   void _focarCartao() {
     if (_rolar.hasClients) {
@@ -484,13 +494,87 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     _cartao.currentState?.focarPrincipal();
   }
 
-  /// Da barra: à linha de onde se veio, ou ao filtro se já não há linhas.
-  void _voltarALinha() {
-    final id = _linha;
-    final no = id == null ? null : _focosLinhas[id];
-    if (no != null && no.context != null) return no.requestFocus();
-    final primeira = controlosDe(_zLinhas).firstOrNull;
-    primeira != null ? _focar(primeira) : _focarFiltro();
+  /// A primeira linha: num servidor o nome dele (OK abre), não a caixa.
+  FocusNode? get _primeiraLinha {
+    final no = _ordem.isEmpty ? null : _focosLinhas[_ordem.first];
+    return no?.context != null ? no : controlosDe(_zLinhas).firstOrNull;
+  }
+
+  /// À última linha com o foco (ou à primeira). Com as linhas longe demais para existirem já, desce-se
+  /// até aos filtros e entra-se nelas quando aparecerem; sem linhas, fica-se nos filtros.
+  void _irAsLinhas() {
+    bool entrar() {
+      final no = _linha == null ? null : _focosLinhas[_linha!];
+      final alvo = no?.context != null ? no : _primeiraLinha;
+      if (alvo != null) _focar(alvo);
+      return alvo != null;
+    }
+
+    if (entrar()) return;
+    _focarFiltro();
+    void tentar(int vezes) => WidgetsBinding.instance.addPostFrameCallback((_) {
+          // (quem carregou noutra tecla entretanto fica onde está)
+          if (!mounted || !_em(_zFiltros) || entrar() || vezes == 0) return;
+          tentar(vezes - 1);
+        });
+    if (_doFiltro().isNotEmpty) tentar(40);
+  }
+
+  /// Da barra: ao sítio de onde se veio.
+  void _voltarDaBarra() {
+    final antes = _antesDaBarra;
+    if (antes?.context == null || !antes!.canRequestFocus) return _irAsLinhas();
+    _focar(antes);
+  }
+
+  /// DIREITA no fim de uma linha: as ações. `de`: para onde ESQUERDA volta (null = às listas).
+  void _irABarra([FocusNode? de]) {
+    final b = controlosDe(_zBarra).firstOrNull;
+    if (b == null) return;
+    _antesDaBarra = de;
+    b.requestFocus();
+  }
+
+  /// «Ir para…»: todas as zonas do ecrã, sem as percorrer.
+  Future<void> _irPara() async {
+    final comListas = _g.listas.isNotEmpty;
+    final de = FocusManager.instance.primaryFocus;
+    final d = await escolherAcao<_Destino>(context, titulo: tr('Ir para'), acoes: [
+      AcaoMenu(_Destino.atualizar, Icons.autorenew_rounded, tr('Atualizar tudo')),
+      if (controlosDe(_zVerJa).isNotEmpty) AcaoMenu(_Destino.verJa, Icons.play_arrow_rounded, tr('Ver já')),
+      AcaoMenu(_Destino.juntar, Icons.add_rounded, tr('Juntar listas')),
+      if (comListas) ...[
+        AcaoMenu(_Destino.procurar, Icons.search_rounded, tr('Procurar nas listas')),
+        AcaoMenu(_Destino.filtros, Icons.filter_list_rounded, tr('Filtros')),
+        AcaoMenu(_Destino.listas, Icons.view_list_rounded, tr('As minhas listas')),
+        AcaoMenu(_Destino.acoes, Icons.checklist_rounded, tr('Ações para as listas')),
+      ],
+    ]);
+    if (d == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void zona(FocusNode z) {
+        if (cantoDe(controlosDe(z)) case final f?) _focar(f);
+      }
+
+      switch (d) {
+        case _Destino.atualizar:
+          _focarCartao();
+        case _Destino.verJa:
+          zona(_zVerJa);
+        case _Destino.juntar:
+          zona(_zJuntar);
+        case _Destino.procurar:
+          _focar(_focoPesquisa);
+        case _Destino.filtros:
+          _focarFiltro();
+        case _Destino.listas:
+          _irAsLinhas();
+        case _Destino.acoes:
+          _irABarra(de);
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   KeyEventResult _tecla(KeyEvent e) {
@@ -513,10 +597,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
         final g = [for (final i in _itensAVista) if (i is _ItemGrupo && 'g:${i.grupo.servidor}' == _linha) i.grupo].firstOrNull;
         if (g != null) return feito(() => unawaited(_menuGrupo(g)));
       }
-      if (k == LogicalKeyboardKey.arrowRight && !_haAoLado()) {
-        final b = controlosDe(_zBarra).firstOrNull;
-        return b == null ? KeyEventResult.handled : feito(b.requestFocus);
-      }
+      if (k == LogicalKeyboardKey.arrowRight && !_haAoLado()) return feito(_irABarra);
       if (k == LogicalKeyboardKey.arrowUp && _primeiras.contains(_linha)) return feito(_focarFiltro);
       if (_vizinhoDoServidor(k) case final f?) {
         return feito(() => pedirFocoSuave(f,
@@ -526,11 +607,18 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
       }
     } else if (_em(_zBarra)) {
       final primeiro = controlosDe(_zBarra).firstOrNull?.hasPrimaryFocus ?? false;
-      if (k == LogicalKeyboardKey.arrowUp || (k == LogicalKeyboardKey.arrowLeft && primeiro)) {
-        return feito(_voltarALinha);
-      }
-    } else if (_em(_zJuntar) && k == LogicalKeyboardKey.arrowDown && _g.listas.isNotEmpty && !ecraTelemovel(context)) {
-      return feito(_focarFiltro);
+      if (k == LogicalKeyboardKey.arrowUp) return feito(_irAsLinhas);
+      if (k == LogicalKeyboardKey.arrowLeft && primeiro) return feito(_voltarDaBarra);
+    }
+    if (_em(_zFiltros) && k == LogicalKeyboardKey.arrowDown) {
+      if (_primeiraLinha case final f?) return feito(() => _focar(f));
+    }
+    if (k == LogicalKeyboardKey.contextMenu && e is KeyDownEvent) return feito(() => unawaited(_irPara()));
+    final foco = FocusManager.instance.primaryFocus;
+    // (com a tecla presa pára-se no fim da linha)
+    if (k == LogicalKeyboardKey.arrowRight && e is KeyDownEvent && foco != null) {
+      final zona = _zonas.where(_em).firstOrNull;
+      if (zona != null && zona != _zBarra && !haAoLadoDe(foco, controlosDe(zona))) return feito(() => _irABarra(foco));
     }
     return moverEntreBlocos(_zonas, e);
   }
@@ -569,10 +657,14 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     if (focoAEscrever()) return true; // o Voltar só fecha o teclado (é o CampoTv que o trata)
     if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return false;
     if (_em(_zBarra)) {
-      _voltarALinha();
+      _voltarDaBarra();
       return true;
     }
-    if (_em(_zLinhas) || _em(_zFiltros) || _em(_zCabecalho) || _em(_zJuntar) || _em(_zVerJa)) {
+    if (_em(_zLinhas)) {
+      _focarFiltro();
+      return true;
+    }
+    if (_em(_zFiltros) || _em(_zCabecalho) || _em(_zJuntar) || _em(_zVerJa) || _em(_zDica)) {
       _focarCartao();
       return true;
     }
@@ -654,12 +746,15 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
                     cima: telemovel ? Tokens.e12 : Tokens.e24,
                   ),
                   SliverToBoxAdapter(
-                    child: DicaEcra(
-                      Dica.gestor,
-                      preferencias: _p,
-                      margem: EdgeInsets.fromLTRB(margem, Tokens.e12, margem, 0),
-                      titulo: tr('«Atualizar tudo» faz o trabalho.'),
-                      texto: tr('Procura listas novas, testa cada uma e deixa-te ver as boas logo que aparecem.'),
+                    child: zona(
+                      _zDica,
+                      DicaEcra(
+                        Dica.gestor,
+                        preferencias: _p,
+                        margem: EdgeInsets.fromLTRB(margem, Tokens.e12, margem, 0),
+                        titulo: tr('«Atualizar tudo» faz o trabalho.'),
+                        texto: tr('Procura listas novas, testa cada uma e deixa-te ver as boas logo que aparecem.'),
+                      ),
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -697,12 +792,20 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
                 })),
               ),
               if (ecraTv(context) && _g.listas.isNotEmpty)
-                BarraTeclas([
-                  if (_porServidor) ...const [('OK', 'abrir ou marcar'), ('←', 'marcar o servidor')] else const ('OK', 'marcar'),
-                  const ('→', 'ações'),
-                  const ('Menu', 'ações desta lista'),
-                  const ('Voltar', 'subir'),
-                ]),
+                // o que as teclas fazem no sítio onde se está
+                ListenableBuilder(
+                  listenable: Listenable.merge([_zLinhas, _zBarra]),
+                  builder: (_, _) => BarraTeclas(_zLinhas.hasFocus
+                      ? [
+                          if (_porServidor) ...const [('OK', 'abrir ou marcar'), ('←', 'marcar o servidor')] else const ('OK', 'marcar'),
+                          const ('→', 'ações'),
+                          const ('Menu', 'ações desta lista'),
+                          const ('Voltar', 'filtros'),
+                        ]
+                      : _zBarra.hasFocus
+                          ? const [('OK', 'escolher'), ('↑', 'listas'), ('Voltar', 'onde estavas')]
+                          : const [('OK', 'escolher'), ('→', 'ações para as listas'), ('Menu', 'ir para…'), ('Voltar', 'subir')]),
+                ),
               ]);
             });
           },
@@ -994,6 +1097,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   void _focouLinha(String id, bool f) {
     if (f) {
       _linha = id;
+      _antesDaBarra = null;
       _congeladas ??= [for (final l in _doFiltro()) l.id];
       return;
     }

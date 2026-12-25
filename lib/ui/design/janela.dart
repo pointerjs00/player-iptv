@@ -6,9 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../idioma/idioma.dart';
+import '../campo_tv.dart' show focoAEscrever;
+import '../navegacao_blocos.dart';
 import '../realce_foco.dart';
 import '../tema.dart' show botaoPerigo;
 import 'ancora_menu.dart';
+import 'andar_suave.dart';
+import 'barra_teclas.dart';
 import 'componentes.dart';
 import 'ecra.dart';
 import 'movimento.dart';
@@ -97,10 +101,56 @@ class _FolhaArrastavelState extends State<_FolhaArrastavel> with SingleTickerPro
       );
 }
 
+/// Com o comando, DIREITA no fim de uma linha do conteúdo vai logo ao botão principal (sem percorrer
+/// o que falta), e ESQUERDA no primeiro botão volta ao sítio de onde se veio.
+class _AtalhoAcoes extends StatefulWidget {
+  const _AtalhoAcoes({required this.conteudo, required this.acoes, required this.child});
+
+  /// Os nós à volta do conteúdo e dos botões.
+  final FocusNode conteudo, acoes;
+  final Widget child;
+
+  @override
+  State<_AtalhoAcoes> createState() => _AtalhoAcoesState();
+}
+
+class _AtalhoAcoesState extends State<_AtalhoAcoes> {
+  FocusNode? _antes;
+
+  KeyEventResult _tecla(KeyEvent e) {
+    final f = FocusManager.instance.primaryFocus;
+    if (e is! KeyDownEvent || f == null || focoAEscrever()) return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.arrowRight && widget.conteudo.hasFocus) {
+      final principal = controlosDe(widget.acoes).lastOrNull;
+      if (principal == null || haAoLadoDe(f, controlosDe(widget.conteudo))) return KeyEventResult.ignored;
+      _antes = f;
+      principal.requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (e.logicalKey == LogicalKeyboardKey.arrowLeft && widget.acoes.hasFocus) {
+      final antes = _antes;
+      if (antes?.context == null || haAoLadoDe(f, controlosDe(widget.acoes), direita: false)) {
+        return KeyEventResult.ignored;
+      }
+      pedirFocoSuave(antes!, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: (_, e) => _tecla(e),
+      child: widget.child);
+}
+
 /// Uma janela com o título em cima, o conteúdo a deslizar e os botões sempre à vista em baixo.
-class Janela extends StatelessWidget {
+class Janela extends StatefulWidget {
   const Janela({super.key, required this.titulo, this.child, this.explicacao, this.acoes = const [],
-      this.largura = 560, this.icone, this.corIcone = Tokens.anelFoco, this.fechavel = true});
+      this.teclas = const [], this.largura = 560, this.icone, this.corIcone = Tokens.anelFoco, this.fechavel = true});
 
   final String titulo;
   final String? explicacao;
@@ -108,6 +158,9 @@ class Janela extends StatelessWidget {
 
   /// O principal é o último (no telemóvel fica em cima dos outros, à largura toda).
   final List<Widget> acoes;
+
+  /// O que as teclas do comando fazem aqui (só na TV, por cima dos botões).
+  final List<(String, String)> teclas;
   final double largura;
 
   /// À esquerda do título, num círculo da cor do que se pergunta (ver [abrirPergunta]).
@@ -118,7 +171,23 @@ class Janela extends StatelessWidget {
   final bool fechavel;
 
   @override
+  State<Janela> createState() => _JanelaState();
+}
+
+class _JanelaState extends State<Janela> {
+  final _zConteudo = FocusNode(debugLabel: 'Conteúdo da janela', canRequestFocus: false, skipTraversal: true);
+  final _zAcoes = FocusNode(debugLabel: 'Botões da janela', canRequestFocus: false, skipTraversal: true);
+
+  @override
+  void dispose() {
+    _zConteudo.dispose();
+    _zAcoes.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final Janela(:titulo, :explicacao, :child, :acoes, :teclas, :largura, :icone, :corIcone, :fechavel) = widget;
     final tv = ecraTv(context), telemovel = ecraTelemovel(context);
     final ecra = MediaQuery.sizeOf(context);
     final lado = telemovel ? Tokens.e16 : Tokens.e24;
@@ -164,7 +233,7 @@ class Janela extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: lado),
           child: Padding(
             padding: EdgeInsets.only(top: icone == null ? 0 : Tokens.e8),
-            child: Text(explicacao!, style: const TextStyle(color: Tokens.texto2, fontSize: 15, height: 1.4)),
+            child: Text(explicacao, style: const TextStyle(color: Tokens.texto2, fontSize: 15, height: 1.4)),
           ),
         ),
       if (child == null)
@@ -173,9 +242,10 @@ class Janela extends StatelessWidget {
         Flexible(
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(lado, Tokens.e16, lado, Tokens.e12),
-            child: child,
+            child: Focus(focusNode: _zConteudo, includeSemantics: false, child: child),
           ),
         ),
+      if (tv && teclas.isNotEmpty) BarraTeclas(teclas),
       if (acoes.isNotEmpty)
         Container(
           padding: EdgeInsets.fromLTRB(lado, Tokens.e12, lado, lado),
@@ -187,7 +257,11 @@ class Janela extends StatelessWidget {
                     ConstrainedBox(constraints: const BoxConstraints(minHeight: Tokens.alvoToque), child: a),
                   ],
                 ])
-              : Wrap(alignment: WrapAlignment.end, spacing: Tokens.e12, runSpacing: Tokens.e8, children: acoes),
+              : Focus(
+                  focusNode: _zAcoes,
+                  includeSemantics: false,
+                  child: Wrap(alignment: WrapAlignment.end, spacing: Tokens.e12, runSpacing: Tokens.e8, children: acoes),
+                ),
         ),
     ]);
     final raio = Radius.circular(telemovel ? 28 : Tokens.raioCartao);
@@ -217,7 +291,11 @@ class Janela extends StatelessWidget {
                       telemovel ? BorderRadius.vertical(top: raio) : BorderRadius.all(raio),
                   side: const BorderSide(color: Tokens.bordaVidro),
                 ),
-                child: SafeArea(top: false, bottom: telemovel, child: corpo),
+                child: SafeArea(
+                  top: false,
+                  bottom: telemovel,
+                  child: tv ? _AtalhoAcoes(conteudo: _zConteudo, acoes: _zAcoes, child: corpo) : corpo,
+                ),
               ),
             )),
           ),

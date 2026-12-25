@@ -125,7 +125,8 @@ void main() {
       expect(m.imagem.aspectRatio, closeTo(16 / 9, .001), reason: '$w×$h');
       expect(w - m.grupos - m.detalhe, greaterThanOrEqualTo(270), reason: 'os canais em $w×$h');
       expect(h - m.imagem.height, greaterThanOrEqualTo(h * .4), reason: 'o programa em $w×$h');
-      if (w >= 1200 && h >= 650) expect(m.imagem.width, greaterThan(w * .42), reason: 'grande em $w×$h');
+      expect(m.imagem.width, lessThanOrEqualTo(m.detalhe - 12), reason: 'fora da lista de canais em $w×$h');
+      if (w >= 1200 && h >= 650) expect(m.imagem.width, greaterThan(w * .4), reason: 'grande em $w×$h');
     }
   });
 

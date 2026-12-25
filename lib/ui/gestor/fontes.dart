@@ -349,6 +349,7 @@ class _JanelaFontesState extends State<_JanelaFontes> {
     const espaco = SizedBox(height: Tokens.e16);
     return Janela(
       titulo: tr('Onde procurar'),
+      teclas: teclasFontes('atualizar tudo'),
       explicacao: tr('O que marcares fica guardado para as próximas vezes.'),
       largura: 620,
       acoes: [
@@ -429,6 +430,10 @@ class _JanelaFontesState extends State<_JanelaFontes> {
     );
   }
 }
+
+/// As teclas do comando nas janelas com fontes; `principal`: o que faz o botão da direita.
+List<(String, String)> teclasFontes(String principal) =>
+    [const ('OK', 'marcar'), const ('OK mantido', 'favorito ou remover'), ('→', principal)];
 
 /// O texto por baixo do título das janelas Site e Telegram.
 String explicacaoFontes({required bool telegram}) => telegram

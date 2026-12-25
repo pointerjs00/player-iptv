@@ -542,6 +542,9 @@ void main() {
       expect(alvo(t), '3 listas marcadas');
       await tecla(t, LogicalKeyboardKey.arrowUp);
       expect(textosFocados(), 'Todas 5');
+      await tecla(t, LogicalKeyboardKey.arrowDown);
+      expect(primeiraLinha(), t.widget<CabecalhoGrupo>(find.byType(CabecalhoGrupo).first).focoCorpo,
+          reason: 'entra-se pelo nome, onde OK abre');
       await t.pump(const Duration(seconds: 1));
     });
 
@@ -665,6 +668,21 @@ void main() {
       }
     }
 
+    Future<void> ate(WidgetTester t, String texto) async {
+      for (var i = 0; i < 12 && !textosFocados().contains(texto); i++) {
+        await tecla(t, LogicalKeyboardKey.arrowDown);
+      }
+      expect(textosFocados(), contains(texto));
+    }
+
+    /// O foco está mesmo no ecrã (acima da barra das ações, se não for ela).
+    void aVista(WidgetTester t) {
+      final f = FocusManager.instance.primaryFocus!.rect;
+      final fundo = t.getRect(find.byKey(const ValueKey('acao-verificar')));
+      expect(f.top, greaterThanOrEqualTo(0));
+      expect(f.bottom, lessThanOrEqualTo(textosFocados() == 'Verificar' ? 540 : fundo.top), reason: textosFocados());
+    }
+
     testWidgets('entra em «Atualizar tudo»; BAIXO percorre as zonas, OK marca, → e ← vão e vêm da barra', (t) async {
       await tv(t, quatro);
       expect(textosFocados(), 'Atualizar tudo');
@@ -673,7 +691,8 @@ void main() {
       await tecla(t, LogicalKeyboardKey.arrowRight);
       expect(textosFocados(), OrigemJuntar.escrever.rotulo);
       await baixo(t, 1);
-      expect(textosFocados(), 'Todas 4', reason: 'salta o cabeçalho: a pesquisa fica a um CIMA');
+      expect(textosFocados(), 'Por servidor', reason: 'nada do que se vê é saltado');
+      await ate(t, 'Todas 4');
       await baixo(t, 1);
       expect(textosFocados(), contains('boa1.tv'));
       await baixo(t, 1);
@@ -695,9 +714,9 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('Voltar sobe um nível de cada vez: barra, linha, cartão, Ver TV', (t) async {
+    testWidgets('Voltar sobe um nível de cada vez: barra, linha, filtros, cartão, Ver TV', (t) async {
       await tv(t, quatro);
-      await baixo(t, 3);
+      await ate(t, 'boa1.tv');
       await tecla(t, LogicalKeyboardKey.arrowRight);
       await tecla(t, LogicalKeyboardKey.arrowRight);
       expect(textosFocados(), 'Verificar');
@@ -709,14 +728,71 @@ void main() {
       await voltar();
       expect(textosFocados(), contains('inc1.tv'));
       await voltar();
+      expect(textosFocados(), 'Todas 4');
+      await voltar();
       expect(textosFocados(), 'Atualizar tudo');
       await voltar();
       expect(find.text('ecrã ver tv').hitTestable(), findsOneWidget);
     });
 
+    testWidgets('de qualquer zona, → no fim da linha vai às ações; ← volta ao sítio e CIMA às listas', (t) async {
+      await tv(t, quatro);
+      await tecla(t, LogicalKeyboardKey.arrowRight);
+      expect(textosFocados(), 'Verificar');
+      await tecla(t, LogicalKeyboardKey.arrowLeft);
+      expect(textosFocados(), 'Atualizar tudo');
+      await tecla(t, LogicalKeyboardKey.arrowRight);
+      await tecla(t, LogicalKeyboardKey.arrowUp);
+      await assentar(t);
+      expect(textosFocados(), contains('boa1.tv'));
+      aVista(t);
+      await tecla(t, LogicalKeyboardKey.arrowUp);
+      for (var i = 0; i < 5; i++) {
+        await tecla(t, LogicalKeyboardKey.arrowRight);
+      }
+      expect(textosFocados(), 'Verificar', reason: 'depois do último filtro');
+      await t.binding.handlePopRoute();
+      await assentar(t);
+      expect(textosFocados(), startsWith('Por verificar'));
+    });
+
+    testWidgets('Menu fora das listas: «Ir para» leva a cada zona', (t) async {
+      await tv(t, quatro);
+      for (final (destino, chega) in [
+        ('As minhas listas', 'boa1.tv'), ('Filtros', 'Todas 4'), ('Ações para as listas', 'Verificar'), //
+        ('Juntar listas', 'Ficheiro'), ('Atualizar tudo', 'Atualizar tudo'),
+      ]) {
+        if (textosFocados().contains('boa1.tv')) await tecla(t, LogicalKeyboardKey.arrowUp);
+        await tecla(t, LogicalKeyboardKey.contextMenu);
+        await assentar(t);
+        final linha = find.widgetWithText(ListTile, destino);
+        for (var i = 0; i < 8 && textosFocados() != destino; i++) {
+          await tecla(t, LogicalKeyboardKey.arrowDown);
+        }
+        expect(linha, findsOneWidget);
+        await tecla(t, LogicalKeyboardKey.select);
+        await assentar(t);
+        expect(textosFocados(), contains(chega), reason: destino);
+        aVista(t);
+      }
+    });
+
+    testWidgets('com muitas listas, as ações e os filtros ficam a uma tecla de qualquer linha', (t) async {
+      await tv(t, {for (var i = 0; i < 60; i++) 'boa$i': 'funciona'});
+      await baixo(t, 30);
+      expect(textosFocados(), contains('.tv'));
+      final linha = textosFocados();
+      await t.binding.handlePopRoute();
+      await assentar(t);
+      expect(textosFocados(), 'Todas 60');
+      await tecla(t, LogicalKeyboardKey.arrowDown);
+      expect(textosFocados(), isNot(linha));
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('Menu numa linha abre as ações dessa lista', (t) async {
       await tv(t, quatro);
-      await baixo(t, 3);
+      await ate(t, 'boa1.tv');
       await tecla(t, LogicalKeyboardKey.contextMenu);
       await assentar(t);
       expect(textosFocados(), 'Verificar');
@@ -730,7 +806,7 @@ void main() {
 
     testWidgets('a linha com o foco não sai do sítio quando chega o resultado', (t) async {
       final a = await tv(t, {'nova1': '', 'boa1': ''});
-      await baixo(t, 2);
+      await ate(t, 'Todas 2');
       for (var i = 0; i < 4; i++) {
         await tecla(t, LogicalKeyboardKey.arrowRight);
       }
@@ -750,7 +826,7 @@ void main() {
 
     testWidgets('remover a linha com o foco passa-o à seguinte; sem nenhuma, ao cartão', (t) async {
       final a = await tv(t, {'boa1': 'funciona', 'boa2': 'funciona'});
-      await baixo(t, 3);
+      await ate(t, 'boa1.tv');
       expect(textosFocados(), contains('boa1.tv'));
       await t.runAsync(() => a.area.remover([a.area.listas.first.id]));
       await assentar(t);
@@ -766,7 +842,6 @@ void main() {
       await tecla(t, LogicalKeyboardKey.select);
       await esperar(t, () => a.rotina.boasEmVerTv == 1);
       expect(textosFocados(), isNotEmpty);
-      await tecla(t, LogicalKeyboardKey.arrowRight);
       a.verificador.soltar();
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
       expect(textosFocados(), 'Detalhes', reason: 'o botão em que se estava continua lá');

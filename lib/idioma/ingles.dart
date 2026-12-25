@@ -3209,4 +3209,24 @@ const textosIngles = <String, String>{
       'Try it on a channel',
   'esta semana':
       'this week',
+  'Ações para as listas':
+      'Actions for the lists',
+  'Ir para':
+      'Go to',
+  'ações para as listas':
+      'actions for the lists',
+  'ir para…':
+      'go to…',
+  'onde estavas':
+      'where you were',
+  'filtros':
+      'filters',
+  'escolher':
+      'choose',
+  'favorito ou remover':
+      'favourite or remove',
+  'procurar e verificar':
+      'search and check',
+  'atualizar tudo':
+      'update everything',
 };

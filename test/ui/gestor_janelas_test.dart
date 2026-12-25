@@ -94,6 +94,32 @@ void main() {
       expect(a.emVerTv, ['boa1']);
     });
 
+    testWidgets('na TV: de qualquer fonte, → vai logo ao botão principal e ← volta', (t) async {
+      ecraTvTeste(t);
+      final a = await ApoioGestor.criar(t, fontes: {for (var i = 0; i < 20; i++) 'https://s$i.pt/': []});
+      await t.pumpWidget(appTeste(a.casca()));
+      await t.pump();
+      for (final (abrir, principal) in [('Site', 'Procurar e verificar'), ('Mudar fontes', 'Atualizar tudo')]) {
+        await tocar(t, find.text(abrir));
+        await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+        final fonte = textosFocados();
+        expect(fonte, startsWith('s'));
+        await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+        expect(textosFocados(), principal);
+        await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
+        await teclaDpad(t, LogicalKeyboardKey.arrowLeft);
+        expect(textosFocados(), fonte);
+        // o campo tem «Juntar» ao lado: primeiro esse
+        for (var i = 0; i < 25 && textosFocados().startsWith('s'); i++) {
+          await teclaDpad(t, LogicalKeyboardKey.arrowDown);
+        }
+        await teclaDpad(t, LogicalKeyboardKey.arrowRight);
+        expect(textosFocados(), 'Juntar');
+        await teclaDpad(t, LogicalKeyboardKey.escape);
+        await assentar(t);
+      }
+    });
+
     testWidgets('na TV: OK marca, OK mantido abre as ações da fonte e Voltar fecha', (t) async {
       ecraTvTeste(t);
       final a = await ApoioGestor.criar(t);

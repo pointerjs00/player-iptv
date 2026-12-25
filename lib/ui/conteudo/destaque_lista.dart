@@ -19,8 +19,9 @@ class MedidasColunas {
     final w = area.width;
     final grupos = w < 900 ? 200.0 : (w < 1100 ? 220.0 : (ecraTv(context) ? 268.0 : (w < 1600 ? 244.0 : 264.0)));
     final detalhe = (w * (w < 900 ? .34 : (w < 1600 ? .42 : .46))).floorToDouble();
-    // numa janela baixa a imagem deixa sempre espaço para o programa
-    final largura = math.min(detalhe + 26, area.height * .56 * 16 / 9);
+    // a imagem fica dentro da coluna dela, afastada da lista; numa janela baixa deixa sempre espaço
+    // para o programa
+    final largura = math.min(detalhe - Tokens.e12, area.height * .56 * 16 / 9);
     return MedidasColunas._(grupos, detalhe, Size(largura, largura * 9 / 16));
   }
 
