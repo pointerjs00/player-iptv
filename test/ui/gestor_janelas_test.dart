@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:player_iptv/idioma/ingles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:player_iptv/dados/preferencias.dart';
 import 'package:player_iptv/gestor/rotina.dart';
@@ -92,6 +93,13 @@ void main() {
       await t.tap(find.widgetWithText(FilledButton, 'Atualizar tudo').last);
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
       expect(a.emVerTv, ['boa1']);
+    });
+
+    test('os botões das janelas de juntar estão em inglês', () {
+      for (final b in ['Juntar', 'Juntar e verificar', 'Procurar', 'Procurar e verificar', 'Escolher e juntar',
+          'Escolher e verificar', 'procurar e verificar', 'atualizar tudo', 'favorito ou remover']) {
+        expect(textosIngles, contains(b));
+      }
     });
 
     testWidgets('na TV: de qualquer fonte, → vai logo ao botão principal e ← volta', (t) async {

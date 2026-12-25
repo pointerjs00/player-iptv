@@ -19,6 +19,14 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.48', '2026-12-25', [
+    'Lista aberta: a imagem do canal já não passa por baixo da lista de canais.',
+    'Gestor com o comando: em qualquer sítio, → no fim da linha vai às ações das listas; ← volta onde estavas e ↑ vai às listas.',
+    'Gestor com o comando: a tecla Menu, fora das listas, abre «Ir para», que leva a cada zona do ecrã.',
+    'Gestor com o comando: Voltar passa das listas aos filtros, e ↓ já não salta «Procurar», «Marcar todas» e «Como verificar».',
+    'Na TV, nas janelas com botões, → vai logo ao botão principal: por exemplo, de um site a «Procurar e verificar».',
+    'Em inglês: os botões das janelas «Juntar listas» já aparecem traduzidos.',
+  ]),
   Novidades('1.0.47', '2026-12-23', [
     if (!edicaoPartilha)
       'Ver TV: as tuas listas aparecem mais acima, logo ao abrir. O destaque ficou mais baixo e os jogos de hoje cabem numa só linha.'

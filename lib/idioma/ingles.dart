@@ -363,7 +363,7 @@ const textosIngles = <String, String>{
   'Substituir tudo':
       'Replace everything',
   'Juntar':
-      'Merge',
+      'Add',
   'Tamanho da interface':
       'Interface size',
   'Motor do player':
@@ -2539,6 +2539,16 @@ const textosIngles = <String, String>{
       'Manager: with more than 200 playlists, checking stops once 100 work (you can change this) and skips the ones that failed less than 3 days ago.',
   'Gestor: a verificação já não pára enquanto vês um canal. Só espera o servidor da lista que estás a ver.':
       'Manager: checking no longer stops while you watch a channel. Only the server of the playlist you are watching waits.',
+  'Lista aberta: a imagem do canal já não passa por baixo da lista de canais.':
+      'Open list: the channel picture no longer goes under the channel list.',
+  'Gestor com o comando: em qualquer sítio, → no fim da linha vai às ações das listas; ← volta onde estavas e ↑ vai às listas.':
+      'Manager with the remote: anywhere, → at the end of a row goes to the list actions; ← takes you back and ↑ goes to the lists.',
+  'Gestor com o comando: a tecla Menu, fora das listas, abre «Ir para», que leva a cada zona do ecrã.':
+      'Manager with the remote: the Menu key, outside the lists, opens “Go to”, which takes you to each part of the screen.',
+  'Gestor com o comando: Voltar passa das listas aos filtros, e ↓ já não salta «Procurar», «Marcar todas» e «Como verificar».':
+      'Manager with the remote: Back goes from the lists to the filters, and ↓ no longer skips search, mark all and how to check.',
+  'Na TV, nas janelas com botões, → vai logo ao botão principal: por exemplo, de um site a «Procurar e verificar».':
+      'On TV, in windows with buttons, → goes straight to the main button: for example, from a site to “Search and check”.',
   'Ver TV: as tuas listas aparecem mais acima, logo ao abrir. O destaque ficou mais baixo e os jogos de hoje cabem numa só linha.':
       'Watch TV: your lists appear higher up, as soon as you open it. The highlight is shorter and today’s games fit on a single line.',
   'Ver TV: as tuas listas aparecem mais acima, logo ao abrir, e o destaque ficou mais baixo.':
@@ -3229,4 +3239,14 @@ const textosIngles = <String, String>{
       'search and check',
   'atualizar tudo':
       'update everything',
+  'Juntar e verificar':
+      'Add and check',
+  'Procurar e verificar':
+      'Search and check',
+  'Escolher e juntar':
+      'Choose and add',
+  'Escolher e verificar':
+      'Choose and check',
+  'Em inglês: os botões das janelas «Juntar listas» já aparecem traduzidos.':
+      'In English: the buttons in the “Add lists” windows are now translated.',
 };
