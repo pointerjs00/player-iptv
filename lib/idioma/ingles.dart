@@ -3341,4 +3341,8 @@ const textosIngles = <String, String>{
       'The end of the check is easy to see: the card turns green, and there is a notice if you are further down in the Manager.',
   'A verificação em curso não muda: o que marcares vale para a próxima.':
       'The current check doesn’t change: what you tick applies to the next one.',
+  'Na TV, os cartões de «Ver já» já mostram uma imagem do canal, também nas boxes com pouca memória ou ocupadas a verificar.':
+      'On TV, the “Watch now” cards now show a picture of the channel, even on boxes with little memory or busy checking.',
+  'Gestor: «Mudar fontes» está sempre no cartão, também durante e depois de «Atualizar tudo». A meio, o que marcares vale para a próxima.':
+      'Manager: “Change sources” is always on the card, also during and after “Update everything”. Halfway through, what you tick applies to the next one.',
 };

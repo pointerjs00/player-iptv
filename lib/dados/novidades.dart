@@ -19,6 +19,10 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.50', '2026-12-25', [
+    'Na TV, os cartões de «Ver já» já mostram uma imagem do canal, também nas boxes com pouca memória ou ocupadas a verificar.',
+    'Gestor: «Mudar fontes» está sempre no cartão, também durante e depois de «Atualizar tudo». A meio, o que marcares vale para a próxima.',
+  ]),
   Novidades('1.0.49', '2026-12-25', [
     'Gestor: cada filtro tem uma caixa que marca as listas desse estado. Marca «Funcionam», junta «Inconclusivas» e tira à mão as que não queres.',
     'Gestor: os botões de baixo agem só nas listas marcadas e dizem quantas são. Sem nada marcado, propõem enviar as que funcionam.',
