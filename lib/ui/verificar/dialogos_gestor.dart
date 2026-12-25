@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../dados/biblioteca.dart';
 import '../design/design.dart';
 import '../../idioma/idioma.dart';
+import '../../modelo/conta.dart' show chave;
 
 /// Um cartão de escolha única (como um botão de rádio): o título, a descrição e a marca de escolhido.
 class _CartaoEscolha extends StatelessWidget {
@@ -74,97 +75,162 @@ String textoResultadoEnvio(int n, ResumoEnvio r, {int aDecorrer = 0}) {
   return '$enviadas · $mudou$falta';
 }
 
-/// "Enviar n listas para Ver TV": como — adicionar, ou substituir (e o que manter das que já lá
-/// estão, com filtros que se ligam e desligam). `falham`: quantas delas não funcionam (a janela
-/// avisa). Devolve o modo e o que manter (vazio ao adicionar, ou ao substituir sem manter nada);
-/// null = cancelado.
-Future<(ModoEnvio, Set<ManterAoSubstituir>)?> perguntarEnvio(BuildContext context, {required int n, int falham = 0}) =>
-    abrirJanela<(ModoEnvio, Set<ManterAoSubstituir>)>(context, (_) => _DialogoEnvio(n: n, falham: falham));
+/// «Enviar n listas para Ver TV»: o que acontece às que já lá estão. Cada cartão diz com quantas listas
+/// Ver TV fica, e carregar nele envia logo; «Escolher as que saem» deixa decidir uma a uma. Devolve os
+/// ids das que saem (vazio: não sai nenhuma); null = cancelado.
+Future<Set<String>?> perguntarEnvio(BuildContext context, {required List<Lista> enviar, required List<Lista> emVerTv}) =>
+    abrirJanela<Set<String>>(context, (_) => _DialogoEnvio(enviar: enviar, emVerTv: emVerTv));
 
 class _DialogoEnvio extends StatefulWidget {
-  const _DialogoEnvio({required this.n, required this.falham});
-  final int n, falham;
+  const _DialogoEnvio({required this.enviar, required this.emVerTv});
+  final List<Lista> enviar, emVerTv;
 
   @override
   State<_DialogoEnvio> createState() => _DialogoEnvioState();
 }
 
 class _DialogoEnvioState extends State<_DialogoEnvio> {
-  var _substituir = false;
-  // «Nenhuma» é o conjunto vazio: ligá-lo desliga os outros; desligar o último volta a ligá-lo
-  final _manter = {ManterAoSubstituir.favoritas};
+  late final _chaves = {for (final l in widget.enviar) chave(l.conta)};
 
-  void _alternar(ManterAoSubstituir m) => setState(() {
-        if (!_manter.remove(m)) _manter.add(m);
-      });
+  /// As de Ver TV que não estão a ser enviadas (só essas podem sair), as que falharam primeiro.
+  late final _outras = [
+    for (final e in const [EstadoLista.naoFunciona, EstadoLista.inconclusiva, EstadoLista.porVerificar, EstadoLista.funciona])
+      for (final l in widget.emVerTv) if (estadoDe(l) == e && !_chaves.contains(chave(l.conta))) l,
+  ];
+  late final _repetidas = widget.emVerTv.length - _outras.length;
+  late final _novas = _chaves.length - _repetidas;
 
-  String get _descricaoSubstituir {
-    final partes = [
-      if (_manter.contains(ManterAoSubstituir.favoritas)) tr('as favoritas'),
-      if (_manter.contains(ManterAoSubstituir.funcionam)) tr('as que funcionam'),
-      if (_manter.contains(ManterAoSubstituir.inconclusivas)) tr('as inconclusivas'),
-    ];
-    if (partes.isEmpty) return tr('Ver TV fica só com estas.');
-    final juntas = partes.length == 1
-        ? partes.single
-        : tr('{0} e {1}', [partes.take(partes.length - 1).join(', '), partes.last]);
-    return tr('Ver TV fica com estas e com {0}.', [juntas]);
+  /// A escolher uma a uma: as que saem.
+  Set<String>? _saem;
+
+  Set<String> _ids(bool Function(Lista l) sai) => {for (final l in _outras) if (sai(l)) l.id};
+
+  int _ficaCom(Set<String> saem) => widget.emVerTv.length + _novas - saem.length;
+
+  Widget _cartao(String titulo, String explicacao, Set<String> saem, {required bool primeiro}) {
+    final tv = ecraTv(context), telemovel = ecraTelemovel(context);
+    final n = _ficaCom(saem);
+    final numero = Text('$n',
+        style: TextStyle(
+            fontFamily: Tokens.letraTitulos,
+            fontSize: telemovel ? 40 : tv ? 60 : 56,
+            height: 1,
+            fontWeight: FontWeight.w600,
+            color: Tokens.texto));
+    final fraco = TextStyle(color: Tokens.texto2, fontSize: tv ? 16 : 13.5, height: 1.35);
+    final nome = Text(titulo, style: TextStyle(fontSize: tv ? 19 : 16, fontWeight: FontWeight.w600, color: Tokens.texto));
+    final contas = Wrap(spacing: Tokens.e12, children: [
+      if (_novas > 0)
+        Text(_novas == 1 ? tr('entra 1') : tr('entram {0}', [_novas]), style: fraco.copyWith(color: Tokens.ok)),
+      if (saem.isNotEmpty)
+        Text(saem.length == 1 ? tr('sai 1') : tr('saem {0}', [saem.length]), style: fraco.copyWith(color: Tokens.mau)),
+      if (_novas == 0 && saem.isEmpty) Text(tr('já lá estão todas'), style: fraco),
+    ]);
+    return Semantics(
+      button: true,
+      label: '$titulo. ${tr('Ver TV fica com {0}', [_listas(n)])}',
+      child: CartaoModerno(
+        autofocus: primeiro,
+        escalaFoco: 1.03,
+        raio: 18,
+        onTap: () => Navigator.pop(context, saem),
+        child: telemovel
+            ? Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    nome, const SizedBox(height: 2), Text(explicacao, style: fraco), const SizedBox(height: 4), contas]),
+                ),
+                const SizedBox(width: Tokens.e12),
+                Column(children: [numero, Text(n == 1 ? tr('lista') : tr('listas'), style: fraco)]),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                nome,
+                const SizedBox(height: Tokens.e16),
+                numero,
+                const SizedBox(height: 2),
+                Text(n == 1 ? tr('lista em Ver TV') : tr('listas em Ver TV'), style: fraco),
+                const SizedBox(height: Tokens.e8),
+                contas,
+                const SizedBox(height: Tokens.e8),
+                Text(explicacao, style: fraco),
+              ]),
+      ),
+    );
   }
+
+  List<Widget> _cartoes() {
+    final falhadas = _ids((l) => estadoDe(l) == EstadoLista.naoFunciona && !l.favorita);
+    final semFavoritas = _ids((l) => !l.favorita);
+    return [
+      _cartao(tr('Juntar às que tenho'), tr('Não sai nenhuma e as repetidas não se duplicam.'), const {}, primeiro: true),
+      // só as escolhas que mudam alguma coisa
+      if (falhadas.isNotEmpty && falhadas.length < semFavoritas.length)
+        _cartao(tr('Trocar as que falharam'), tr('Saem as que deixaram de funcionar. As favoritas ficam.'), falhadas,
+            primeiro: false),
+      if (semFavoritas.isNotEmpty)
+        _cartao(tr('Ficar só com estas'),
+            _outras.any((l) => l.favorita) ? tr('Saem todas as outras, menos as favoritas.') : tr('Saem todas as outras.'),
+            semFavoritas, primeiro: false),
+    ];
+  }
+
+  Widget _umaAUma(Set<String> saem) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, l) in _outras.indexed)
+          OpcaoJanela(
+            key: ValueKey('fica-${l.id}'),
+            autofocus: i == 0,
+            titulo: l.nomeVisto,
+            explicacao: '${saem.contains(l.id) ? tr('Sai') : tr('Fica')} · ${estadoDe(l).rotulo}',
+            icone: l.favorita ? const Icon(Icons.star_rounded, size: 18, color: Tokens.aviso) : null,
+            valor: !saem.contains(l.id),
+            aoMudar: (v) => setState(() => v ? saem.remove(l.id) : saem.add(l.id)),
+          ),
+      ]);
 
   @override
   Widget build(BuildContext context) {
-    final n = widget.n;
+    final n = widget.enviar.length, saem = _saem;
+    final falham = widget.enviar.where((l) => estadoDe(l) == EstadoLista.naoFunciona).length;
+    if (saem != null) {
+      return Janela(
+        key: const ValueKey('uma-a-uma'),
+        titulo: tr('O que fica em Ver TV?'),
+        explicacao: '${tr('Desmarca as que queres tirar.')} ${tr('Ver TV fica com {0}', [_listas(_ficaCom(saem))])}.',
+        acoes: [
+          TextButton(onPressed: () => setState(() => _saem = null), child: Text(tr('Voltar atrás'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, saem),
+            child: Text(saem.isEmpty ? tr('Enviar {0}', [_listas(n)]) : tr('Enviar {0} e tirar {1}', [n, saem.length])),
+          ),
+        ],
+        child: _umaAUma(saem),
+      );
+    }
+    final cartoes = _cartoes();
+    final telemovel = ecraTelemovel(context);
     return Janela(
+      key: const ValueKey('cartoes'),
       titulo: tr('Enviar {0} para Ver TV', [_listas(n)]),
-      explicacao: widget.falham == 0
+      largura: 300.0 * cartoes.length.clamp(2, 3),
+      explicacao: falham == 0
           ? null
-          : widget.falham == 1
-              ? tr('Uma destas não funciona. Escolhe o filtro «Funcionam» para enviar só as boas.')
-              : tr('{0} destas não funcionam. Escolhe o filtro «Funcionam» para enviar só as boas.', [widget.falham]),
+          : falham == 1
+              ? tr('Atenção: 1 das que marcaste não funciona.')
+              : tr('Atenção: {0} das que marcaste não funcionam.', [falham]),
       acoes: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
-        FilledButton(
-          onPressed: () => Navigator.pop(context,
-              _substituir ? (ModoEnvio.substituir, {..._manter}) : (ModoEnvio.adicionar, <ManterAoSubstituir>{})),
-          child: Text(tr('Enviar {0}', [_listas(n)])),
-        ),
+        if (_outras.isNotEmpty)
+          OutlinedButton(onPressed: () => setState(() => _saem = {}), child: Text(tr('Escolher as que saem'))),
       ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _CartaoEscolha(
-          autofocus: true,
-          icone: Icons.playlist_add_rounded,
-          titulo: tr('Adicionar às listas de Ver TV'),
-          descricao: tr('As que já lá estão ficam. Repetidas não se duplicam.'),
-          escolhido: !_substituir,
-          aoEscolher: () => setState(() => _substituir = false),
-        ),
-        const SizedBox(height: Tokens.e8),
-        _CartaoEscolha(
-          icone: Icons.delete_sweep_outlined,
-          titulo: tr('Substituir as listas de Ver TV'),
-          descricao: _descricaoSubstituir,
-          escolhido: _substituir,
-          aoEscolher: () => setState(() => _substituir = true),
-        ),
-        if (_substituir) ...[
-          const SizedBox(height: Tokens.e12),
-          Text(tr('Das listas que já estão em Ver TV, manter:'), style: const TextStyle(fontWeight: FontWeight.w500)),
-          const SizedBox(height: Tokens.e8),
-          Wrap(spacing: Tokens.e8, runSpacing: Tokens.e8, children: [
-            FilterChip(
-              label: Text(tr('Nenhuma')),
-              selected: _manter.isEmpty,
-              onSelected: (_) => setState(_manter.clear),
-            ),
-            for (final (m, rotulo) in [
-              (ManterAoSubstituir.favoritas, tr('Favoritas')),
-              (ManterAoSubstituir.funcionam, tr('As que funcionam')),
-              (ManterAoSubstituir.inconclusivas, tr('As inconclusivas')),
+      child: telemovel
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (i, c) in cartoes.indexed) ...[if (i > 0) const SizedBox(height: Tokens.e8), c],
             ])
-              FilterChip(label: Text(rotulo), selected: _manter.contains(m), onSelected: (_) => _alternar(m)),
-          ]),
-        ],
-      ]),
+          : IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final (i, c) in cartoes.indexed) ...[if (i > 0) const SizedBox(width: Tokens.e12), Expanded(child: c)],
+              ]),
+            ),
     );
   }
 }

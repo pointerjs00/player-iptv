@@ -344,8 +344,11 @@ enum ManterAoSubstituir { favoritas, funcionam, inconclusivas }
 
 /// O que um envio para o Player mudou.
 class ResumoEnvio {
-  const ResumoEnvio({this.adicionadas = 0, this.atualizadas = 0, this.removidas = 0});
+  const ResumoEnvio({this.adicionadas = 0, this.atualizadas = 0, this.removidas = 0, this.desfazer});
   final int adicionadas, atualizadas, removidas;
+
+  /// Põe as listas como estavam antes do envio: saem as que entraram e voltam as que saíram.
+  final Future<void> Function()? desfazer;
 }
 
 class Biblioteca extends ChangeNotifier implements ColecaoListas {
@@ -601,11 +604,11 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
   /// Recebe as listas enviadas pelo Gestor. Ao substituir, as listas do Player que não foram
   /// enviadas e não pertencem a nenhum dos filtros de [manter] saem (com os favoritos e a cache
   /// de canais). As enviadas que já existiam (pela chave) ficam com o resultado do Gestor e
-  /// continuam favoritas se já o eram.
+  /// continuam favoritas se já o eram. Com [tirar] (ids), saem essas e mais nenhuma, seja qual for o modo.
   Future<ResumoEnvio> receber(Iterable<Lista> doGestor, ModoEnvio modo,
-      {Set<ManterAoSubstituir> manter = const {}, Future<File?> Function(String idGestor)? canaisDe}) async {
+      {Set<ManterAoSubstituir> manter = const {}, Set<String>? tirar, Future<File?> Function(String idGestor)? canaisDe}) async {
     final enviadas = {for (final l in doGestor) chave(l.conta): l};
-    bool mantem(Lista l) => switch (modo) {
+    bool mantem(Lista l) => tirar != null ? !tirar.contains(l.id) : switch (modo) {
           ModoEnvio.adicionar => true,
           ModoEnvio.substituir => (manter.contains(ManterAoSubstituir.favoritas) && l.favorita) ||
               (manter.contains(ManterAoSubstituir.funcionam) && l.ultima?.estado == 'funciona') ||
@@ -616,6 +619,7 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
     final antes = List.of(_listas);
     final antesDe = {for (final l in _listas) l: (l.ultima, l.origem)};
     final sair = [for (final l in _listas) if (!enviadas.containsKey(chave(l.conta)) && !mantem(l)) l];
+    final novas = <String>{};
     _listas.removeWhere(sair.contains);
     final porChave = {for (final l in _listas) chave(l.conta): l};
     var adicionadas = 0, atualizadas = 0;
@@ -626,7 +630,9 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
       final origem = g.origem?.tipo == TipoOrigem.verTv ? null : g.origem;
       existente?.origem ??= origem;
       if (existente == null) {
-        _listas.add(Lista(id: _novoId(), ordem: proxima++, conta: g.conta, ultima: g.ultima, origem: origem));
+        final nova = Lista(id: _novoId(), ordem: proxima++, conta: g.conta, ultima: g.ultima, origem: origem);
+        _listas.add(nova);
+        novas.add(nova.id);
         adicionadas++;
       } else if (g.ultima != null && !_mesmoResultado(existente.ultima, g.ultima!)) {
         existente.ultima = g.ultima;
@@ -645,13 +651,10 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
       notifyListeners();
       rethrow;
     }
+    // os canais das que saíram guardam-se até ao próximo envio (ou à próxima abertura), para o «Desfazer»
+    if (sair.isNotEmpty) await _limparRetirados();
     for (final l in sair) {
-      try {
-        final f = _ficheiroCanais(l.id);
-        if (await f.exists()) await f.delete();
-      } on FileSystemException {
-        // uma cache que não se apaga já não é usada (o id não volta a existir)
-      }
+      await _mudarCanais(_ficheiroCanais(l.id), _ficheiroRetirado(l.id));
     }
     if (canaisDe != null) {
       final ids = {for (final l in _listas) chave(l.conta): l.id};
@@ -660,7 +663,21 @@ class Biblioteca extends ChangeNotifier implements ColecaoListas {
       }
       aoReceberCanais?.call();
     }
-    return ResumoEnvio(adicionadas: adicionadas, atualizadas: atualizadas, removidas: sair.length);
+    Future<void> desfazer() async {
+      _listas.removeWhere((l) => novas.contains(l.id));
+      for (final (i, l) in antes.indexed) {
+        if (!sair.contains(l)) continue;
+        // a mesma conta pode ter voltado a entrar entretanto: fica a antiga, que tem os favoritos
+        _listas.removeWhere((x) => chave(x.conta) == chave(l.conta));
+        _listas.insert(min(i, _listas.length), l);
+      }
+      for (final l in sair) {
+        await _mudarCanais(_ficheiroRetirado(l.id), _ficheiroCanais(l.id));
+      }
+      await guardar();
+    }
+
+    return ResumoEnvio(adicionadas: adicionadas, atualizadas: atualizadas, removidas: sair.length, desfazer: desfazer);
   }
 
   /// Muda para a cache de `id` os canais que a verificação leu, a não ser que os de cá sejam mais

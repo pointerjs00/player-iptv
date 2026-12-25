@@ -366,6 +366,15 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **O que está mal hoje:** o cartão do fim é quase igual ao de «a verificar» (`cartao_rotina.dart`: só a linha passa a «Pronto»); com o Gestor à vista não há aviso nenhum (`_noGestor`, em `tela_principal.dart`), nem para quem desceu até às listas; «Enviar para Ver TV» sem nada marcado leva todas, também as que não funcionam; a janela (`_DialogoEnvio`, em `dialogos_gestor.dart`) pergunta «Adicionar/Substituir» sem dizer quais entram, ficam e saem.
 
-**Proposta (maquete em `docs/maquete-fim-verificacao.html`):** cartão verde «Verificação terminada» com uma ação principal; aviso preso no topo para quem está mais abaixo; um ecrã «O que fica em Ver TV?» com três escolhas rápidas (juntar, trocar as que falharam, ficar só com estas), marcas lista a lista, o resultado sempre à vista e «Desfazer».
+**O que o João decidiu:** da maquete (`docs/maquete-fim-verificacao.html`) ficou o cartão do fim; em vez do ecrã com duas colunas quis «um toque e já está» (três cartões) e que, no Gestor, fosse mais intuitivo marcar as listas, por estado ou uma a uma.
 
-**Estado:** só maquete; nada mudou em `lib/`. **Próximo passo:** esperar que o João a aprove; depois passar para a app (falta em `biblioteca.receber` aceitar os ids a manter e devolver o «Desfazer»).
+- [x] A caixa marca, o nome mostra: cada filtro (`_FiltroMarca`, em `tela_gestor.dart`) tem uma caixa que marca as listas desse estado; os estados somam-se. Saiu o botão «Marcar todas» (é a caixa de «Todas»).
+- [x] A barra age só no que está marcado e diz quantas são; sem nada marcado propõe um passo (`_sugestao`: enviar as que funcionam ou verificar as que faltam). «Remover» já não aparece sem marcar.
+- [x] Janela de envio (`_DialogoEnvio`): três cartões com o total com que Ver TV fica; «Escolher as que saem» é uma a uma. `Biblioteca.receber` aceita `tirar` e devolve `desfazer`.
+- [x] Fim da verificação: cartão verde «Verificação terminada» (`_fim`, em `cartao_rotina.dart`) e aviso com «Ver resultado» para quem está mais abaixo (`_aoMudarMomento`).
+
+**Decisão minha:** o botão do cartão passou a abrir a mesma janela quando Ver TV já tem listas.
+
+**Estado (25/12):** em commit, sem push. Suite 2235/2235, edição de partilha 12/12, `analyze` limpo. Visto em imagens nos três formatos, a correr no Windows. Por provar: box e telemóvel a sério.
+
+**Próximo passo:** esperar pela opinião do João; com pedido dele, 1.0.49 (novidades com inglês, `pubspec.yaml` `1.0.49+50`) e push.

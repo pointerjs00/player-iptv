@@ -33,19 +33,23 @@ void main() {
       // (de raiz: um transbordo só se diz uma vez por cada linha)
       await t.pumpWidget(const SizedBox());
       await a.abrir(t, largura: l, altura: 900);
-      final e = t.takeException();
-      expect(e, isNull, reason: 'largura $l $e');
-      expect(t.getSize(find.byKey(const Key('alvo'))).width, greaterThan(110), reason: 'largura $l');
+      for (final marcada in [false, true]) {
+        if (marcada) await tocar(t, find.byKey(const Key('marcar-todas')));
+        final e = t.takeException();
+        expect(e, isNull, reason: 'largura $l $e');
+        expect(t.getSize(find.byKey(const Key('alvo'))).width, greaterThan(90), reason: 'largura $l');
+      }
     }
   });
 
-  testWidgets('com as ações desligadas, a barra diz porquê', (t) async {
+  testWidgets('sem nada marcado, a barra diz o que fazer e não deixa apagar', (t) async {
     final a = await ApoioGestor.criar(t, gestor: {'boa1': 'funciona'});
     await a.abrir(t);
     await tocar(t, find.byKey(const ValueKey('filtro-Não funcionam')));
     expect(t.widget<Text>(find.byKey(const Key('alvo'))).data,
-        'Nenhuma lista aqui. Muda de filtro ou marca listas para usar estas ações.');
-    expect(t.widget<ButtonStyleButton>(_barra('remover')).onPressed, isNull);
+        'Marca as listas que queres: por estado, por servidor ou uma a uma.');
+    expect(_barra('remover'), findsNothing);
+    expect(find.byKey(const Key('sugestao')), findsNothing, reason: 'aqui não há boas nem por verificar');
   });
 
   testWidgets('no computador, o botão direito abre o menu junto do rato', (t) async {

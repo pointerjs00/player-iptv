@@ -3249,4 +3249,84 @@ const textosIngles = <String, String>{
       'Choose and check',
   'Em inglês: os botões das janelas «Juntar listas» já aparecem traduzidos.':
       'In English: the buttons in the “Add lists” windows are now translated.',
+  ' em {0}':
+      ' in {0}',
+  '1 ainda não está em Ver TV.':
+      '1 is not in Watch TV yet.',
+  '{0} ainda não estão em Ver TV.':
+      '{0} are not in Watch TV yet.',
+  '1 lista funciona':
+      '1 list works',
+  '{0} listas funcionam':
+      '{0} lists work',
+  'nenhuma lista funciona':
+      'no list works',
+  '1 lista funciona, de {0} verificadas':
+      '1 list works, out of {0} checked',
+  '{0} listas funcionam, de {1} verificadas':
+      '{0} lists work, out of {1} checked',
+  'Atenção: 1 das que marcaste não funciona.':
+      'Note: 1 of the lists you ticked does not work.',
+  'Atenção: {0} das que marcaste não funcionam.':
+      'Note: {0} of the lists you ticked do not work.',
+  'Desmarca as que queres tirar.':
+      'Untick the ones you want to remove.',
+  'Marcar':
+      'Tick',
+  'Desmarcar':
+      'Untick',
+  'Enviar {0} e tirar {1}':
+      'Send {0} and remove {1}',
+  'Escolher as que saem':
+      'Choose which to remove',
+  'Fica':
+      'Stays',
+  'Sai':
+      'Goes',
+  'Ficar só com estas':
+      'Keep only these',
+  'Juntar às que tenho':
+      'Add to what I have',
+  'Trocar as que falharam':
+      'Replace the failed ones',
+  'Já estão em Ver TV.':
+      'They are already in Watch TV.',
+  'Marca as listas que queres: por estado, por servidor ou uma a uma.':
+      'Tick the lists you want: by status, by server or one by one.',
+  'Não sai nenhuma e as repetidas não se duplicam.':
+      'Nothing is removed and repeated lists are not duplicated.',
+  'O que fica em Ver TV?':
+      'What stays in Watch TV?',
+  'Saem as que deixaram de funcionar. As favoritas ficam.':
+      'The ones that stopped working are removed. Favourites stay.',
+  'Saem todas as outras, menos as favoritas.':
+      'All the others are removed, except favourites.',
+  'Saem todas as outras.':
+      'All the others are removed.',
+  'Ver TV fica com {0}':
+      'Watch TV will have {0}',
+  'Ver resultado':
+      'See result',
+  'Verificar a que falta':
+      'Check the remaining one',
+  'Verificar as {0} que faltam':
+      'Check the {0} remaining',
+  'Voltar atrás':
+      'Go back',
+  'entra 1':
+      '1 added',
+  'entram {0}':
+      '{0} added',
+  'sai 1':
+      '1 removed',
+  'saem {0}':
+      '{0} removed',
+  'já lá estão todas':
+      'all already there',
+  'lista em Ver TV':
+      'list in Watch TV',
+  'listas em Ver TV':
+      'lists in Watch TV',
+  'Ainda não estão em Ver TV.':
+      'They are not in Watch TV yet.',
 };

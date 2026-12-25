@@ -606,7 +606,11 @@ void main() {
       final vistos = <String>{};
       expect(await _semRealceAoPercorrer(t, 24, vistos: vistos), isEmpty);
       expect(vistos.join(' / '), allOf(contains('Atualizar tudo'), contains('Ficheiro'), contains('Funcionam 0'),
-          contains('x.com'), contains('Enviar para Ver TV'), contains('Remover')));
+          contains('x.com'), contains('Verificar a que falta')));
+      await t.tap(find.byKey(const Key('marcar-todas')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(await _semRealceAoPercorrer(t, 24, vistos: vistos), isEmpty);
+      expect(vistos.join(' / '), allOf(contains('Enviar 1 para Ver TV'), contains('Remover')));
       for (final (abrir, dentro) in [
         (find.text('Escrever ou colar'), ['Portal MAC', '[campo', 'Juntar e verificar']),
         (find.text('Mudar fontes'), ['As de Ver TV', 'Hoje', 'Enviar também as inconclusivas']),

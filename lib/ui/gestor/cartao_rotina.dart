@@ -156,7 +156,9 @@ class CartaoRotinaState extends State<CartaoRotina> {
           final telemovel = ecraTelemovel(context);
           final placar = _placar(m);
           final Widget cabeca;
-          if (placar != null) {
+          if (m == MomentoRotina.fim) {
+            cabeca = _fim();
+          } else if (placar != null) {
             cabeca = placar;
           } else {
             final (titulo, linhas) = _titulo(m);
@@ -184,6 +186,8 @@ class CartaoRotinaState extends State<CartaoRotina> {
           final avisos = _avisos(m);
           return SuperficieVidro(
             padding: EdgeInsets.all(telemovel ? Tokens.e16 : 20),
+            // acabou: o cartão todo muda de cor
+            cor: m == MomentoRotina.fim ? _fundoFim : Tokens.cartao,
             child: LayoutBuilder(builder: (context, caixa) {
               // os botões ao lado do texto quando lhe deixam espaço que chegue
               final aoLado = caixa.maxWidth >= 900 || (caixa.maxWidth >= 640 && acoes.length <= 2);
@@ -338,6 +342,57 @@ class CartaoRotinaState extends State<CartaoRotina> {
         _ => false,
       };
 
+  static const _fundoFim = Color(0xFF0C3230);
+
+  /// O fim, que não se confunde com o meio: o visto, o que aconteceu e quantas funcionam.
+  Widget _fim() {
+    final telemovel = ecraTelemovel(context), tv = ecraTv(context);
+    final f = _r.funcionam, porEnviar = _r.porEnviar.length;
+    final (modelo, valor) = _tempo(MomentoRotina.fim);
+    final acabou = !_r.naMeta && !_r.aInsistir;
+    final d = _r.demorou;
+    final titulo = acabou ? tr('Verificação terminada') : modelo.replaceFirst('{0}', valor);
+    final lado = telemovel ? 44.0 : tv ? 64.0 : 58.0;
+    return Semantics(
+      liveRegion: true,
+      child: Row(children: [
+        Container(
+          width: lado,
+          height: lado,
+          decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle),
+          child: Icon(Icons.check_rounded, size: lado * .68, color: const Color(0xFF06281D)),
+        ),
+        SizedBox(width: telemovel ? Tokens.e12 : 20),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titulo,
+                key: const Key('titulo-fim'),
+                style: TextStyle(
+                    fontFamily: Tokens.letraTitulos,
+                    fontSize: telemovel ? 23 : tv ? 32 : 30,
+                    height: 1.15,
+                    fontWeight: FontWeight.w600,
+                    color: Tokens.texto)),
+            const SizedBox(height: 4),
+            Text(
+                [
+                  '${f == 1 ? tr('1 lista funciona, de {0} verificadas', [_r.feitas]) : tr('{0} listas funcionam, de {1} verificadas', [f, _r.feitas])}'
+                      '${acabou && d != null && d.inSeconds >= 10 ? tr(' em {0}', [tempoCurto(d)]) : ''}.',
+                  if (porEnviar > 0)
+                    porEnviar == f && f > 1
+                        ? tr('Ainda não estão em Ver TV.')
+                        : porEnviar == 1 ? tr('1 ainda não está em Ver TV.') : tr('{0} ainda não estão em Ver TV.', [porEnviar])
+                  else if (f > 0)
+                    tr('Já estão em Ver TV.'),
+                ].join(' '),
+                key: const Key('resumo-fim'),
+                style: TextStyle(fontSize: telemovel ? 15 : tv ? 18 : 16, height: 1.35, color: Tokens.texto2)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
   /// A linha do tempo: um texto e o valor que nele se destaca.
   (String, String) _tempo(MomentoRotina m) {
     final (Duration, bool)? e;
@@ -351,10 +406,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
         if (_r.aInsistir) {
           return (_r.porVerificar == 1 ? tr('{0}, só falta 1 difícil') : tr('{0}, só faltam as difíceis'), tr('Pronto'));
         }
-        final d = _r.demorou;
-        return d == null || d.inSeconds < 10
-            ? ('{0}', tr('Pronto'))
-            : (tr('{0}, em {1}', ['{0}', tempoCurto(d)]), tr('Pronto'));
+        return ('{0}', tr('Pronto'));
       default:
         e = _r.estimativa;
     }
@@ -385,15 +437,10 @@ class CartaoRotinaState extends State<CartaoRotina> {
               [_r.funcionam, _r.porVerificar]);
         }
         if (_r.aPedido) {
-          return [
-            _r.porEnviar.isEmpty
-                ? tr('As que funcionam estão em Ver TV.')
-                : tr('Abre-as em «Ver já» ou envia-as para Ver TV.'),
-            if (_r.aInsistir)
-              _r.porVerificar == 1
-                  ? tr('Falta 1 lista difícil. A app continua a tentar sozinha.')
-                  : tr('Faltam {0} listas difíceis. A app continua a tentar sozinha.', [_r.porVerificar]),
-          ].join(' ');
+          if (!_r.aInsistir) return '';
+          return _r.porVerificar == 1
+              ? tr('Falta 1 lista difícil. A app continua a tentar sozinha.')
+              : tr('Faltam {0} listas difíceis. A app continua a tentar sozinha.', [_r.porVerificar]);
         }
         return [_resumo(), if (_r.aInsistir) _aInsistir(_r.porVerificar)].where((t) => t.isNotEmpty).join(' ');
       case MomentoRotina.aVerificar || MomentoRotina.aMao:

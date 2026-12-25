@@ -38,7 +38,7 @@ class _DestaqueDeslizanteState extends State<DestaqueDeslizante> {
     if (raiz == null) return null;
     Element? achado;
     void procurar(Element e) {
-      if (achado != null) return;
+      if (achado != null || e.widget is ForaDoDestaque) return;
       if (e.widget is Material) {
         achado = e;
       } else {
@@ -104,6 +104,15 @@ class _DestaqueDeslizanteState extends State<DestaqueDeslizante> {
       ),
     ]);
   }
+}
+
+/// Uma parte de um item que o destaque não cobre (a caixa que marca, ao lado do nome do filtro).
+class ForaDoDestaque extends StatelessWidget {
+  const ForaDoDestaque({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// O destaque dos filtros: azul cheio, à forma dos chips.

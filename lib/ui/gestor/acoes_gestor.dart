@@ -74,8 +74,8 @@ class AcoesGestor {
     rotina.verificarPedidas(novas);
   }
 
-  /// As que estão a ser verificadas ficam de fora (a mensagem final diz quantas são). A janela só
-  /// pergunta como (adicionar ou substituir); depois corre como tarefa.
+  /// As que estão a ser verificadas ficam de fora (a mensagem final diz quantas são). A janela
+  /// só pergunta o que acontece às que já lá estão; depois corre como tarefa.
   Future<void> enviar(BuildContext context, List<Lista> listas) async {
     (List<Lista>, int) ponto() {
       final ls = _atuais(listas);
@@ -87,25 +87,32 @@ class AcoesGestor {
     final falham = prontas.where((l) => estadoDe(l) == EstadoLista.naoFunciona).length;
     // Ver TV vazio e todas a funcionar (ou por saber): não há nada a escolher
     if (biblioteca.listas.isEmpty && falham == 0) return enviarJa(context, prontas, aDecorrer: emCurso);
-    final escolha = await perguntarEnvio(context, n: prontas.length, falham: falham);
-    if (escolha == null || !context.mounted) return;
+    final tirar = await perguntarEnvio(context, enviar: prontas, emVerTv: biblioteca.listas);
+    if (tirar == null || !context.mounted) return;
     // o estado pode ter mudado com a janela aberta: conta-se de novo
     final (enviar, aDecorrer) = ponto();
     if (enviar.isEmpty) return _aviso(context, tr('Já não há listas para enviar.'));
-    enviarJa(context, enviar, modo: escolha.$1, manter: escolha.$2, aDecorrer: aDecorrer);
+    enviarJa(context, enviar, tirar: tirar, aDecorrer: aDecorrer);
   }
 
-  void enviarJa(BuildContext context, List<Lista> listas,
-      {ModoEnvio modo = ModoEnvio.adicionar, Set<ManterAoSubstituir> manter = const {}, int aDecorrer = 0}) {
+  /// `tirar`: as (ids) que saem de Ver TV no mesmo passo; saindo alguma, o aviso final deixa desfazer.
+  void enviarJa(BuildContext context, List<Lista> listas, {Set<String> tirar = const {}, int aDecorrer = 0}) {
     final n = listas.length;
-    tarefas.iniciar(
+    late final Tarefa tarefa;
+    tarefa = tarefas.iniciar(
       tr('Enviar {0} para Ver TV', [nListas(n)]),
       (p) async {
         final ResumoEnvio r;
         try {
-          r = await biblioteca.receber(listas, modo, manter: manter, canaisDe: area.canaisGuardados);
+          r = await biblioteca.receber(listas, ModoEnvio.adicionar, tirar: tirar, canaisDe: area.canaisGuardados);
         } catch (e) {
           throw ErroTarefa(tr('Não foi possível enviar ({0}). As listas de Ver TV não mudaram.', [descreverErro(e)]));
+        }
+        if (r.removidas > 0) {
+          tarefa
+            ..rotuloAcao = tr('Desfazer')
+            ..acaoUtil = null
+            ..aoAcao = () => unawaited(r.desfazer!().catchError((_) {}));
         }
         return textoResultadoEnvio(n, r, aDecorrer: aDecorrer);
       },

@@ -187,7 +187,7 @@ ThemeData temaApp({bool realceFoco = true}) {
     segmentedButtonTheme: realceFoco ? SegmentedButtonThemeData(style: _focoBotao(_bordaFoco)) : null,
     // o mesmo objeto nos dois temas: o ChipThemeData.lerp falha com um side que resolve a null
     // (só não interpola se for idêntico); o resolvedor já vê o modo de realce
-    chipTheme: _temaChips,
+    chipTheme: temaChips,
     tabBarTheme: TabBarThemeData(
       overlayColor: realceFoco ? _seFocado(_fundoFoco) : null,
       dividerColor: Colors.transparent,
@@ -217,7 +217,7 @@ ThemeData temaApp({bool realceFoco = true}) {
 }
 
 const _bordaFoco = Realce.borda;
-final _temaChips = ChipThemeData(
+final temaChips = ChipThemeData(
   side: WidgetStateBorderSide.resolveWith(
       (s) => _focoVisivel(s) ? _bordaFoco : const BorderSide(color: Tokens.bordaVidro)),
   backgroundColor: Tokens.vidro,

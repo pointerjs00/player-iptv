@@ -19,9 +19,12 @@ import '../conteudo/opcoes_conteudo.dart' show OkMantido;
 import '../design/barra_teclas.dart';
 import '../design/design.dart';
 import '../design/dica_ecra.dart';
+import '../design/mensagens.dart';
 import '../navegacao_blocos.dart';
 import '../poupanca_dados.dart';
 import '../principal/tela_principal.dart';
+import '../realce_foco.dart';
+import '../tema.dart' show temaChips;
 import 'acoes_gestor.dart';
 import 'avisos_juntos.dart';
 import 'cartao_rotina.dart';
@@ -110,6 +113,36 @@ enum _Acao { verificar, cancelar, enviar, guardar, remover }
 class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerProviderStateMixin {
   late var _acoes = _criarAcoes();
 
+  /// Acabou enquanto se estava mais abaixo, com o cartão fora da vista: um aviso leva lá.
+  late MomentoRotina _momento;
+
+  void _aoMudarMomento() {
+    final m = momentoDe(_r, _s), antes = _momento;
+    _momento = m;
+    if (m == antes || (m != MomentoRotina.fim && m != MomentoRotina.semNada)) return;
+    if (antes != MomentoRotina.aVerificar && antes != MomentoRotina.aMao) return;
+    if (!mounted || !_rolar.hasClients || _rolar.offset < 160) return;
+    if (context.getInheritedWidgetOfExactType<SeccaoAtual>()?.seccao != Seccao.gestor) return;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
+    final n = _r.funcionam;
+    mostrarMensagem(
+        context,
+        '${tr('Verificação terminada')}: ${n == 0 ? tr('nenhuma lista funciona') : n == 1 ? tr('1 lista funciona') : tr('{0} listas funcionam', [n])}',
+        tipo: n == 0 ? MensagemTipo.info : MensagemTipo.sucesso,
+        acao: tr('Ver resultado'),
+        aoAcao: () {
+          if (mounted) _focarCartao();
+        });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _momento = momentoDe(_r, _s);
+    _r.addListener(_aoMudarMomento);
+    _s.addListener(_aoMudarMomento);
+  }
+
   /// O filtro (null = todas) e a pesquisa.
   EstadoLista? _filtro;
   final _pesquisa = TextEditingController();
@@ -136,12 +169,12 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   late final _avisos = AvisosJuntos(Listenable.merge([_g, _s, widget.biblioteca]),
       () => _g.listas.length > 60 ? const Duration(milliseconds: 120) : Duration.zero);
 
-  static const _filtros = <(EstadoLista?, String, String)>[
-    (null, 'Todas', ''),
-    (EstadoLista.funciona, 'Funcionam', 'funcionam'),
-    (EstadoLista.inconclusiva, 'Inconclusivas', 'inconclusivas'),
-    (EstadoLista.naoFunciona, 'Não funcionam', 'não funcionam'),
-    (EstadoLista.porVerificar, 'Por verificar', 'por verificar'),
+  static const _filtros = <(EstadoLista?, String)>[
+    (null, 'Todas'),
+    (EstadoLista.funciona, 'Funcionam'),
+    (EstadoLista.inconclusiva, 'Inconclusivas'),
+    (EstadoLista.naoFunciona, 'Não funcionam'),
+    (EstadoLista.porVerificar, 'Por verificar'),
   ];
 
   final _cartao = GlobalKey<CartaoRotinaState>();
@@ -153,7 +186,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   final _zDica = _zona('Dica'), _zFiltros = _zona('Filtros'), _zLinhas = _zona('Listas'), _zBarra = _zona('Barra');
   late final _zonas = [_zCartao, _zDica, _zVerJa, _zJuntar, _zCabecalho, _zFiltros, _zLinhas, _zBarra];
 
-  final _focosFiltros = [for (final (_, t, _) in _filtros) FocusNode(debugLabel: 'Filtro $t')];
+  final _focosFiltros = [for (final (_, t) in _filtros) FocusNode(debugLabel: 'Filtro $t')];
   final _focoMotivo = FocusNode(debugLabel: 'Filtro motivo');
   final _focoPesquisa = FocusNode(debugLabel: 'Procurar nas listas');
   final _focosLinhas = <String, FocusNode>{};
@@ -188,6 +221,11 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   @override
   void didUpdateWidget(TelaGestor antigo) {
     super.didUpdateWidget(antigo);
+    for (final (a, b) in [(antigo.rotina as Listenable, _r as Listenable), (antigo.servico, _s)]) {
+      if (a == b) continue;
+      a.removeListener(_aoMudarMomento);
+      b.addListener(_aoMudarMomento);
+    }
     _acoes = _criarAcoes();
   }
 
@@ -202,6 +240,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   void dispose() {
     _tirarVoltar?.call();
     _tirarEntrada?.call();
+    _r.removeListener(_aoMudarMomento);
+    _s.removeListener(_aoMudarMomento);
     _pesquisa.dispose();
     _rolar.dispose();
     _avisos.dispose();
@@ -289,9 +329,10 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     return itens;
   }
 
-  bool _serve(Lista l) {
-    if (_filtro != null && estadoDe(l) != _filtro) return false;
-    if (_motivo != null && motivoDe(l) != _motivo) return false;
+  bool _serve(Lista l) =>
+      (_filtro == null || estadoDe(l) == _filtro) && (_motivo == null || motivoDe(l) == _motivo) && _naPesquisa(l);
+
+  bool _naPesquisa(Lista l) {
     final q = semAcentos(_pesquisa.text.trim());
     return q.isEmpty || semAcentos('${nomeNoGestor(l)} ${l.nome} ${nomeOrigem(l.origem)}').contains(q);
   }
@@ -307,8 +348,19 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     return [for (final id in c) ?_g.porId(id), for (final l in _doFiltro()) if (!ficam.contains(l.id)) l];
   }
 
-  /// Onde caem as ações da barra: nas marcadas ou, sem nenhuma, nas do filtro.
-  List<Lista> _alvo() => _marcadas.isEmpty ? _doFiltro() : [for (final l in _g.listas) if (_marcadas.contains(l.id)) l];
+  /// Onde caem as ações da barra: nas marcadas, e só nelas.
+  List<Lista> _alvo() => [for (final l in _g.listas) if (_marcadas.contains(l.id)) l];
+
+  /// Sem nada marcado, a barra propõe um passo: enviar as boas à vista ou, sem nenhuma, verificar as
+  /// que faltam.
+  (_Acao, List<Lista>)? _sugestao() {
+    final vistas = _doFiltro();
+    List<Lista> em(EstadoLista e) => [for (final l in vistas) if (estadoDe(l) == e && !_s.aVerificar(l.id)) l];
+    final boas = em(EstadoLista.funciona);
+    if (boas.isNotEmpty) return (_Acao.enviar, boas);
+    final faltam = em(EstadoLista.porVerificar);
+    return faltam.isEmpty ? null : (_Acao.verificar, faltam);
+  }
 
   String _textoAlvo() {
     if (_marcadas.isNotEmpty) {
@@ -317,12 +369,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
       if (fora > 0) return tr('{0} marcadas, {1} fora deste filtro', [n, fora]);
       return n == 1 ? tr('1 lista marcada') : tr('{0} listas marcadas', [n]);
     }
-    final n = _doFiltro().length;
-    if (n == 0) return tr('Nenhuma lista aqui. Muda de filtro ou marca listas para usar estas ações.');
-    if (_pesquisa.text.trim().isNotEmpty) return n == 1 ? tr('1 lista encontrada') : tr('{0} listas encontradas', [n]);
-    if (_motivo case final m?) return '${nListas(n)}: ${m.texto}';
-    if (_filtro == null) return n == 1 ? tr('A única lista') : tr('Todas as {0} listas', [n]);
-    return '${nListas(n)}: ${tr(_filtros.firstWhere((f) => f.$1 == _filtro).$3)}';
+    return tr('Marca as listas que queres: por estado, por servidor ou uma a uma.');
   }
 
   void _marcar(Lista l) => setState(() => _marcadas.remove(l.id) ? null : _marcadas.add(l.id));
@@ -332,11 +379,18 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     setState(() => _marcadas.containsAll(ids) ? _marcadas.removeAll(ids) : _marcadas.addAll(ids));
   }
 
-  /// «Marcar todas»: as do filtro e da pesquisa. Com todas marcadas, desmarca tudo.
-  void _marcarTodas() {
-    final ids = {for (final l in _doFiltro()) l.id};
-    setState(() => ids.isNotEmpty && _marcadas.containsAll(ids) ? _marcadas.clear() : _marcadas.addAll(ids));
+  /// Marca estas (ou desmarca-as, se já estavam todas).
+  void _marcarVarias(Iterable<Lista> listas) {
+    final ids = {for (final l in listas) l.id};
+    if (ids.isEmpty) return;
+    setState(() => _marcadas.containsAll(ids) ? _marcadas.removeAll(ids) : _marcadas.addAll(ids));
   }
+
+  /// As de um estado (null = todas) que servem a pesquisa: as que a caixa do filtro dele marca.
+  List<Lista> _doEstado(EstadoLista? e) =>
+      [for (final l in _g.listas) if ((e == null || estadoDe(l) == e) && _naPesquisa(l)) l];
+
+  void _limparMarcas() => setState(_marcadas.clear);
 
   void _filtrar(EstadoLista? f) => setState(() {
         _filtro = f;
@@ -405,7 +459,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
       case AcaoRotina.tirarFalhadas:
         await _acoes.tirarFalhadas(context);
       case AcaoRotina.enviarBoas:
-        _acoes.enviarJa(context, _r.porEnviar);
+        await _acoes.enviar(context, _r.porEnviar);
       case AcaoRotina.verTv:
         TelaPrincipal.irPara(context, Seccao.verTv);
     }
@@ -587,7 +641,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
 
     final ctrl = HardwareKeyboard.instance.isControlPressed;
     if (ctrl && k == LogicalKeyboardKey.keyF && _g.listas.isNotEmpty) return feito(_focoPesquisa.requestFocus);
-    if (ctrl && k == LogicalKeyboardKey.keyA) return feito(_marcarTodas);
+    if (ctrl && k == LogicalKeyboardKey.keyA) return feito(() => _marcarVarias(_doFiltro()));
     if (k == LogicalKeyboardKey.f5) return feito(() => unawaited(_atualizarTudo()));
     if (k == LogicalKeyboardKey.delete) return feito(() => unawaited(_fazer(_Acao.remover, _alvo())));
     if (_em(_zLinhas)) {
@@ -612,6 +666,11 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     }
     if (_em(_zFiltros) && k == LogicalKeyboardKey.arrowDown) {
       if (_primeiraLinha case final f?) return feito(() => _focar(f));
+    }
+    // do cabeçalho entra-se pelo nome do filtro escolhido, não pela caixa que marca
+    if (k == LogicalKeyboardKey.arrowDown && _em(_zCabecalho)) {
+      final base = FocusManager.instance.primaryFocus!.rect.bottom;
+      if (!controlosDe(_zCabecalho).any((n) => n.rect.top >= base - 1)) return feito(_focarFiltro);
     }
     if (k == LogicalKeyboardKey.contextMenu && e is KeyDownEvent) return feito(() => unawaited(_irPara()));
     final foco = FocusManager.instance.primaryFocus;
@@ -728,7 +787,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
               final itens = _itens(visiveis, colunas,
                   (ecra.height / (LinhaGestor.alturaDe(context, noGrupo: true) + _entreLinhas)).ceil());
               _itensAVista = itens;
-              _vigiarFoco(itens, alvo.isEmpty);
+              _vigiarFoco(itens, alvo.isEmpty && _sugestao() == null);
               final comBarra = _g.listas.isNotEmpty && (!telemovel || _marcadas.isNotEmpty);
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(
@@ -852,10 +911,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   }
 
   Widget _cabecalho(bool telemovel) {
-    final vis = _doFiltro();
-    final todas = vis.isNotEmpty && vis.every((l) => _marcadas.contains(l.id));
     final pc = mostrarDicasComando(context) && !ecraTv(context);
-    Widget comAtalho(String dica, Widget b) => pc ? Tooltip(message: dica, child: b) : b;
     final procurar = CampoTv(
       controller: _pesquisa,
       focusNode: _focoPesquisa,
@@ -876,15 +932,6 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
                   onPressed: _pesquisa.clear,
                 ),
               ),
-      ),
-    );
-    final marcar = comAtalho(
-      tr('As deste filtro (Ctrl+A)'),
-      TextButton.icon(
-        key: const Key('marcar-todas'),
-        onPressed: _marcarTodas,
-        icon: Icon(todas ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 20),
-        label: Text(todas ? tr('Desmarcar todas') : tr('Marcar todas')),
       ),
     );
     final como = TextButton.icon(
@@ -913,7 +960,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
             children: [titulo, FiltrosDeslizantes.partidos(escolhido: escolhido, chips: chips)]),
         const SizedBox(height: Tokens.e8),
         procurar,
-        Wrap(alignment: WrapAlignment.spaceBetween, children: [marcar, como]),
+        Align(alignment: Alignment.centerRight, child: como),
       ]);
     if (telemovel) return empilhado();
     return LayoutBuilder(
@@ -927,7 +974,6 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
         const SizedBox(width: Tokens.e16),
         SizedBox(width: caixa.maxWidth >= 1050 ? 300 : 190, child: procurar),
         const SizedBox(width: Tokens.e8),
-        marcar,
         como,
       ]),
     );
@@ -941,10 +987,8 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   }
 
   Widget _filtrosUi() {
-    final contas = <EstadoLista, int>{};
-    for (final l in _g.listas) {
-      contas.update(estadoDe(l), (n) => n + 1, ifAbsent: () => 1);
-    }
+    final doMotivo = _motivo == null ? const <Lista>[] : _doFiltro();
+    final porEstado = {for (final (e, _) in _filtros) e: _doEstado(e)};
     // só estes deslizam para o lado, no telemóvel
     return FilaEsbatida(
       child: SingleChildScrollView(
@@ -952,19 +996,36 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
         clipBehavior: Clip.none,
         child: FiltrosDeslizantes(
             escolhido: _motivo != null ? _filtros.length : _filtros.indexWhere((f) => f.$1 == _filtro), chips: [
-          for (final (i, (e, nome, _)) in _filtros.indexed)
-            ChoiceChip(
-              key: ValueKey('filtro-$nome'),
-              focusNode: _focosFiltros[i],
-              avatar: e == null ? null : Icon(e.icone, size: 16, color: e.cor),
-              label: Text('${tr(nome)} ${e == null ? _g.listas.length : contas[e] ?? 0}'),
-              selected: _filtro == e && _motivo == null,
-              onSelected: (_) => _filtrar(e),
+          for (final (i, (e, nome)) in _filtros.indexed)
+            _FiltroMarca(
+              chaveCaixa: e == null ? 'marcar-todas' : 'marcar-$nome',
+              nome: tr(nome),
+              n: porEstado[e]!.length,
+              marcadas: porEstado[e]!.where((l) => _marcadas.contains(l.id)).length,
+              aoMarcar: () => _marcarVarias(porEstado[e]!),
+              filtro: ChoiceChip(
+                key: ValueKey('filtro-$nome'),
+                focusNode: _focosFiltros[i],
+                side: _FiltroMarca.borda,
+                backgroundColor: Colors.transparent,
+                avatar: e == null ? null : Icon(e.icone, size: 16, color: e.cor),
+                label: Text('${tr(nome)} ${porEstado[e]!.length}'),
+                selected: _filtro == e && _motivo == null,
+                onSelected: (_) => _filtrar(e),
+              ),
             ),
           // escolhido nos Detalhes; carregar nele tira-o
           if (_motivo case final m?)
-            ChoiceChip(
+            _FiltroMarca(
+              chaveCaixa: 'marcar-motivo',
+              nome: m.texto,
+              n: doMotivo.length,
+              marcadas: doMotivo.where((l) => _marcadas.contains(l.id)).length,
+              aoMarcar: () => _marcarVarias(doMotivo),
+              filtro: ChoiceChip(
               key: const Key('filtro-motivo'),
+              side: _FiltroMarca.borda,
+              backgroundColor: Colors.transparent,
               focusNode: _focoMotivo,
               label: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(m.texto),
@@ -977,7 +1038,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
                 _filtrar(null);
                 if (tinhaFoco) _focosFiltros.first.requestFocus();
               },
-            ),
+            )),
         ]),
       ),
     );
@@ -1110,6 +1171,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
   /// A barra presa em baixo: a que listas se aplica e as quatro ações.
   Widget _barra(List<Lista> alvo, bool telemovel, {required bool curta}) {
     final liga = alvo.isNotEmpty;
+    final sugestao = liga ? null : _sugestao();
     final texto = Semantics(
       liveRegion: true,
       child: Text(_textoAlvo(),
@@ -1119,6 +1181,9 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
           style: TextStyle(
               fontWeight: FontWeight.w500, color: _marcadas.isEmpty ? Tokens.texto2 : Tokens.texto)),
     );
+    // (na TV era mais uma paragem do comando: desmarca-se na caixa de «Todas»)
+    final limpar = ecraTv(context) ? const SizedBox.shrink() : TextButton(
+        key: const Key('limpar-marcas'), onPressed: _limparMarcas, style: _baixo, child: Text(tr('Desmarcar')));
     void Function()? fazer(_Acao a) => liga ? () => unawaited(_fazer(a, _alvo())) : null;
     const acoes = [_Acao.verificar, _Acao.enviar, _Acao.guardar, _Acao.remover];
     // «Remover» à parte: um dedo (ou um clique) ao lado de «Guardar» não apaga listas
@@ -1132,7 +1197,9 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     if (telemovel) {
       const curtos = ['Verificar', 'Enviar', 'Guardar', 'Remover'];
       corpo = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e8, Tokens.e16, 0), child: texto),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(Tokens.e16, Tokens.e4, Tokens.e4, 0),
+            child: Row(children: [Expanded(child: texto), limpar])),
         Row(children: [
           for (final (i, a) in acoes.indexed) ...[
             if (a == _Acao.remover) traco(Tokens.e12),
@@ -1163,9 +1230,16 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
       corpo = Padding(
         padding: const EdgeInsets.symmetric(horizontal: Tokens.e24, vertical: 10),
         child: Row(children: [
-          Expanded(child: texto),
+          Expanded(child: Row(children: [Flexible(child: texto), if (liga) limpar])),
           const SizedBox(width: Tokens.e12),
-          for (final a in acoes) ...[
+          if (sugestao case (final a, final listas)?)
+            FilledButton.icon(
+                key: const Key('sugestao'),
+                onPressed: () => unawaited(_fazer(a, listas)),
+                style: _baixo,
+                icon: Icon(_rotulo(a).$1, size: 20),
+                label: Text(_textoSugestao(a, listas.length))),
+          if (liga) for (final a in acoes) ...[
             if (a == _Acao.remover) Padding(padding: const EdgeInsets.only(left: Tokens.e8), child: traco(Tokens.e8)),
             Padding(
               padding: const EdgeInsets.only(left: Tokens.e8),
@@ -1175,7 +1249,7 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
                       onPressed: fazer(a),
                       style: _baixo,
                       icon: Icon(_rotulo(a).$1, size: 20),
-                      label: Text(_rotulo(a).$2))
+                      label: Text(curta ? tr('Enviar {0}', [alvo.length]) : tr('Enviar {0} para Ver TV', [alvo.length])))
                   : TextButton.icon(
                       key: ValueKey('acao-${a.name}'),
                       onPressed: fazer(a),
@@ -1196,9 +1270,76 @@ class _TelaGestorState extends State<TelaGestor> with AvancaComOTempo, TickerPro
     );
   }
 
+  static String _textoSugestao(_Acao a, int n) => a == _Acao.enviar
+      ? (n == 1 ? tr('Enviar a que funciona') : tr('Enviar as {0} que funcionam', [n]))
+      : (n == 1 ? tr('Verificar a que falta') : tr('Verificar as {0} que faltam', [n]));
+
   static final _baixo = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(0, 42)),
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)));
+}
+
+/// Um filtro com a caixa que marca as listas dele: a caixa marca e o nome mostra-as, como nos servidores.
+class _FiltroMarca extends StatelessWidget {
+  const _FiltroMarca({required this.chaveCaixa, required this.nome, required this.n, required this.marcadas,
+      required this.aoMarcar, required this.filtro});
+
+  /// A chave da caixa, para os testes, e o que se lê: «Marcar: Funcionam 61».
+  final String chaveCaixa, nome;
+  final int n, marcadas;
+  final VoidCallback aoMarcar;
+
+  /// O filtro em si (a borda é a do conjunto).
+  final ChoiceChip filtro;
+
+  /// Só o anel de foco: a borda parada é a do conjunto.
+  static final borda = WidgetStateBorderSide.resolveWith((s) {
+    final b = temaChips.side is WidgetStateBorderSide ? (temaChips.side! as WidgetStateBorderSide).resolve(s) : null;
+    return s.contains(WidgetState.focused) && b != null && b.color != Tokens.bordaVidro
+        ? b
+        : const BorderSide(color: Colors.transparent);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final telemovel = ecraTelemovel(context);
+    final todas = n > 0 && marcadas == n, meio = marcadas > 0 && !todas;
+    final rotulo = '${todas ? tr('Desmarcar') : tr('Marcar')}: $nome $n';
+    final caixa = Semantics(
+      checked: todas,
+      mixed: meio,
+      enabled: n > 0,
+      label: rotulo,
+      child: RealceFoco(
+        raio: Tokens.raioCampo,
+        construir: (_, aoMudarFoco) => Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: ValueKey(chaveCaixa),
+            borderRadius: BorderRadius.circular(Tokens.raioCampo),
+            onFocusChange: aoMudarFoco,
+            onTap: n == 0 ? null : aoMarcar,
+            child: SizedBox(
+              width: telemovel ? 48 : 40,
+              height: telemovel ? 48 : 38,
+              child: Center(child: Opacity(opacity: n == 0 ? .4 : 1, child: CaixaMarca(marcada: todas, meio: meio))),
+            ),
+          ),
+        ),
+      ),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Tokens.raioCampo), border: Border.all(color: Tokens.bordaVidro)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ForaDoDestaque(
+            child: mostrarDicasComando(context) && !ecraTv(context)
+                ? Tooltip(message: rotulo, excludeFromSemantics: true, child: caixa)
+                : caixa),
+        filtro,
+      ]),
+    );
+  }
 }
 
 /// A barra das ações: no telemóvel só aparece com listas marcadas, a subir de baixo.

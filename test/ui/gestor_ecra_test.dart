@@ -24,6 +24,7 @@ import 'apoio_telemovel.dart' show carregarRoboto;
 Finder acao(AcaoRotina a) => find.byKey(ValueKey(a));
 Finder linhaDe(String host) => find.ancestor(of: find.textContaining('$host.tv'), matching: find.byType(LinhaGestor));
 Finder filtro(String nome) => find.byKey(ValueKey('filtro-$nome'));
+Finder caixaDe(String nome) => find.byKey(ValueKey('marcar-$nome'));
 Finder barra(String acao) => find.byKey(ValueKey('acao-$acao'));
 String alvo(WidgetTester t) => t.widget<Text>(find.byKey(const Key('alvo'))).data!;
 Future<void> tecla(WidgetTester t, LogicalKeyboardKey k) => teclaDpad(t, k);
@@ -33,6 +34,12 @@ Future<void> tecla(WidgetTester t, LogicalKeyboardKey k) => teclaDpad(t, k);
   final p = t.widget<Placar>(find.byType(Placar));
   return (p.funcionam, p.feitas, p.porVerificar);
 }
+
+/// O cartão do fim: o título e quantas funcionam.
+(String, String) fim(WidgetTester t) => (
+      t.widget<Text>(find.byKey(const Key('titulo-fim'))).data!,
+      t.widget<Text>(find.byKey(const Key('resumo-fim'))).data!.split('.').first,
+    );
 
 String tempo(WidgetTester t) => t.widget<Text>(find.byKey(const Key('linha-tempo'))).textSpan!.toPlainText();
 
@@ -56,7 +63,8 @@ void main() {
       await t.tap(acao(AcaoRotina.atualizar));
       await esperar(t, () => a.rotina.fase == FaseRotina.fim && !a.rotina.aInsistir);
       expect(a.emVerTv, ['boa0', 'boa1', 'inc1']);
-      expect((placar(t), tempo(t)), ((2, 4, 0), 'Pronto'));
+      expect(fim(t), ('Verificação terminada', '2 listas funcionam, de 4 verificadas'));
+      expect(find.byType(Placar), findsNothing, reason: 'não se confunde com o meio');
       expect(find.text('1 é nova. Há mais 1 inconclusiva.'), findsOneWidget);
     });
 
@@ -97,7 +105,7 @@ void main() {
       a.verificador.soltar();
       await tocar(t, acao(AcaoRotina.continuar));
       await esperar(t, () => a.rotina.fase == FaseRotina.fim);
-      expect((placar(t), tempo(t)), ((2, 2, 0), 'Pronto'));
+      expect(fim(t), ('Verificação terminada', '2 listas funcionam, de 2 verificadas'));
     });
 
     testWidgets('em pausa enquanto se vê um canal; «Continuar já» retoma', (t) async {
@@ -157,12 +165,12 @@ void main() {
       await t.tap(acao(AcaoRotina.atualizar));
       await esperar(t, () => a.rotina.naMeta && a.rotina.fase == FaseRotina.fim && !a.servico.ocupado,
           voltas: 1500);
-      expect(placar(t).$1, greaterThanOrEqualTo(50));
-      expect(tempo(t), 'Pronto, as outras ficam guardadas');
+      expect(a.rotina.funcionam, greaterThanOrEqualTo(50));
+      expect(fim(t).$1, 'Pronto, as outras ficam guardadas');
       expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('meta-50'))).selected, isTrue);
       await tocar(t, acao(AcaoRotina.resto));
       await esperar(t, () => a.rotina.fase == FaseRotina.fim && a.rotina.porVerificar == 0, voltas: 1500);
-      expect(placar(t), (70, 70, 0));
+      expect(fim(t), ('Verificação terminada', '70 listas funcionam, de 70 verificadas'));
     });
 
     testWidgets('no fim: as que deixaram de funcionar tiram-se com caixas, e «Desfazer» repõe', (t) async {
@@ -214,7 +222,7 @@ void main() {
       for (final n in ['Todas 4', 'Funcionam 1', 'Inconclusivas 1', 'Não funcionam 1', 'Por verificar 1']) {
         expect(find.descendant(of: find.byType(ChoiceChip), matching: find.text(n)), findsOneWidget, reason: n);
       }
-      expect(alvo(t), 'Todas as 4 listas');
+      expect(alvo(t), startsWith('Marca as listas que queres'));
       expect(find.descendant(of: linhaDe('boa1'), matching: find.byTooltip('Em Ver TV')), findsOneWidget);
       // há quanto tempo se viu está no menu da lista
       await t.longPress(linhaDe('ma1'));
@@ -224,7 +232,7 @@ void main() {
       await assentar(t);
       await tocar(t, filtro('Funcionam'));
       expect(find.byType(LinhaGestor), findsOneWidget);
-      expect(alvo(t), '1 lista: funcionam');
+      expect(find.text('Enviar a que funciona'), findsOneWidget);
     });
 
     testWidgets('mudar de filtro não desmarca, e a barra diz quantas estão fora dele', (t) async {
@@ -239,14 +247,45 @@ void main() {
       expect(alvo(t), '2 listas marcadas');
     });
 
-    testWidgets('«Marcar todas» marca as do filtro; outra vez desmarca tudo', (t) async {
+    testWidgets('a caixa de cada estado marca as dele, sem mudar o que se vê; outra vez desmarca-as', (t) async {
       final a = await ApoioGestor.criar(t, gestor: quatro);
       await a.abrir(t);
-      await tocar(t, filtro('Funcionam'));
-      await tocar(t, find.byKey(const Key('marcar-todas')));
+      await tocar(t, caixaDe('Funcionam'));
       expect(alvo(t), '1 lista marcada');
+      await tocar(t, caixaDe('Inconclusivas'));
+      expect(alvo(t), '2 listas marcadas', reason: 'os estados somam-se');
+      expect(find.byType(LinhaGestor), findsNWidgets(4));
+      expect(find.text('Enviar 2 para Ver TV'), findsOneWidget, reason: 'o botão diz quantas vão');
+      // tirar uma à mão
+      await tocar(t, linhaDe('inc1'));
+      expect(alvo(t), '1 lista marcada');
+      await tocar(t, caixaDe('Funcionam'));
+      expect(alvo(t), startsWith('Marca as listas'));
       await tocar(t, find.byKey(const Key('marcar-todas')));
-      expect(alvo(t), '1 lista: funcionam');
+      expect(alvo(t), '4 listas marcadas');
+      await tocar(t, find.byKey(const Key('limpar-marcas')));
+      expect(alvo(t), startsWith('Marca as listas'));
+    });
+
+    testWidgets('com uma pesquisa, a caixa do estado marca só as encontradas', (t) async {
+      final a = await ApoioGestor.criar(t, gestor: {'boa1': 'funciona', 'boa2': 'funciona', 'inc1': 'inconclusivo'});
+      await a.abrir(t);
+      await tocar(t, find.byType(TextField));
+      await t.enterText(find.byType(TextField), 'boa2');
+      await assentar(t);
+      expect(find.text('Funcionam 1'), findsOneWidget);
+      await tocar(t, caixaDe('Funcionam'));
+      expect(alvo(t), '1 lista marcada');
+    });
+
+    testWidgets('sem nada marcado, só vão as que funcionam', (t) async {
+      final a = await ApoioGestor.criar(t, gestor: quatro);
+      await a.abrir(t);
+      expect(barra('remover'), findsNothing, reason: 'nada se apaga sem marcar');
+      await tocar(t, find.byKey(const Key('sugestao')));
+      await esperar(t, () => a.emVerTv.isNotEmpty);
+      expect(a.emVerTv, ['boa1']);
+      await t.pump(const Duration(seconds: 10));
     });
 
     testWidgets('a pesquisa filtra pelo nome', (t) async {
@@ -256,29 +295,31 @@ void main() {
       await t.enterText(find.byType(TextField), 'INC');
       await assentar(t);
       expect(find.byType(LinhaGestor), findsOneWidget);
-      expect(alvo(t), '1 lista encontrada');
       await tocar(t, find.byTooltip('Limpar a pesquisa'));
       expect(find.byType(LinhaGestor), findsNWidgets(4));
     });
 
-    testWidgets('sem marcadas, Verificar aplica-se às do filtro', (t) async {
+    testWidgets('sem marcadas e sem boas à vista, propõe verificar as que faltam', (t) async {
       final a = await ApoioGestor.criar(t, gestor: {'boa1': 'funciona', 'boa2': '', 'ma2': ''});
       await a.abrir(t);
       await tocar(t, filtro('Por verificar'));
-      await t.tap(barra('verificar'));
+      expect(find.text('Verificar as 2 que faltam'), findsOneWidget);
+      await t.tap(find.byKey(const Key('sugestao')));
       await esperar(t, () => !a.servico.ocupado && a.servico.concluidas.length == 2);
       expect(a.area.listas.first.ultima!.data, hojeTeste.subtract(const Duration(minutes: 5)),
           reason: 'a outra não se tocou');
       await t.pump(const Duration(seconds: 20));
     });
 
-    testWidgets('Enviar: adicionar (por omissão) e o resultado; avisa das que não funcionam', (t) async {
+    testWidgets('Enviar: juntar às que lá estão, com um toque; avisa das que não funcionam', (t) async {
       final a = await ApoioGestor.criar(t, gestor: quatro, verTv: {'boa9': 'funciona'});
       await a.abrir(t);
+      await tocar(t, find.byKey(const Key('marcar-todas')));
       await tocar(t, barra('enviar'));
       expect(find.text('Enviar 4 listas para Ver TV'), findsOneWidget);
-      expect(find.textContaining('Uma destas não funciona'), findsOneWidget);
-      await t.tap(find.text('Enviar 4 listas'));
+      expect(find.text('Atenção: 1 das que marcaste não funciona.'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget, reason: 'com quantas Ver TV fica');
+      await t.tap(find.text('Juntar às que tenho'));
       await esperar(t, () => find.text('4 listas enviadas para Ver TV · 4 novas').evaluate().isNotEmpty);
       expect(a.bib.listas.length, 5);
       await t.pump(const Duration(seconds: 10));
@@ -287,23 +328,42 @@ void main() {
     testWidgets('Enviar com Ver TV vazio e nenhuma a falhar: vai logo, sem perguntar', (t) async {
       final a = await ApoioGestor.criar(t, gestor: {'boa1': 'funciona', 'boa2': 'funciona'});
       await a.abrir(t);
-      await t.tap(barra('enviar'));
+      await t.tap(find.byKey(const Key('sugestao')));
       await esperar(t, () => a.emVerTv.length == 2);
-      expect(find.text('Adicionar às listas de Ver TV'), findsNothing);
+      expect(find.text('Juntar às que tenho'), findsNothing);
       await t.pump(const Duration(seconds: 10));
     });
 
-    testWidgets('Enviar: substituir mantém as favoritas por omissão', (t) async {
+    testWidgets('Enviar: ficar só com estas mantém as favoritas, e «Desfazer» repõe tudo', (t) async {
       final a = await ApoioGestor.criar(t,
           gestor: {'boa1': 'funciona'}, verTv: {'fav': 'funciona', 'outra': 'funciona'});
       await t.runAsync(() => a.bib.alternarFavorita(a.bib.listas.first.id));
       await a.abrir(t);
-      await tocar(t, barra('enviar'));
-      await tocar(t, find.text('Substituir as listas de Ver TV'));
-      expect(find.text('Ver TV fica com estas e com as favoritas.'), findsOneWidget);
-      await t.tap(find.text('Enviar 1 lista'));
-      await esperar(t, () => a.emVerTv.contains('boa1'));
+      await tocar(t, find.byKey(const Key('sugestao')));
+      expect(find.text('Trocar as que falharam'), findsNothing, reason: 'nenhuma falhou');
+      await t.tap(find.text('Ficar só com estas'));
+      await esperar(t, () => find.text('Desfazer').evaluate().isNotEmpty);
       expect(a.emVerTv, unorderedEquals(['fav', 'boa1']));
+      await t.tap(find.text('Desfazer'));
+      await esperar(t, () => a.emVerTv.contains('outra'));
+      expect(a.emVerTv, ['fav', 'outra']);
+      await t.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('Enviar: trocar as que falharam, ou escolher uma a uma as que saem', (t) async {
+      final a = await ApoioGestor.criar(t,
+          gestor: {'boa1': 'funciona'}, verTv: {'boa8': 'funciona', 'ma8': 'nao_funciona', 'inc8': 'inconclusivo'});
+      await a.abrir(t);
+      await tocar(t, find.byKey(const Key('sugestao')));
+      expect([for (final n in ['4', '3', '1']) find.text(n).evaluate().length], [1, 1, 1]);
+      await tocar(t, find.text('Escolher as que saem'));
+      await tocar(t, find.byKey(ValueKey('fica-${a.bib.listas.firstWhere((l) => hostDaLista(l) == 'inc8').id}')));
+      expect(find.textContaining('Ver TV fica com 3 listas'), findsOneWidget);
+      expect(find.text('Enviar 1 e tirar 1'), findsOneWidget);
+      await tocar(t, find.text('Voltar atrás'));
+      await t.tap(find.text('Trocar as que falharam'));
+      await esperar(t, () => a.emVerTv.contains('boa1'));
+      expect(a.emVerTv, ['boa8', 'inc8', 'boa1']);
       await t.pump(const Duration(seconds: 10));
     });
 
@@ -311,6 +371,7 @@ void main() {
       final a = await ApoioGestor.criar(t, gestor: quatro);
       a.falharGuardar = true;
       await a.abrir(t);
+      await tocar(t, find.byKey(const Key('marcar-todas')));
       await tocar(t, barra('guardar'));
       expect(find.textContaining('leva os dados de acesso'), findsOneWidget);
       await t.tap(find.text('Escolher onde guardar'));
@@ -336,14 +397,14 @@ void main() {
       await t.tap(find.byKey(const Key('confirmar-remover')));
       await esperar(t, () => a.area.listas.length == 3 && a.bib.listas.length == 1);
       expect(a.emVerTv, ['boa9']);
-      expect(alvo(t), 'Todas as 3 listas');
+      expect(alvo(t), startsWith('Marca as listas'));
       await t.pump(const Duration(seconds: 10));
     });
 
     testWidgets('a verificar: a linha mostra o canal, cancela-se só essa, e no fim oferece enviar as boas', (t) async {
       final a = await ApoioGestor.criar(t, gestor: {'boa1': '', 'presa1': ''});
       await a.abrir(t);
-      await t.tap(barra('verificar'));
+      await t.tap(find.byKey(const Key('sugestao')));
       await esperar(t, () => a.servico.concluidas.length == 1);
       expect(placar(t), (1, 1, 1));
       expect(find.descendant(of: linhaDe('presa1'), matching: find.text('A testar canal 2 de 3')), findsOneWidget);
@@ -351,16 +412,32 @@ void main() {
       a.verificador.soltar();
       await esperar(t, () => !a.servico.ocupado);
       await assentar(t);
-      expect((placar(t), tempo(t)), ((1, 1, 0), 'Pronto'));
-      expect(find.textContaining('Verificação terminada'), findsNothing, reason: 'o cartão já o diz');
+      expect(fim(t), ('Verificação terminada', '1 lista funciona, de 1 verificadas'));
+      expect(find.textContaining('Verificação terminada'), findsOneWidget, reason: 'só o cartão o diz');
       expect(acao(AcaoRotina.fontes), findsOneWidget);
       await tocar(t, find.text('Enviar 1 lista para Ver TV'));
       await esperar(t, () => a.emVerTv.isNotEmpty);
       expect(a.emVerTv, ['boa1']);
       await assentar(t);
-      expect(find.text('As que funcionam estão em Ver TV.'), findsOneWidget);
+      expect(find.textContaining('Já estão em Ver TV.'), findsOneWidget);
       expect(acao(AcaoRotina.enviarBoas), findsNothing, reason: 'nada por enviar');
       expect(acao(AcaoRotina.verTv), findsOneWidget);
+      await t.pump(const Duration(seconds: 20));
+    });
+
+    testWidgets('acaba com o cartão fora da vista: um aviso di-lo e leva lá', (t) async {
+      final a = await ApoioGestor.criar(t, gestor: {for (var i = 0; i < 30; i++) 'inc$i': 'inconclusivo', 'presa1': ''});
+      await a.abrir(t, altura: 700);
+      a.rotina.verificarPedidas([a.area.listas.last]);
+      await esperar(t, () => a.servico.ocupado);
+      await t.drag(find.byType(CustomScrollView), const Offset(0, -900));
+      await assentar(t);
+      a.verificador.soltar();
+      await esperar(t, () => !a.servico.ocupado);
+      expect(find.text('Verificação terminada: 1 lista funciona'), findsOneWidget);
+      await t.tap(find.text('Ver resultado'));
+      await assentar(t);
+      expect(find.byKey(const Key('titulo-fim')).hitTestable(), findsOneWidget);
       await t.pump(const Duration(seconds: 20));
     });
 
@@ -369,7 +446,7 @@ void main() {
           gestor: {for (var i = 0; i < 4; i++) 'boa$i': '', 'presa1': ''}, muitas: 3, tirarImagem: (v) async => v);
       a.prefs.metaListas = 0;
       await a.abrir(t);
-      await tocar(t, barra('verificar'));
+      await tocar(t, find.byKey(const Key('sugestao')));
       await esperar(t, () => a.rotina.funcionam == 4);
       expect(find.text('Ver já'), findsOneWidget);
       expect(find.byKey(const ValueKey('meta-100')), findsOneWidget);
@@ -463,7 +540,7 @@ void main() {
       expect(t.widget<CaixaMarca>(caixa('x.tv')).meio, isTrue);
       await tocar(t, caixa('x.tv'));
       await tocar(t, caixa('x.tv'));
-      expect(alvo(t), 'Todas as 5 listas');
+      expect(alvo(t), startsWith('Marca as listas'));
     });
 
     testWidgets('com uma pesquisa, os servidores vêm abertos', (t) async {
@@ -508,7 +585,7 @@ void main() {
       }
 
       final antes = y();
-      await t.tap(barra('verificar'));
+      await t.tap(find.byKey(const Key('sugestao')));
       await esperar(t, () => a.servico.concluidas.length == 2);
       expect(find.descendant(of: grupo('presa1.tv'), matching: find.text('A verificar')), findsOneWidget);
       expect(y(), antes);
@@ -532,7 +609,7 @@ void main() {
       await tecla(t, LogicalKeyboardKey.arrowRight);
       expect(textosFocados(), contains('004'));
       await tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(textosFocados(), 'Verificar');
+      expect(textosFocados(), startsWith('Enviar'));
       await tecla(t, LogicalKeyboardKey.arrowLeft);
       expect(textosFocados(), contains('004'));
       await tecla(t, LogicalKeyboardKey.arrowUp);
@@ -594,16 +671,16 @@ void main() {
       await aberto(t);
       await tocar(t, find.byKey(const ValueKey('motivo-semCanais')));
       expect(find.byType(PainelAtividade), findsNothing);
-      expect(alvo(t), '5 listas: A lista não tem canais');
+      await tocar(t, find.byKey(const Key('marcar-motivo')));
+      expect(alvo(t), '5 listas marcadas');
       await tocar(t, find.byKey(const Key('filtro-motivo')));
-      expect(alvo(t), 'Todas as 10 listas');
+      expect(alvo(t), '5 listas marcadas', reason: 'as marcas ficam');
       expect(find.byKey(const Key('filtro-motivo')), findsNothing);
     });
 
     testWidgets('escolher uma fonte procura as listas dela', (t) async {
       await aberto(t);
       await tocar(t, find.text('@um'));
-      expect(alvo(t), '2 listas encontradas');
       expect(find.byType(LinhaGestor), findsNWidgets(2), reason: 'já abertas');
     });
 
@@ -678,9 +755,9 @@ void main() {
     /// O foco está mesmo no ecrã (acima da barra das ações, se não for ela).
     void aVista(WidgetTester t) {
       final f = FocusManager.instance.primaryFocus!.rect;
-      final fundo = t.getRect(find.byKey(const ValueKey('acao-verificar')));
+      final fundo = t.getRect(find.byKey(const Key('alvo')));
       expect(f.top, greaterThanOrEqualTo(0));
-      expect(f.bottom, lessThanOrEqualTo(textosFocados() == 'Verificar' ? 540 : fundo.top), reason: textosFocados());
+      expect(f.bottom, lessThanOrEqualTo(textosFocados().startsWith('Enviar') ? 540 : fundo.top), reason: textosFocados());
     }
 
     testWidgets('entra em «Atualizar tudo»; BAIXO percorre as zonas, OK marca, → e ← vão e vêm da barra', (t) async {
@@ -704,7 +781,7 @@ void main() {
       await tecla(t, LogicalKeyboardKey.arrowRight);
       expect(textosFocados(), 'Verificar');
       await tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(textosFocados(), 'Enviar para Ver TV');
+      expect(textosFocados(), 'Enviar 1');
       await tecla(t, LogicalKeyboardKey.arrowLeft);
       await tecla(t, LogicalKeyboardKey.arrowLeft);
       expect(textosFocados(), contains('nova1.tv'), reason: 'volta à mesma linha');
@@ -719,7 +796,7 @@ void main() {
       await ate(t, 'boa1.tv');
       await tecla(t, LogicalKeyboardKey.arrowRight);
       await tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(textosFocados(), 'Verificar');
+      expect(textosFocados(), 'Enviar a que funciona');
       Future<void> voltar() async {
         await t.binding.handlePopRoute();
         await assentar(t);
@@ -738,7 +815,7 @@ void main() {
     testWidgets('de qualquer zona, → no fim da linha vai às ações; ← volta ao sítio e CIMA às listas', (t) async {
       await tv(t, quatro);
       await tecla(t, LogicalKeyboardKey.arrowRight);
-      expect(textosFocados(), 'Verificar');
+      expect(textosFocados(), 'Enviar a que funciona');
       await tecla(t, LogicalKeyboardKey.arrowLeft);
       expect(textosFocados(), 'Atualizar tudo');
       await tecla(t, LogicalKeyboardKey.arrowRight);
@@ -747,10 +824,11 @@ void main() {
       expect(textosFocados(), contains('boa1.tv'));
       aVista(t);
       await tecla(t, LogicalKeyboardKey.arrowUp);
-      for (var i = 0; i < 5; i++) {
+      // (cada filtro tem a caixa e o nome; a caixa de um estado sem listas não recebe o foco)
+      for (var i = 0; i < 9; i++) {
         await tecla(t, LogicalKeyboardKey.arrowRight);
       }
-      expect(textosFocados(), 'Verificar', reason: 'depois do último filtro');
+      expect(textosFocados(), 'Enviar a que funciona', reason: 'depois do último filtro');
       await t.binding.handlePopRoute();
       await assentar(t);
       expect(textosFocados(), startsWith('Por verificar'));
@@ -759,7 +837,7 @@ void main() {
     testWidgets('Menu fora das listas: «Ir para» leva a cada zona', (t) async {
       await tv(t, quatro);
       for (final (destino, chega) in [
-        ('As minhas listas', 'boa1.tv'), ('Filtros', 'Todas 4'), ('Ações para as listas', 'Verificar'), //
+        ('As minhas listas', 'boa1.tv'), ('Filtros', 'Todas 4'), ('Ações para as listas', 'Enviar a que funciona'), //
         ('Juntar listas', 'Ficheiro'), ('Atualizar tudo', 'Atualizar tudo'),
       ]) {
         if (textosFocados().contains('boa1.tv')) await tecla(t, LogicalKeyboardKey.arrowUp);
@@ -807,7 +885,7 @@ void main() {
     testWidgets('a linha com o foco não sai do sítio quando chega o resultado', (t) async {
       final a = await tv(t, {'nova1': '', 'boa1': ''});
       await ate(t, 'Todas 2');
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 8 && textosFocados() != 'Por verificar 2'; i++) {
         await tecla(t, LogicalKeyboardKey.arrowRight);
       }
       expect(textosFocados(), 'Por verificar 2');

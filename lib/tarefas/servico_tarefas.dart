@@ -25,11 +25,12 @@ class Tarefa {
   bool cancelavel;
 
   /// Ação oferecida na mensagem de fim (ex.: "Ir para Ver TV").
-  final String? rotuloAcao;
-  final VoidCallback? aoAcao;
+  /// O trabalho pode mudá-la antes de acabar (o «Desfazer» só existe depois de feito).
+  String? rotuloAcao;
+  VoidCallback? aoAcao;
 
   /// Se a ação ainda serve para alguma coisa (null = sempre): "Ir para Ver TV" não, já lá estando.
-  final bool Function()? acaoUtil;
+  bool Function()? acaoUtil;
 
   Tarefa({
     required this.id,

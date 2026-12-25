@@ -144,6 +144,7 @@ void main() {
       final a = await ApoioGestor.criar(t, gestor: {for (var i = 0; i < 12; i++) 'boa$i': 'funciona'});
       await a.abrir(t, largura: 360, altura: 740);
       // no telemóvel as ações só aparecem com listas marcadas
+      await t.scrollUntilVisible(find.byKey(const Key('marcar-todas')), 200, scrollable: find.byType(Scrollable).first);
       await tocar(t, find.byKey(const Key('marcar-todas')));
       await assentar(t);
       expect(t.getRect(find.byKey(const ValueKey('acao-verificar'))).bottom, lessThanOrEqualTo(topo(t)));

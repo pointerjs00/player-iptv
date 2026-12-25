@@ -112,6 +112,9 @@ void main() {
     await t.scrollUntilVisible(linha, 200, scrollable: find.byType(Scrollable).first);
     await tocar(t, linha);
     expect(find.text('1 lista marcada'), findsOneWidget);
+    // (a barra das ações subiu por cima dela)
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -150));
+    await assentar(t);
     await t.longPress(linha);
     await assentar(t);
     expect(find.text('Enviar para Ver TV'), findsOneWidget);
