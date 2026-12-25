@@ -3329,4 +3329,14 @@ const textosIngles = <String, String>{
       'lists in Watch TV',
   'Ainda não estão em Ver TV.':
       'They are not in Watch TV yet.',
+  'Gestor: cada filtro tem uma caixa que marca as listas desse estado. Marca «Funcionam», junta «Inconclusivas» e tira à mão as que não queres.':
+      'Manager: each filter has a box that ticks the lists with that status. Tick “Working”, add “Inconclusive” and untick by hand the ones you don’t want.',
+  'Gestor: os botões de baixo agem só nas listas marcadas e dizem quantas são. Sem nada marcado, propõem enviar as que funcionam.':
+      'Manager: the buttons at the bottom only act on the ticked lists and say how many there are. With nothing ticked, they offer to send the ones that work.',
+  'Enviar para Ver TV com um toque: juntar às que tens, trocar as que falharam ou ficar só com estas. Vês logo com quantas listas ficas.':
+      'Send to Watch TV with one tap: add to what you have, replace the failed ones or keep only these. You see right away how many lists you will have.',
+  'Ao enviar, podes escolher uma a uma as listas que saem de Ver TV. Se sair alguma, há «Desfazer».':
+      'When sending, you can choose one by one which lists leave Watch TV. If any is removed, you can undo it.',
+  'O fim da verificação vê-se bem: o cartão fica verde, e há um aviso se estiveres mais abaixo no Gestor.':
+      'The end of the check is easy to see: the card turns green, and there is a notice if you are further down in the Manager.',
 };

@@ -19,6 +19,13 @@ class Novidades {
 /// Todas as versões, a mais recente primeiro. A primeira é a versão da app: ao mudar a versão no
 /// pubspec.yaml, junta-se aqui a entrada dela (um teste confirma que batem certo).
 const historicoNovidades = <Novidades>[
+  Novidades('1.0.49', '2026-12-25', [
+    'Gestor: cada filtro tem uma caixa que marca as listas desse estado. Marca «Funcionam», junta «Inconclusivas» e tira à mão as que não queres.',
+    'Gestor: os botões de baixo agem só nas listas marcadas e dizem quantas são. Sem nada marcado, propõem enviar as que funcionam.',
+    'Enviar para Ver TV com um toque: juntar às que tens, trocar as que falharam ou ficar só com estas. Vês logo com quantas listas ficas.',
+    'Ao enviar, podes escolher uma a uma as listas que saem de Ver TV. Se sair alguma, há «Desfazer».',
+    'O fim da verificação vê-se bem: o cartão fica verde, e há um aviso se estiveres mais abaixo no Gestor.',
+  ]),
   Novidades('1.0.48', '2026-12-25', [
     'Lista aberta: a imagem do canal já não passa por baixo da lista de canais.',
     'Gestor com o comando: em qualquer sítio, → no fim da linha vai às ações das listas; ← volta onde estavas e ↑ vai às listas.',
