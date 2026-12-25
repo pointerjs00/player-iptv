@@ -3339,4 +3339,6 @@ const textosIngles = <String, String>{
       'When sending, you can choose one by one which lists leave Watch TV. If any is removed, you can undo it.',
   'O fim da verificação vê-se bem: o cartão fica verde, e há um aviso se estiveres mais abaixo no Gestor.':
       'The end of the check is easy to see: the card turns green, and there is a notice if you are further down in the Manager.',
+  'A verificação em curso não muda: o que marcares vale para a próxima.':
+      'The current check doesn’t change: what you tick applies to the next one.',
 };

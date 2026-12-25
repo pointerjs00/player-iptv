@@ -350,7 +350,9 @@ class _JanelaFontesState extends State<_JanelaFontes> {
     return Janela(
       titulo: tr('Onde procurar'),
       teclas: teclasFontes('atualizar tudo'),
-      explicacao: tr('O que marcares fica guardado para as próximas vezes.'),
+      explicacao: _r.aCorrer
+          ? tr('A verificação em curso não muda: o que marcares vale para a próxima.')
+          : tr('O que marcares fica guardado para as próximas vezes.'),
       largura: 620,
       acoes: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Fechar'))),

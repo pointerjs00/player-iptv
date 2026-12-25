@@ -372,7 +372,7 @@ void main() {
     criar({_sa: ['boa1', 'ma1'], _sb: ['boa1', 'inc1']});
     expect(r.fase, FaseRotina.parada);
     await r.atualizarTudo();
-    await _ate(() => r.fase == FaseRotina.fim);
+    await _ate(() => r.fase == FaseRotina.fim && !r.aInsistir);
     expect(falso.comecadas, isNot(contains('boa9.tv')), reason: 'as que já estavam no Gestor não se tocam');
     expect(verTv(), ['boa0', 'ma0', 'boa1', 'inc1'], reason: 'nunca tira nenhuma e não envia as que falham');
     expect(bib.listas[1].ultima!.estado, 'nao_funciona', reason: 'as que já lá estavam ficam com o resultado');

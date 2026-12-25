@@ -190,6 +190,28 @@ void main() {
       await t.pump(const Duration(seconds: 10));
     });
 
+    testWidgets('«Mudar fontes» está lá durante, parada e depois de «Atualizar tudo»; a meio, vale para a próxima', (t) async {
+      final a = await ApoioGestor.criar(t, fontes: {siteA: ['boa1', 'presa1'], siteB: ['boa2']});
+      await a.abrir(t);
+      await t.tap(acao(AcaoRotina.atualizar));
+      await esperar(t, () => a.rotina.boasEmVerTv == 2);
+      await tocar(t, acao(AcaoRotina.fontes));
+      expect(find.text('A verificação em curso não muda: o que marcares vale para a próxima.'), findsOneWidget);
+      await tocar(t, find.text('Fechar'));
+      await tocar(t, acao(AcaoRotina.parar));
+      expect(acao(AcaoRotina.fontes), findsOneWidget, reason: 'parada a meio');
+      a.verificador.soltar();
+      await tocar(t, acao(AcaoRotina.continuar));
+      await esperar(t, () => a.rotina.fase == FaseRotina.fim && !a.rotina.aInsistir);
+      await tocar(t, acao(AcaoRotina.fontes));
+      expect(find.text('O que marcares fica guardado para as próximas vezes.'), findsOneWidget);
+      a.prefs.escolherFontes(sites: {siteB}, canais: {}, verTv: false);
+      a.fontes.dao[siteB] = ['boa3'];
+      await t.tap(find.text('Atualizar tudo').last);
+      await esperar(t, () => a.emVerTv.contains('boa3') && a.rotina.fase == FaseRotina.fim);
+      expect(a.rotina.ids.length, 1, reason: 'só a fonte nova');
+    });
+
     testWidgets('nenhuma serviu: sugere outras fontes', (t) async {
       final a = await ApoioGestor.criar(t, fontes: {siteA: ['ma1']});
       await a.abrir(t);

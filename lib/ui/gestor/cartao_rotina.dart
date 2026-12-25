@@ -90,7 +90,7 @@ class CartaoRotinaState extends State<CartaoRotina> {
       _r.aCorrer || _r.fontesFalhadas.isNotEmpty || _s.ocupado || _s.fimRonda != null ||
       widget.tarefas.emCurso.isNotEmpty || widget.tarefas.recentes.isNotEmpty;
 
-  /// Os botões, com o principal no fim.
+  /// Os botões, com o principal no fim. «Mudar fontes» está sempre: a meio, vale para a próxima vez.
   List<AcaoRotina> _acoesDe(MomentoRotina m) => [
         ...switch (m) {
           MomentoRotina.parada || MomentoRotina.semNada => [
@@ -98,17 +98,17 @@ class CartaoRotinaState extends State<CartaoRotina> {
           MomentoRotina.semFontes => [if (_temDetalhes) AcaoRotina.detalhes, AcaoRotina.fontes],
           // «Parar» nunca é o principal: dois OK seguidos em «Atualizar tudo» paravam-na
           MomentoRotina.aProcurar || MomentoRotina.aMao || MomentoRotina.aVerificar => [
-              AcaoRotina.parar, AcaoRotina.detalhes],
+              AcaoRotina.parar, AcaoRotina.fontes, AcaoRotina.detalhes],
           MomentoRotina.emPausa => [
-              AcaoRotina.detalhes, AcaoRotina.parar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuarJa],
+              AcaoRotina.detalhes, AcaoRotina.fontes, AcaoRotina.parar, if (_r.boasEmVerTv > 0) AcaoRotina.verTv, AcaoRotina.continuarJa],
           MomentoRotina.interrompida => [
-              AcaoRotina.detalhes, if (!_r.semFontes) AcaoRotina.atualizar,
+              AcaoRotina.detalhes, AcaoRotina.fontes, if (!_r.semFontes) AcaoRotina.atualizar,
               if (_r.porEnviar.isNotEmpty) AcaoRotina.enviarBoas else if (_r.boasEmVerTv > 0) AcaoRotina.verTv,
               AcaoRotina.continuar],
-          MomentoRotina.fim when _r.naMeta => [AcaoRotina.detalhes, AcaoRotina.resto, _ultima],
+          MomentoRotina.fim when _r.naMeta => [AcaoRotina.detalhes, AcaoRotina.fontes, AcaoRotina.resto, _ultima],
           MomentoRotina.fim => [
               AcaoRotina.detalhes,
-              if (_r.aPedido) AcaoRotina.fontes,
+              AcaoRotina.fontes,
               if (!_r.semFontes) AcaoRotina.atualizar,
               if (!_r.aPedido && _r.deixaramDeFuncionar.isNotEmpty) AcaoRotina.tirarFalhadas, _ultima],
         },

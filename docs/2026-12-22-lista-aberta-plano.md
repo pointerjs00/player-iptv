@@ -380,3 +380,15 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 **Publicada (25/12):** 1.0.49, a pedido do João, a partir de `493b113` (`v1.0.49`, latest, e `partilha-v1.0.49`; SHA-256 iguais aos de `dist/TVIntel-1.0.49`), com push do `feature/redesenho`. `main` não foi mexido.
 
 **Próximo passo:** esperar pela opinião do João e pela experiência numa box e num telemóvel a sério. A Release local do Windows (`build/windows/x64/runner/Release`) ainda é anterior: reconstruir quando o TVIntel.exe estiver fechado.
+
+## Imagens na TV e «Mudar fontes» (pedidos de 25/12/2026, depois da 1.0.49)
+
+- [x] **Na TV os cartões de «Ver já» ficavam sem a imagem do canal.** Duas causas em `tirar_imagem.dart`: num aparelho que o Android diz ser fraco (menos de 1,6 GB) nem se tentava; e o limite de 5 s esgotava-se com o processador ocupado (medido no emulador de Android TV sob carga: Full HD 5,3 s), e à terceira demora desistia-se até reiniciar a app. Agora tenta-se em todos, com 30 s no Android, um só fio e sem o filtro dos blocos (3,4 s na mesma carga); três demoras seguidas só fazem descansar um minuto; um mpv preso já não pára as seguintes.
+- [x] **Depois de «Atualizar tudo» não se podia mudar as fontes:** o botão só aparecia no fim das verificações pedidas à mão. Agora está em todos os momentos (`_acoesDe`, em `cartao_rotina.dart`); a meio, a janela diz que vale para a próxima (as fontes são copiadas ao começar).
+- [x] `rotina_test.dart`: um teste não esperava pela 2.ª volta das inconclusivas e falhava às vezes com a máquina carregada.
+
+**Provado:** emulador de Android TV com 2 GB e com 1 GB (`fraco=true`), H.264 SD/HD/Full HD e HEVC feitos por mim, com e sem carga: 20 imagens em 20 com o código novo. Suite: 2236 de 2237 (a que falhou é a do último ponto, corrigida e a passar), edição de partilha 12/12, `analyze` limpo. Imagens vistas nos três formatos no Windows. **Por provar:** a TV do João com canais verdadeiros.
+
+**Estado (25/12):** em commit, sem push.
+
+**Próximo passo:** com pedido do João, 1.0.50 (novidades com inglês, `pubspec.yaml` `1.0.50+51`), push e publicação.

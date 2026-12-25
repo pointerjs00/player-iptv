@@ -10,38 +10,55 @@ import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../inicio/video_destaque.dart' show imagemPreta;
-import '../realce_foco.dart' show aparelhoFraco;
 
 /// A largura da imagem guardada: chega para um cartão numa TV e ocupa pouca memória.
 const _largura = 448, _altura = 252;
 
 var _n = 0;
 
-/// Quantas demoraram de mais seguidas: à terceira não se tenta outra vez (nesta sessão).
+/// Quantas demoraram de mais seguidas: à terceira descansa-se [_descanso] antes de tentar outra vez
+/// (o aparelho pode só estar ocupado com a verificação).
 var _demoradas = 0;
+DateTime? _ate;
+const _descanso = Duration(minutes: 1);
 
-/// Null se não der: vídeo cifrado ou cortado, imagem preta, demora a mais, ou um aparelho fraco
-/// (onde a verificação e o ecrã precisam do processador). Nunca lança.
-Future<Uint8List?> tirarImagem(Uint8List video, {Duration limite = const Duration(seconds: 5)}) async {
-  if (_demoradas >= 3 || await aparelhoFraco()) return null;
+/// Numa box com o processador ocupado a verificar, uma imagem Full HD passa bem dos 5 s que chegam no PC.
+/// Ninguém espera por ela: a verificação segue, e tira-se uma de cada vez.
+final limiteImagem = Duration(seconds: Platform.isAndroid ? 30 : 5);
+
+/// Null se não der: vídeo cifrado ou cortado, imagem preta ou demora a mais. Nunca lança.
+/// `tirar` e `agora`: só para os testes.
+Future<Uint8List?> tirarImagem(Uint8List video,
+    {Duration? limite, Future<Uint8List?> Function(String ficheiro, Duration limite) tirar = _comMpv, DateTime Function() agora = DateTime.now}) async {
+  if (_ate case final ate? when agora().isBefore(ate)) return null;
   File? f;
-  Player? p;
   try {
     final pasta = Directory('${(await getTemporaryDirectory()).path}${Platform.pathSeparator}verificacao');
     await pasta.create(recursive: true);
     f = File('${pasta.path}${Platform.pathSeparator}$pid-${_n++}.ts');
     await f.writeAsBytes(video);
-    p = Player(configuration: const PlayerConfiguration(muted: true, bufferSize: 2 * 1024 * 1024));
-    final img = await _tirar(p, f.path).timeout(limite);
+    final img = await tirar(f.path, limite ?? limiteImagem);
     _demoradas = 0;
     return img;
   } catch (e) {
-    if (e is TimeoutException) _demoradas++;
+    if (e is TimeoutException && ++_demoradas >= 3) {
+      _demoradas = 0;
+      _ate = agora().add(_descanso);
+    }
     debugPrint('verificação: sem imagem do canal ($e)');
     return null;
   } finally {
-    await p?.dispose().catchError((Object _) {});
     await f?.delete().then((_) {}, onError: (Object _) {});
+  }
+}
+
+Future<Uint8List?> _comMpv(String ficheiro, Duration limite) async {
+  final p = Player(configuration: const PlayerConfiguration(muted: true, bufferSize: 2 * 1024 * 1024));
+  try {
+    return await _tirar(p, ficheiro).timeout(limite);
+  } finally {
+    // um mpv preso não pode parar as imagens seguintes
+    await p.dispose().timeout(limite).catchError((Object _) {});
   }
 }
 
@@ -49,7 +66,10 @@ Future<Uint8List?> _tirar(Player p, String ficheiro) async {
   final mpv = p.platform as NativePlayer;
   // já reduzida no mpv: a imagem inteira de um canal HD são 8 MB a passar de um lado para o outro
   for (final (k, v) in const [
-    ('vid', 'auto'), ('aid', 'no'), ('sid', 'no'), ('hwdec', 'no'), ('cache', 'no'), ('vf', 'format:convert=yes:w=$_largura:h=$_altura'),
+    ('vid', 'auto'), ('aid', 'no'), ('sid', 'no'), ('hwdec', 'no'), ('cache', 'no'),
+    // só se quer a primeira imagem, e pequena: um fio e sem o filtro dos blocos poupa processador e memória
+    ('vd-lavc-threads', '1'), ('vd-lavc-skiploopfilter', 'all'),
+    ('vf', 'format:convert=yes:w=$_largura:h=$_altura'),
   ]) {
     await mpv.setProperty(k, v);
   }
