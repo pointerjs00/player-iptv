@@ -389,6 +389,6 @@ Ordem: L1 nomes limpos, países, iniciais (lógica pura) · L2 grupos (fixar, ju
 
 **Provado:** emulador de Android TV com 2 GB e com 1 GB (`fraco=true`), H.264 SD/HD/Full HD e HEVC feitos por mim, com e sem carga: 20 imagens em 20 com o código novo. Suite: 2236 de 2237 (a que falhou é a do último ponto, corrigida e a passar), edição de partilha 12/12, `analyze` limpo. Imagens vistas nos três formatos no Windows. **Por provar:** a TV do João com canais verdadeiros.
 
-**Estado (25/12):** em commit, sem push.
+**Publicada (26/12):** 1.0.50, a pedido do João, a partir de `348325f` (`v1.0.50`, latest, e `partilha-v1.0.50`; SHA-256 iguais aos de `dist/TVIntel-1.0.50`), com push do `feature/redesenho`. Suite 2237/2237 e edição de partilha 12/12. `main` não foi mexido.
 
-**Próximo passo:** com pedido do João, 1.0.50 (novidades com inglês, `pubspec.yaml` `1.0.50+51`), push e publicação.
+**Próximo passo:** esperar que o João confirme as imagens na TV dele com canais verdadeiros; se faltarem, perguntar o modelo da TV/box e que canais. A Release local do Windows (`build/windows/x64/runner/Release`) ainda é anterior: reconstruir quando o TVIntel.exe estiver fechado.
